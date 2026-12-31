@@ -120,8 +120,10 @@ def citations(mw: dict, suspects: dict, instants: list[datetime]) -> list[dict]:
 
 
 def fingerprint(*shown: object) -> str:
-    """Empreinte de ce qu'une journée affiche : un lien copié la porte."""
-    return hashlib.sha256(json.dumps(shown, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:16]
+    """Empreinte des mesures d'une journée et de leur examen : un lien copié la porte.
+
+    20 caractères : celle de la version 1.0.0 en avait 16 et comptait le parc, la page ne les compare donc pas."""
+    return hashlib.sha256(json.dumps(shown, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:20]
 
 
 def sum_of_regions(mw: dict, suspects: dict, instants: list[datetime], masked: dict, late: list[str],
@@ -175,8 +177,8 @@ def describe(day: date, body: dict, suspects: Suspects, masked: dict, capacities
         "summary": summary(mw.get(code, nothing), marks.get(code, {}), instants, capacities.get(code))} for code in codes]
     return {
         # Sur les 12 régions, quelles que soient celles demandées. Rien ici ne dépend de l'import ni des autres jours.
-        "fingerprint": fingerprint(day.isoformat(), body["nature"], body["gaps"], mw, flags, late, capacities,
-                                   total["mw"], total["masked"]),
+        # Le parc n'y est pas : sa publication ajoute un taux de charge, elle ne révise aucune mesure.
+        "fingerprint": fingerprint(day.isoformat(), body["nature"], body["gaps"], mw, flags, late, total["mw"], total["masked"]),
         "date": day.isoformat(), "expected": len(instants), "published": len(instants) - len(body["gaps"]),
         "instants": [label(instant) for instant in instants], "gaps": [label(instants[i]) for i in body["gaps"]],
         # À l'automne, le producteur place le trou avant 02:00, mais les mesures suggèrent une autre place.

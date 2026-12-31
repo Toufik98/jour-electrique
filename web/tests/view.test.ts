@@ -276,8 +276,8 @@ test("graduations rondes", () => {
 });
 
 test("A10, lien", () => {
-  const shared = { ...START, source: "solaire" as const, own: true, fingerprint: "8c1f0e5a92b7d346", time: "02:00", firstPass: true };
-  assert.equal(encode(shared), "?d=2025-03-30&r=75&c=11&t=02:00,1&f=solaire&e=propre&v=disque&s=8c1f0e5a92b7d346");
+  const shared = { ...START, source: "solaire" as const, own: true, fingerprint: "8c1f0e5a92b7d3460f1e", time: "02:00", firstPass: true };
+  assert.equal(encode(shared), "?d=2025-03-30&r=75&c=11&t=02:00,1&f=solaire&e=propre&v=disque&s=8c1f0e5a92b7d3460f1e");
   assert.deepEqual(decode(encode(shared), codes), shared);
   assert.deepEqual(decode(encode({ ...START, compare: null }), codes), { ...START, compare: null });
   assert.equal(decode("?utm_source=x", codes), null);

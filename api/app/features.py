@@ -106,8 +106,8 @@ class Sum(Model):
 
 class Day(Model):
     fingerprint: Annotated[str, Field(
-        description="Empreinte de cette journée, sur les 12 régions : valeurs, nature, trous, exclusions, masques, examen et parc. "
-                    "Ni un import ni une autre journée ne la change")]
+        description="Empreinte de cette journée, sur les 12 régions : valeurs, nature, trous, exclusions, masques et examen. "
+                    "Ni un import, ni une autre journée, ni le parc ne la change")]
     date: date
     expected: Annotated[int, Field(description="Demi-heures réelles du jour : 46, 48 ou 50")]
     published: int
@@ -391,7 +391,7 @@ def one_day_csv(request: Request, day: DayText, regions: RegionsText = None) -> 
             flags = [flag for flag in region["flags"] if flag["utc"] == instant["utc"]]
             writer.writerow([
                 region["code"], REGIONS[region["code"]], instant["utc"], instant["local"],
-                "non publiée" if instant["utc"] in gaps else "publiée", region["nature"],
+                "non publiée" if region["nature"] is None or instant["utc"] in gaps else "publiée", region["nature"],
                 *(region["mw"][field][i] for field in FIELDS),
                 "|".join(dict.fromkeys(field for flag in flags for field in flag["fields"])),
                 "|".join(flag["reason"] for flag in flags), "" if region["nature"] is None else "oui" if region["reviewed"] else "non"])

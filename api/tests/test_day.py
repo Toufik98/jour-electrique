@@ -183,8 +183,9 @@ def test_region_without_any_line_is_absent(client, one_day):
     assert present == {"11", "24", "75", "76", "84"}
     assert (answer["sum_of_regions"]["unreviewed"], answer["sum_of_regions"]["reviewed"]) == ([], True)
     assert all(r["reviewed"] for r in answer["regions"])
-    lines = client.get("/api/v1/days/2025-03-30/export.csv?regions=11,27").content.decode("utf-8-sig").split()
-    assert {line[:2]: line.rsplit(",", 1)[1] for line in lines if line[:2] in ("11", "27")} == {"11": "oui", "27": ""}
+    rows = csv.DictReader(client.get("/api/v1/days/2025-03-30/export.csv?regions=11,27").content.decode("utf-8-sig").splitlines())
+    assert {(row["code_insee_region"], row["etat"], row["journee_examinee"]) for row in rows} == {
+        ("11", "publiée", "oui"), ("27", "non publiée", "")}
     # Une région qui a des lignes, elle, reste signalée tant qu'elle n'a pas été examinée.
     mw = {r["code"]: r["mw"] for r in answer["regions"] if r["code"] in present}
     found = describe(date(2025, 3, 30), {"nature": {}, "gaps": [], "mw": mw}, Suspects(), {}, {}, {"11": True}, {}, ["24", "27"])
