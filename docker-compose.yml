@@ -1,0 +1,17 @@
+# Poste de travail : mêmes services qu'en production, construits ici. L'API répond sans le préfixe public.
+name: jour-electrique
+services:
+  jour-electrique-api:
+    extends: {file: docker-compose.prod.yml, service: jour-electrique-api}
+    build: ./api
+    restart: 'no'
+    ports: ['127.0.0.1:${PORT:-18810}:8000']
+
+  jour-electrique-job-import:
+    extends: {file: docker-compose.prod.yml, service: jour-electrique-job-import}
+
+networks:
+  edge:
+
+volumes:
+  data:
