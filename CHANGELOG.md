@@ -1,5 +1,11 @@
 # Changements
 
+## 1.0.2
+- Méthode : les 129 demi-heures où la somme des 12 régions est masquée ont quatre raisons, chacune avec son compte.
+- « Sur une année » : les journées non examinées sont annoncées au-dessus du tableau, même quand il n'y en a aucune.
+- « Sur une année » : le tableau contenu dans la page est annoncé comme un exemple tant que les chiffres à jour ne sont pas arrivés.
+- Tableau exact : une région sans aucune ligne ce jour-là est « non publiée », comme dans le CSV.
+
 ## 1.0.1
 - « Sur une année » : les chiffres sont demandés à l'ouverture, journées non examinées comprises. Sans réponse, l'exemple de la page reste et il est annoncé comme tel.
 - Lien partagé : la publication du parc installé ne déclenche plus l'avis « valeurs révisées ». Un lien copié avec la 1.0.0 s'ouvre sans avis, même si la journée a été révisée depuis.

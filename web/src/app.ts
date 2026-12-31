@@ -431,11 +431,12 @@ async function showYear(): Promise<void> {
   const mine = ++yearRequest;
   const asked = years.value;
   const state = $("annee-etat");
-  const slow = window.setTimeout(() => { state.textContent = t.loading(asked).replace("du ", ""); }, 150);
+  const slow = window.setTimeout(() => { state.textContent = typo([t.loading(asked).replace("du ", ""), example ? t.yearStored : ""].filter(Boolean).join(" "), lang); }, 150);
   try {
     const found = await get<Year>(`years/${asked}`);
     if (mine !== yearRequest) return;
     swap("annees", view.year(found, m.meta, lang));
+    swap("annee-examen", view.yearReview(found, m.meta, lang));
     [yearShown, example] = [asked, false];
     clearTimeout(slow);
     state.textContent = "";
