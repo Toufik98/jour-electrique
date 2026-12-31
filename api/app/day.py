@@ -108,11 +108,27 @@ def extreme(pair: tuple[int, int] | None, instants: list[datetime]) -> dict | No
     return pair and {**label(instants[pair[1]]), "mw": pair[0]}
 
 
-def sum_of_regions(mw: dict, suspects: dict, instants: list[datetime], masked: dict, reviewed: dict[str, bool],
+def citations(mw: dict, suspects: dict, instants: list[datetime]) -> list[dict]:
+    """Mesures suspectes d'une région : une entrée par instant et par règle, avec les champs touchés."""
+    found = defaultdict(list)
+    for field in FIELDS:
+        for i, rules in suspects.get(field, {}).items():
+            if mw[field][i] is not None:
+                for rule in rules:
+                    found[i, rule].append(field)
+    return [{**label(instants[i]), "fields": fields, "reason": rule} for (i, rule), fields in sorted(found.items())]
+
+
+def fingerprint(*shown: object) -> str:
+    """Empreinte de ce qu'une journée affiche : un lien copié la porte."""
+    return hashlib.sha256(json.dumps(shown, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:16]
+
+
+def sum_of_regions(mw: dict, suspects: dict, instants: list[datetime], masked: dict, late: list[str],
                    empty: dict[str, list[str]]) -> dict:
     """Somme des 12 régions. Jamais de somme partielle : null si l'une manque.
 
-    empty : filières où une région n'a jamais publié que vide ou 0. Son absence y compte pour 0.
+    late : régions dont les valeurs n'ont pas été examinées. empty : filières où une région n'a jamais publié que vide ou 0. Son absence y compte pour 0.
 
     Consommation : somme des valeurs publiées, sauf si une région est absente ou nulle, et aux instants de
     sommes_masquees.csv. Chaque instant masqué est cité avec sa raison.
@@ -140,7 +156,6 @@ def sum_of_regions(mw: dict, suspects: dict, instants: list[datetime], masked: d
                 continue
             if not missing:
                 values[field][i] = sum(published)
-    late = [code for code in REGIONS if not reviewed.get(code, False)]
     return {"regions": len(REGIONS), "reviewed": not late, "unreviewed": late, "mw": values, "masked": hidden, "flags": flags}
 
 
@@ -150,26 +165,24 @@ def describe(day: date, body: dict, suspects: Suspects, masked: dict, capacities
     instants, mw = grid(day), body["mw"]
     marks = {code: suspects.on(code, instants) for code in mw}
     nothing = {field: [None] * len(instants) for field in FIELDS}
-    regions = []
-    for code in codes:
-        flags = defaultdict(list)
-        for field in FIELDS:
-            for i, rules in marks.get(code, {}).get(field, {}).items():
-                if mw[code][field][i] is not None:
-                    for rule in rules:
-                        flags[i, rule].append(field)
-        regions.append({
-            "code": code, "nature": body["nature"].get(code), "reviewed": reviewed.get(code, False),
-            "mw": mw.get(code, nothing),
-            "flags": [{**label(instants[i]), "fields": fields, "reason": rule} for (i, rule), fields in sorted(flags.items())],
-            "summary": summary(mw.get(code, nothing), marks.get(code, {}), instants, capacities.get(code))})
+    flags = {code: citations(mw[code], marks[code], instants) for code in mw}
+    # Une région sans aucune ligne est absente : elle n'a rien à examiner.
+    late = [code for code in REGIONS if code in mw and not reviewed.get(code, False)]
+    total = sum_of_regions(mw, marks, instants, masked, late, empty)
+    regions = [{
+        "code": code, "nature": body["nature"].get(code), "reviewed": code not in late, "mw": mw.get(code, nothing),
+        "flags": flags.get(code, []),
+        "summary": summary(mw.get(code, nothing), marks.get(code, {}), instants, capacities.get(code))} for code in codes]
     return {
+        # Sur les 12 régions, quelles que soient celles demandées. Rien ici ne dépend de l'import ni des autres jours.
+        "fingerprint": fingerprint(day.isoformat(), body["nature"], body["gaps"], mw, flags, late, capacities,
+                                   total["mw"], total["masked"]),
         "date": day.isoformat(), "expected": len(instants), "published": len(instants) - len(body["gaps"]),
         "instants": [label(instant) for instant in instants], "gaps": [label(instants[i]) for i in body["gaps"]],
         # À l'automne, le producteur place le trou avant 02:00, mais les mesures suggèrent une autre place.
         "gap_position_uncertain": bool(body["gaps"]) and len(instants) == 50,
         "capacity_year": day.year if capacities else None, "regions": regions,
-        "sum_of_regions": sum_of_regions(mw, marks, instants, masked, reviewed, empty)}
+        "sum_of_regions": total}
 
 
 class Year:

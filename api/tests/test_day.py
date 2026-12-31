@@ -172,9 +172,24 @@ def test_moved_block_keeps_the_sum(one_day):
 def test_sum_is_never_partial(one_day):
     """L'extrait n'a que 5 régions ce jour-là : aucune somme, et une raison à chaque instant."""
     total = one_day("2025-03-30")["sum_of_regions"]
-    assert total["unreviewed"] == [code for code in REGIONS if code not in ("11", "24", "75", "76", "84")]
-    assert {value for values in total["mw"].values() for value in values} == {None} and total["reviewed"] is False
+    assert {value for values in total["mw"].values() for value in values} == {None}
     assert [entry["reason"] for entry in total["masked"]] == ["consommation_manquante"] * 46
+
+
+def test_region_without_any_line_is_absent(client, one_day):
+    """L'extrait n'a que 5 régions le 30 mars 2025, toutes examinées : les 7 autres manquent, elles ne sont pas « non examinées »."""
+    answer = one_day("2025-03-30")
+    present = {r["code"] for r in answer["regions"] if r["nature"]}
+    assert present == {"11", "24", "75", "76", "84"}
+    assert (answer["sum_of_regions"]["unreviewed"], answer["sum_of_regions"]["reviewed"]) == ([], True)
+    assert all(r["reviewed"] for r in answer["regions"])
+    lines = client.get("/api/v1/days/2025-03-30/export.csv?regions=11,27").content.decode("utf-8-sig").split()
+    assert {line[:2]: line.rsplit(",", 1)[1] for line in lines if line[:2] in ("11", "27")} == {"11": "oui", "27": ""}
+    # Une région qui a des lignes, elle, reste signalée tant qu'elle n'a pas été examinée.
+    mw = {r["code"]: r["mw"] for r in answer["regions"] if r["code"] in present}
+    found = describe(date(2025, 3, 30), {"nature": {}, "gaps": [], "mw": mw}, Suspects(), {}, {}, {"11": True}, {}, ["24", "27"])
+    assert found["sum_of_regions"]["unreviewed"] == ["24", "75", "76", "84"]
+    assert [r["reviewed"] for r in found["regions"]] == [False, True]
 
 
 def test_missing_or_zero_consumption_is_read_in_the_data(one_day):

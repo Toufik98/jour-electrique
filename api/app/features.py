@@ -75,7 +75,7 @@ class Region(Model):
     code: str
     nature: Literal["definitive", "consolidated"] | None
     reviewed: Annotated[bool, Field(description="Faux : valeurs publiées ou révisées après le dernier examen. "
-                                    "Les exclusions citées dans flags s'appliquent encore, aucune autre n'a été cherchée")]
+                                    "Vrai pour une région sans aucune ligne ce jour-là. Les exclusions citées dans flags s'appliquent encore, aucune autre n'a été cherchée")]
     mw: Values
     flags: list[Flag]
     summary: Summary
@@ -105,7 +105,9 @@ class Sum(Model):
 
 
 class Day(Model):
-    snapshot: Snapshot
+    fingerprint: Annotated[str, Field(
+        description="Empreinte de cette journée, sur les 12 régions : valeurs, nature, trous, exclusions, masques, examen et parc. "
+                    "Ni un import ni une autre journée ne la change")]
     date: date
     expected: Annotated[int, Field(description="Demi-heures réelles du jour : 46, 48 ou 50")]
     published: int
@@ -294,7 +296,7 @@ def read_day(folder: Path, meta: dict, day: date, codes: list[str]) -> dict:
             raise out_of_range("Pas de données à cette date", nearest)
         digests = dict(base.execute("SELECT region, digest FROM digests WHERE date = ?", (day.isoformat(),)))
         installed = dict(base.execute("SELECT region, mw FROM capacities WHERE year = ?", (day.year,)))
-    return {"snapshot": identity(folder, meta)} | calculation.describe(
+    return calculation.describe(
         day, json.loads(zlib.decompress(found[0])), SUSPECTS, MASKED,
         {region: json.loads(mw) for region, mw in installed.items()},
         {region: is_reviewed(region, day.isoformat(), digest) for region, digest in digests.items()},
@@ -392,7 +394,7 @@ def one_day_csv(request: Request, day: DayText, regions: RegionsText = None) -> 
                 "non publiée" if instant["utc"] in gaps else "publiée", region["nature"],
                 *(region["mw"][field][i] for field in FIELDS),
                 "|".join(dict.fromkeys(field for flag in flags for field in flag["fields"])),
-                "|".join(flag["reason"] for flag in flags), "oui" if region["reviewed"] else "non"])
+                "|".join(flag["reason"] for flag in flags), "" if region["nature"] is None else "oui" if region["reviewed"] else "non"])
     name = re.sub(r"[^0-9-]", "", day)
     return respond(request, buffer.getvalue().encode("utf-8-sig"), "text/csv; charset=utf-8",
                    **{"Content-Disposition": f'attachment; filename="jour-electrique-{name}.csv"'})
