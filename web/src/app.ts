@@ -122,9 +122,9 @@ function notify(slot: keyof typeof notices, notice: Notice | null): void {
 }
 
 // ------------------------------------------------------------------ adresse
-const shared = (snapshot: string | null = null): Shared => ({
+const shared = (fingerprint: string | null = null): Shared => ({
   date: m.day.date, region: m.region, compare: m.compare, time: m.day.instants[m.at]!.local, firstPass: isFirstPass(m.day, m.at),
-  source: m.source, own: m.own, view: relief ? "relief" : "disque", snapshot,
+  source: m.source, own: m.own, view: relief ? "relief" : "disque", fingerprint,
 });
 /** Changer de jour ou de région ajoute une étape à l'historique ; changer d'heure, non. */
 function remember(step: boolean): void {
@@ -174,6 +174,8 @@ let request = 0;
 let pending: Wish | null = null;
 /** Vrai quand la période vient de l'API et non de la page, qui peut être plus ancienne. */
 let live = false;
+/** Journée du lien ouvert, avec son empreinte à la copie : l'avis ne vaut que pour elle. */
+let linked: Shared | null = null;
 interface Wish { date: string; region: string; compare: string | null; time: string; firstPass: boolean }
 const here = (): Wish => ({ date: m.day.date, region: m.region, compare: m.compare, time: m.day.instants[m.at]!.local, firstPass: isFirstPass(m.day, m.at) });
 
@@ -197,6 +199,8 @@ async function show(wish: Wish, step: boolean): Promise<boolean> {
     notify("load", null);
     render();
     remember(step);
+    // La copie contenue dans la page peut être plus ancienne que le lien : seule une réponse de l'API compte.
+    if (linked) notify("link", linked.date === day.date && cache.has(day.date) && linked.fingerprint !== day.fingerprint ? { text: t.revised } : null);
     return true;
   } catch (error) {
     if (mine !== request) return false;
@@ -243,11 +247,11 @@ async function start(): Promise<void> {
   const link = read === "broken" ? null : read;
   notify("link", read === "broken" ? { text: t.broken } : null);
   notify("offline", null);
+  if (read === "broken") linked = null;
+  else if (link?.fingerprint) linked = link;
   const wish = link ?? START;
   Object.assign(m, { source: wish.source, own: wish.own });
-  const [, done] = await Promise.all([readMeta(), show(wish, false)]);
-  // Avant l'empreinte du contenu, l'identifiant était l'heure de l'import : il ne dit rien des données.
-  if (done && live && link?.snapshot && !/^\d{8}T\d+Z$/.test(link.snapshot) && link.snapshot !== m.meta.snapshot) notify("link", { text: t.revised });
+  await Promise.all([readMeta(), show(wish, false)]);
   if (wish.view === "relief") void openRelief();
 }
 
@@ -432,7 +436,7 @@ $<HTMLSelectElement>("annee").addEventListener("change", async (event) => {
 });
 
 $("copier").addEventListener("click", async () => {
-  const link = new URL(encode(shared(m.meta.snapshot)), location.href).href;
+  const link = new URL(encode(shared(m.day.fingerprint)), location.href).href;
   const box = $<HTMLInputElement>("lien");
   try {
     await navigator.clipboard.writeText(link);

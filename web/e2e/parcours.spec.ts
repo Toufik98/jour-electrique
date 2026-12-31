@@ -383,13 +383,13 @@ test("journées proposées et retour arrière", async ({ page }) => {
   await expect(page.locator("#region")).toHaveValue("75");
 });
 
-test("A10, lien copié, langue, lien altéré, données réimportées", async ({ page, context, browser }) => {
+test("A10, lien copié, langue, lien altéré", async ({ page, context, browser }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await open(page, "?d=2025-06-15&r=75&c=11&t=13:30&f=solaire&v=disque");
   await page.locator("#copier").click();
   await expect(page.locator("#lien-etat")).toHaveText("Lien copié.");
   const link = await page.evaluate(() => navigator.clipboard.readText());
-  expect(link).toMatch(/\?d=2025-06-15&r=75&c=11&t=13:30&f=solaire&v=disque&s=\w+$/);
+  expect(link).toMatch(/\?d=2025-06-15&r=75&c=11&t=13:30&f=solaire&v=disque&s=[0-9a-f]{16}$/);
   const other = await browser.newContext();
   const fresh = await other.newPage();
   await fresh.route("**/api/v1/meta", (route) => route.fulfill({ json: read("meta") }));
@@ -401,15 +401,45 @@ test("A10, lien copié, langue, lien altéré, données réimportées", async ({
   await fresh.locator("#langue").click();
   await expect(fresh.locator("#date")).toHaveText(/Sunday,? 15 June 2025/);
   await expect(fresh.locator("#centre .clock")).toHaveText("13:30");
-  await open(fresh, link.replace(/s=\w+/, "s=ancien"));
-  await expect(fresh.locator("#etat")).toContainText("Les données ont changé depuis la création de ce lien");
-  // Un ancien identifiant était l'heure de l'import : il ne dit pas si les données ont changé.
-  await open(fresh, link.replace(/s=\w+/, "s=20261231T133605574786Z"));
-  await expect(fresh.locator("#etat")).toBeEmpty();
   await open(fresh, "?d=2025-03-30&r=99");
   await expect(fresh.locator("#etat")).toContainText("Ce lien est incomplet ou altéré");
   await expect(verdict(fresh)).toContainText("Nouvelle-Aquitaine");
   await other.close();
+});
+
+const REVISED = "Cette journée a changé depuis la copie du lien";
+test("lien, journée inchangée après un import plus récent : aucun avis", async ({ page }) => {
+  await page.route("**/api/v1/meta", (route) => route.fulfill({ json: { ...read("meta"), snapshot: "0123456789abcdef", end: "2026-09-30" } }));
+  await page.route("**/api/v1/days/2025-03-30", (route) => route.fulfill({ json: FULL }));
+  await open(page, `?d=2025-03-30&r=75&c=11&t=15:00&s=${FULL.fingerprint}`);
+  await expect(page.locator("#periode")).toContainText("30 septembre 2026");
+  await expect(page.locator("#etat")).toBeEmpty();
+});
+
+test("lien, journée révisée : avis sur elle seule", async ({ page }) => {
+  await page.route("**/api/v1/meta", (route) => route.fulfill({ json: read("meta") }));
+  await page.route("**/api/v1/days/*", (route) => route.fulfill({ json: { ...FULL, date: route.request().url().slice(-10), fingerprint: "fedcba9876543210" } }));
+  await open(page, `?d=2025-03-30&r=75&c=11&t=15:00&s=${FULL.fingerprint}`);
+  await expect(page.locator("#etat")).toContainText(REVISED);
+  await page.locator("#region").selectOption("76");
+  await expect(page.locator("#etat")).toContainText(REVISED);
+  await page.locator("#lendemain").click();
+  await expect(page.locator("#date")).toHaveText("Lundi 31 mars 2025");
+  await expect(page.locator("#etat")).toBeEmpty();
+  await page.locator("#veille").click();
+  await expect(page.locator("#date")).toHaveText("Dimanche 30 mars 2025");
+  await expect(page.locator("#etat")).toContainText(REVISED);
+});
+
+test("lien ouvert sans l'API : la copie de la page ne déclenche aucun avis de révision", async ({ page }) => {
+  let down = true;
+  await page.route("**/api/v1/**", (route) => down ? route.abort() : route.request().url().endsWith("meta") ? route.fulfill({ json: read("meta") }) : route.fulfill({ json: FULL }));
+  await page.goto("?d=2025-03-30&r=75&c=11&t=15:00&s=fedcba9876543210");
+  await expect(page.locator("#etat")).not.toBeEmpty();
+  await expect(page.locator("#etat")).not.toContainText(REVISED);
+  down = false;
+  await page.locator("#etat button").first().click();
+  await expect(page.locator("#etat")).toContainText(REVISED);
 });
 
 test("presse-papiers refusé : le lien est sélectionné", async ({ page }) => {
@@ -603,6 +633,19 @@ test("G3, journée non examinée : marque visible au titre et sur le bloc repli�
   await expect(page.locator("#constat .mark")).toHaveCount(0);
   await expect(page.locator("#bloc-1 summary .mark")).toBeVisible();
   await expect(page.locator("#bloc-0 summary .mark")).toBeHidden();
+});
+
+test("M10, le nom lu d'un bouton contient son texte affiché", async ({ page }) => {
+  // Mots entiers, sans ponctuation ni flèches, comme le ferait une commande vocale.
+  for (const width of [360, 1440]) for (const path of ["", "en/"]) {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, path);
+    const wrong = await page.locator("button[aria-label], a[aria-label], summary[aria-label]").evaluateAll((nodes) => {
+      const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+      return nodes.map((node) => [plain((node as HTMLElement).innerText), plain(node.getAttribute("aria-label")!)]).filter(([seen, name]) => seen && !` ${name} `.includes(` ${seen} `));
+    });
+    expect(wrong, `${width} ${path}`).toEqual([]);
+  }
 });
 
 test("A11, clavier seul : ordre, noms et focus visible", async ({ page }) => {

@@ -164,6 +164,15 @@ test("G3, année : nombre de journées non examinées, par région", () => {
   assert.match(text(view.year(year, meta, "en")), /Days not checked in 2025: 30 for all 12 regions\./);
 });
 
+test("année : date et version de ses données, dites non figées par le lien", () => {
+  const year = read("year-2025") as Year;
+  assert.match(text(view.year(year, meta, "fr")), /Données jusqu'au 31 décembre 2025, dans la version publiée le 31 décembre 2026\. Un lien partagé ne fige pas ce tableau\./);
+  assert.match(text(view.year(year, meta, "en")), /Data up to 31 December 2025, as published on 31 December 2026\. A shared link does not freeze this table\./);
+  // Année lue après un nouvel import, ou extrait de test : aucune version affirmée.
+  for (const other of [{ ...meta, snapshot: "autre" }, { ...meta, processed_at: "sample" }])
+    assert.match(text(view.year(year, other, "fr")), /Données jusqu'au 31 décembre 2025\. Un lien/);
+});
+
 test("G4, solde : export et import les plus forts, jamais creux ni pointe", () => {
   const balanceOf = (date: string, region: string, lang: Lang = "fr") => text(/<table role="table" class="peak balance">.*?<\/table>/s.exec(view.peaks(model(date, region, null, "15:00", lang), region))![0]);
   assert.match(balanceOf("2025-03-30", "75"), /^Solde, MW Export le plus fort Import le plus fort Énergie, MWh Solde 15:00 2 117 08:00 728 exporte 22 797,5$/);
@@ -267,8 +276,8 @@ test("graduations rondes", () => {
 });
 
 test("A10, lien", () => {
-  const shared = { ...START, source: "solaire" as const, own: true, snapshot: "20261231T132541087221Z", time: "02:00", firstPass: true };
-  assert.equal(encode(shared), "?d=2025-03-30&r=75&c=11&t=02:00,1&f=solaire&e=propre&v=disque&s=20261231T132541087221Z");
+  const shared = { ...START, source: "solaire" as const, own: true, fingerprint: "8c1f0e5a92b7d346", time: "02:00", firstPass: true };
+  assert.equal(encode(shared), "?d=2025-03-30&r=75&c=11&t=02:00,1&f=solaire&e=propre&v=disque&s=8c1f0e5a92b7d346");
   assert.deepEqual(decode(encode(shared), codes), shared);
   assert.deepEqual(decode(encode({ ...START, compare: null }), codes), { ...START, compare: null });
   assert.equal(decode("?utm_source=x", codes), null);

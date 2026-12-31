@@ -3,7 +3,7 @@ import {
   balance, balanceExtent, chartExtent, type Day, type Extent, type Extreme, type Field, FIELDS, isSuspect, kept, type Meta, reasons, regionOf, runs,
   share, slots, type Slot, type Source, SOURCES, type State, step, type Year,
 } from "./day.ts";
-import { capital, FIELD, type Lang, list, longDate, number, percent, power, rule, TEXT, THE, VERB } from "./text.ts";
+import { capital, FIELD, type Lang, list, longDate, longMoment, number, percent, power, rule, TEXT, THE, VERB } from "./text.ts";
 
 export interface Model {
   lang: Lang;
@@ -547,6 +547,10 @@ export function year(y: Year, meta: Meta, lang: Lang): string {
     const whom = who.length === y.regions.length ? (fr ? `les ${who.length} régions` : `all ${who.length} regions`) : list(who, lang);
     return `${number(days, lang)} ${fr ? "pour" : "for"} ${escape(whom)}`;
   });
+  // Version connue seulement si l'année et la période viennent du même import.
+  const version = y.snapshot === meta.snapshot && !Number.isNaN(Date.parse(meta.processed_at)) ? longMoment(meta.processed_at, lang) : "";
+  const dated = fr ? `Données jusqu'au ${longDate(y.end, lang, false)}${version && `, dans la version publiée le ${version}`}. Un lien partagé ne fige pas ce tableau.`
+    : `Data up to ${longDate(y.end, lang, false)}${version && `, as published on ${version}`}. A shared link does not freeze this table.`;
   return `<table class="year"><caption>${fr ? `En ${y.year}, demi-heures où la région a exporté` : `Half-hours when the region was exporting in ${y.year}`}</caption><tbody>${sorted.map((one) =>
     `<tr><th scope="row">${escape(names.get(one.code) ?? one.code)}</th><td class="track"><svg width="100%" height="14" aria-hidden="true" focusable="false"><rect class="track-all" width="100%" height="14"/>${
       one.exporting_pct === null ? "" : `<rect class="bar-export" width="${at100(one.exporting_pct)}" height="14"/>`}</svg></td><td>${one.exporting_pct === null ? TEXT[lang].missing : `${percent(one.exporting_pct, lang, 1)}`} <small>${
@@ -555,5 +559,5 @@ export function year(y: Year, meta: Meta, lang: Lang): string {
 ${y.complete ? "" : `<p><b>${fr ? `${y.year} s'arrête au ${longDate(y.end, lang, false)} : ne la comparez pas à une année entière.` : `${y.year} stops on ${longDate(y.end, lang, false)}: do not compare it with a full year.`}</b></p>`}<p>${year_pct === null || midday_pct === null
     ? (fr ? `Part du solaire non disponible en ${y.year} : ${list(missing_regions.map((code) => names.get(code) ?? code), lang)} sans mesure retenue.` : `Solar share not available for ${y.year}: no retained reading for ${list(missing_regions.map((code) => names.get(code) ?? code), lang)}.`)
     : fr ? `En ${y.year}, dans ces 12 régions, le solaire représente ${percent(year_pct, lang, 1)} de la consommation sur la période, et ${percent(midday_pct, lang, 1)} entre 13 h et 15 h.`
-      : `In ${y.year}, across these 12 regions, solar equals ${percent(year_pct, lang, 1)} of consumption over the period, and ${percent(midday_pct, lang, 1)} between 13:00 and 15:00.`}</p>${counts.length ? `<p>${fr ? `Journées non examinées en ${y.year} :` : `Days not checked in ${y.year}:`} ${counts.join(", ")}.</p>` : ""}`;
+      : `In ${y.year}, across these 12 regions, solar equals ${percent(year_pct, lang, 1)} of consumption over the period, and ${percent(midday_pct, lang, 1)} between 13:00 and 15:00.`}</p>${counts.length ? `<p>${fr ? `Journées non examinées en ${y.year} :` : `Days not checked in ${y.year}:`} ${counts.join(", ")}.</p>` : ""}<p class="hint">${dated}</p>`;
 }

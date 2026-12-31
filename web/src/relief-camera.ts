@@ -1,8 +1,8 @@
 /** Le point de vue, et le calcul inverse : du point touché à la région. Sans WebGL. */
 import { inside, type Land } from "./relief-geometry.ts";
 
-/** Regard vers le nord, de haut : assez pour voir les parois, pas assez pour cacher la région de derrière. */
-const PITCH = 1.17, PERSPECTIVE = 0.2;
+/** Regard de haut : assez pour voir les parois, pas assez pour cacher la région de derrière. */
+const PITCH = 1.3, PERSPECTIVE = 0.2;
 /** Hauteur de la plus grande valeur du jour, pour un pays large de 1. */
 export const HEIGHT = 0.135;
 /** Marge de la feuille autour du pays. */

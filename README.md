@@ -68,9 +68,11 @@ flowchart LR
 
 `suspectes.csv` les liste ; l'analyse décide, l'application applique. La valeur publiée reste dans la réponse, citée dans `flags`, et sort des totaux, pointes et comptes. Au-delà de deux demi-heures exclues dans la journée, une grandeur n'a plus ni total, ni pointe, ni creux. `retained` donne toujours le nombre retenu.
 
-La somme des 12 régions n'est jamais partielle. Pour la consommation, elle garde les valeurs publiées, même suspectes, et cite alors les régions en cause dans `flags`. Elle vaut `null` aux instants de `sommes_masquees.csv`, avec la raison dans `masked`. Pour les filières et les échanges, elle vaut `null` dès qu'une région est suspecte ou manque ; une région qui n'a jamais publié que vide ou 0 pour une filière (nucléaire, pompage) y compte pour 0. `/meta` les cite dans `always_empty`.
+La somme des 12 régions n'est jamais partielle. Pour la consommation, elle garde les valeurs publiées, même suspectes, et cite alors les régions en cause dans `flags`. Elle vaut `null` aux instants de `sommes_masquees.csv` et quand une région est absente ou nulle, avec la raison dans `masked`. Pour les filières et les échanges, elle vaut `null` dès qu'une région est suspecte ou manque ; une région qui n'a jamais publié que vide ou 0 pour une filière (nucléaire, pompage) y compte pour 0. `/meta` les cite dans `always_empty`.
 
 Quand le producteur révise ou ajoute des valeurs, l'application les sert avec `reviewed: false` : elles n'ont pas été examinées, une mesure suspecte a pu passer, y compris dans la somme. `reviewed.json` garde pour cela l'empreinte de chaque journée et région examinée.
+
+Un lien copié porte l'empreinte de sa journée, `fingerprint` : elle ne change que si cette journée change, pas à chaque import.
 
 Si seules les listes changent, sur les mêmes données :
 

@@ -4,8 +4,9 @@ import io
 import json
 import os
 import re
+import sqlite3
 from collections import Counter
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -13,7 +14,7 @@ from conftest import NOW, export
 from fastapi.testclient import TestClient
 
 from app import features, importer
-from app.day import FIELDS, REGIONS, label
+from app.day import FIELDS, REGIONS, Suspects, label
 from app.main import app
 
 API = "/api/v1"
@@ -184,10 +185,10 @@ def test_unreviewed_days_by_region(producer, examine, tmp_path):
 
 
 def test_snapshot_changes_only_with_the_data(producer, tmp_path):
-    """M3 : un import identique garde l'identifiant des liens, téléchargé ou non ; une révision le change."""
+    """M3 : un import identique garde l'empreinte globale, téléchargé ou non ; une révision la change."""
     def names() -> set[str]:
         client = TestClient(app)
-        return {client.get(API + path).json()["snapshot"] for path in ("/meta", "/days/2025-03-30", "/years/2025")}
+        return {client.get(API + path).json()["snapshot"] for path in ("/meta", "/years/2025")}
 
     seen = []
     for version in ("v1", "v1", "v2"):  # premier import, reprise sans téléchargement, republication identique
@@ -206,6 +207,69 @@ def test_snapshot_changes_only_with_the_data(producer, tmp_path):
     producer.parc = producer.parc.replace("2025;11;;100;", "2025;11;;101;")
     importer.publish(tmp_path, NOW)
     assert not names() & (seen[0] | revised)
+
+
+def test_fingerprint_of_a_day(producer, tmp_path):
+    """L'empreinte que porte un lien ne suit que sa journée : ni les autres jours, ni l'import."""
+    path = f"{API}/days/2025-03-30"
+
+    def read() -> tuple[str, str]:
+        answer = TestClient(app).get(path)
+        assert "snapshot" not in answer.json()
+        return answer.json()["fingerprint"], answer.headers["etag"]
+
+    def everywhere() -> str:
+        return TestClient(app).get(f"{API}/meta").json()["snapshot"]
+
+    importer.publish(tmp_path, NOW)
+    first, whole = read(), everywhere()
+    assert re.fullmatch("[0-9a-f]{16}", first[0])
+    assert {TestClient(app).get(path + query).json()["fingerprint"] for query in ("?regions=75", "?regions=11,24")} == {first[0]}
+    importer.publish(tmp_path, NOW)  # reprise sans téléchargement
+    assert read() == first
+    producer.version = "republication identique"
+    importer.publish(tmp_path, NOW)
+    assert read() == first and everywhere() == whole
+    producer.version, producer.lines = "nouveau mois", export(last="2025-04-30")
+    producer.parc += "\n2026;11;;100;20.5;30;40;50"
+    importer.publish(tmp_path, NOW)
+    assert read() == first and everywhere() != whole
+    revise(producer, "2025-03-31", "11", solaire=7)
+    importer.publish(tmp_path, NOW)
+    assert read() == first
+    revise(producer, "2025-03-30", "53", pompage=7)
+    importer.publish(tmp_path, NOW)
+    assert read()[0] != first[0]
+    assert TestClient(app).get(f"{path}?regions=75,11").json()["fingerprint"] == read()[0]  # région non demandée
+
+
+def test_fingerprint_follows_exclusions_and_review(examine, tmp_path, monkeypatch):
+    """À valeurs égales, une exclusion, un masque, un examen ou le parc changent ce que la page affiche."""
+    client, seen = examine("2025-03-29", "2025-03-31"), []
+
+    def note(day: str = "2025-03-30") -> None:
+        seen.append(client.get(f"{API}/days/{day}?regions=75").json()["fingerprint"])
+
+    note()
+    suspects, instant = tmp_path / "s.csv", "2025-03-30T10:00:00Z"
+    suspects.write_text(f"code_insee_region,champ,regle,debut_utc,fin_utc\n24,solaire,r,{instant},{instant}\n")
+    with monkeypatch.context() as patch:
+        patch.setattr(features, "SUSPECTS", Suspects(suspects))
+        note()
+    with monkeypatch.context() as patch:
+        patch.setattr(features, "MASKED", {datetime.fromisoformat(instant): "r"})
+        note()
+    with monkeypatch.context() as patch:
+        patch.setattr(features, "examined", dict)
+        note()
+    base = sqlite3.connect(tmp_path / "current/data.db")
+    with base:
+        base.execute("UPDATE capacities SET mw = '{}' WHERE year = 2025 AND region = '24'")
+    base.close()
+    note()
+    assert len(set(seen)) == 5
+    note("2025-03-29")
+    assert len(set(seen)) == 6
 
 
 def test_snapshot_of_an_older_import(producer, tmp_path):

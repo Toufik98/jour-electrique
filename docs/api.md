@@ -3,7 +3,8 @@
 Exemples réels, relevés sur l'import complet du 31 décembre 2026 (données publiées par RTE du 1er janvier 2013 au 31 août 2026). Les listes longues sont coupées et le disent. Le schéma complet est sous `/api/openapi.json`.
 
 - Toutes les puissances sont en MW, les énergies en MWh. `null` est une absence, jamais un zéro.
-- `snapshot`, dans `/meta`, `/days` et `/years`, est une empreinte des données servies (16 caractères hexadécimaux). Un import qui n'a rien changé garde la même valeur ; une révision, un nouveau mois ou un nouveau parc la change. Un instantané importé avant ce choix garde l'ancien identifiant, l'heure d'import, jusqu'à l'import suivant.
+- `snapshot`, dans `/meta` et `/years`, est une empreinte de toutes les données servies (16 caractères hexadécimaux). Un import qui n'a rien changé garde la même valeur ; une révision, un nouveau mois ou un nouveau parc la change. Un instantané importé avant ce choix garde l'ancien identifiant, l'heure d'import, jusqu'à l'import suivant.
+- `fingerprint`, dans `/days`, est l'empreinte de cette seule journée : c'est elle qu'un lien doit porter. Voir « Empreinte d'une journée ».
 - Dans `/health`, `snapshot` nomme le dossier en service : il change à chaque import.
 - Les journées, les années et les contours portent un `ETag` et `Cache-Control: public, max-age=300`. `/meta` est en `no-cache`.
 - Sans données importées, tous les accès sauf `/health` et `/regions` répondent 503.
@@ -105,7 +106,7 @@ Sans `regions`, les 12 régions. `sum_of_regions` porte toujours sur les 12. Pas
 
 ```json
 {
-  "snapshot": "d4b3f95c8036d1cc",
+  "fingerprint": "64ed4db47655fec7",
   "date": "2025-03-30",
   "expected": 46,
   "published": 46,
@@ -275,6 +276,14 @@ Quand plusieurs raisons valent au même instant, la première du tableau est don
 
 À nommer « somme des 12 régions » : la Corse n'y est pas.
 
+### Empreinte d'une journée
+
+`fingerprint` porte sur les 12 régions, quel que soit `regions` : une journée a une seule empreinte.
+
+- Elle change si, ce jour-là, change une valeur, la nature d'une région, un trou, une exclusion, un masque de la somme, l'état examiné ou non d'une région, ou le parc de l'année.
+- Elle ne change ni avec un nouvel import, ni avec une autre journée ajoutée ou révisée, ni avec un nouveau champ dans la réponse.
+- Seule exception : si une région publie pour la première fois une filière de son `always_empty`, les sommes des journées où elle publiait du vide deviennent `null`, et leur empreinte change avec elles.
+
 ### Journée non examinée
 
 RTE a publié ou révisé des valeurs après le dernier examen des mesures suspectes. Exemple construit, la consommation de Provence-Alpes-Côte d'Azur passant à 0 le 15 juin 2025 à 12:00 : `/api/v1/days/2025-06-15?regions=93,11`, extraits.
@@ -299,6 +308,7 @@ RTE a publié ou révisé des valeurs après le dernier examen des mesures suspe
 - `flags` non vide avec `reviewed: false` : ces exclusions viennent de l'examen précédent et **s'appliquent encore** aux totaux, pointes, creux et comptes. `flags` vide : rien n'est exclu.
 - Dans les deux cas, aucune nouvelle mesure suspecte n'a été cherchée : une valeur fausse peut se trouver dans un total, une pointe, un creux ou un compte.
 - Date après `review.end` de `/meta` : journée jamais examinée. Sinon, journée examinée puis révisée.
+- Une région sans aucune ligne ce jour-là est absente, pas « non examinée » : `nature` vaut `null`, `reviewed` vaut `true`, elle ne figure pas dans `unreviewed` et sa colonne `journee_examinee` du CSV est vide. L'import refuse un fichier du producteur où cela arrive avant le dernier jour commun ; l'extrait de test en contient.
 
 ## `GET /api/v1/days/{date}/export.csv?regions=11`
 

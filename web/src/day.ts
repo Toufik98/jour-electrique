@@ -29,7 +29,8 @@ export interface Region {
   summary: Summary;
 }
 export interface Day {
-  snapshot: string;
+  /** Change quand cette journée change, dans l'une des 12 régions ; pas à chaque import. */
+  fingerprint: string;
   date: string;
   expected: number;
   published: number;
@@ -53,6 +54,8 @@ export interface Meta {
   start: string;
   end: string;
   checked_at: string;
+  /** Version chez le producteur ; « sample » pour l'extrait de test. */
+  processed_at: string;
   stale: boolean;
   sample: boolean;
   last_capacity_year: number;
@@ -63,6 +66,7 @@ export interface Meta {
   featured: { date: string; region: string; compare: string }[];
 }
 export interface Year {
+  snapshot: string;
   year: number;
   start: string;
   end: string;
