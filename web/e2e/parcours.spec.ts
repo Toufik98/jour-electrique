@@ -225,8 +225,10 @@ test("souris et doigt sur le disque, la courbe et les pointes", async ({ page })
   await page.mouse.move(box.x + box.width * 0.5 + 60, box.y + box.height * 0.9);
   await expect(page.locator("#centre .clock")).toHaveText(/^2[12]:/);
   await page.mouse.up();
-  await page.locator("#bandes [data-strip]").first().click({ position: { x: 328 * 0.505, y: 60 } });
+  const strip = page.locator("#bandes [data-strip]").first();
+  await strip.click({ position: { x: (await strip.boundingBox())!.width * 0.505, y: 60 } });
   await expect(page.locator("#centre .clock")).toHaveText("12:00");
+  await page.locator("#bloc-0 summary").click();
   await page.locator("#pointes-0 .jump", { hasText: /2\s701/ }).click();
   await expect(page.locator("#centre .clock")).toHaveText("13:00");
   await expect(page.locator("#pointes-0 .jump", { hasText: /2\s701/ })).toBeFocused();
@@ -318,7 +320,7 @@ test("vue par filière et échelles", async ({ page }) => {
   await open(page);
   await page.getByRole("radio", { name: "Solaire" }).check();
   await expect(page.locator("#bandes figcaption").first()).toHaveText("Nouvelle-Aquitaine, solaire");
-  await expect(page.locator("#pointes-0 .peak")).toHaveCount(1);
+  await expect(page.locator("#pointes-0 tbody tr")).toHaveCount(1);
   await expect(page.locator("#bandes")).toContainText("Les deux graphiques ont la même échelle.");
   await page.getByLabel("Une échelle propre à chaque région").check();
   await expect(page.locator("#bandes")).toContainText("n'ont pas la même échelle");
@@ -432,6 +434,48 @@ for (const size of [320, 360, 768, 1024, 1440]) {
     }
   });
 }
+
+/** Taille à l'écran des textes visibles, échelle des SVG comprise. */
+const smallest = (page: Page) => page.evaluate(() => {
+  let least = { size: 99, text: "" };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const parent = node.parentElement!;
+    if (!node.textContent!.trim() || parent.closest(".visually-hidden,.skip,script,noscript,option") || !parent.checkVisibility()) continue;
+    const scale = parent instanceof SVGGraphicsElement ? parent.getScreenCTM()!.a : 1;
+    const size = Math.round(parseFloat(getComputedStyle(parent).fontSize) * scale * 10) / 10;
+    if (size < least.size) least = { size, text: `${parent.tagName} ${node.textContent!.trim().slice(0, 40)}` };
+  }
+  return least;
+});
+for (const size of [320, 360, 768, 1440]) {
+  test(`aucun texte sous 13 px à ${size} px`, async ({ page }) => {
+    await page.setViewportSize({ width: size, height: 800 });
+    await open(page, "?d=2026-08-23&r=11&c=24&t=18:00");
+    for (const one of await page.locator("details").all()) await one.evaluate((node) => { (node as HTMLDetailsElement).open = true; });
+    const least = await smallest(page);
+    console.log(`    plus petit texte à ${size} px : ${least.size} px (${least.text})`);
+    expect(least.size, least.text).toBeGreaterThanOrEqual(13);
+  });
+}
+
+test("téléphone 360 x 740 : disque et lecture dans le premier écran, pointes repliées", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await open(page);
+  await expect(disc(page)).toBeInViewport({ ratio: 1 });
+  for (const id of ["recule", "lecture", "avance"]) await expect(page.locator(`#${id}`)).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("#pointes-0")).toBeHidden();
+  await expect(page.locator("#pointes-1")).toBeHidden();
+  await page.locator("#bloc-0 summary").click();
+  expect((await page.locator("#pointes-0").boundingBox())!.height).toBeLessThan(520);
+});
+
+test("graduations hors du tracé", async ({ page }) => {
+  await open(page);
+  const [axis, plot] = [(await page.locator(".axis").first().boundingBox())!, (await page.locator("[data-strip]").first().boundingBox())!];
+  expect(axis.x + axis.width).toBeLessThanOrEqual(plot.x + 0.5);
+  await expect(page.locator(".axis").first()).toContainText(/5\s000/);
+});
 
 test("A11, texte agrandi à 200 %", async ({ page }) => {
   for (const [size, path] of [[720, ""], [360, ""], [360, "en/"]] as const) {

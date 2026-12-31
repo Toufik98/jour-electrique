@@ -3,7 +3,7 @@ import {
   balance, balanceExtent, chartExtent, type Day, type Extent, type Extreme, type Field, FIELDS, isSuspect, kept, type Meta, reasons, regionOf, runs,
   share, slots, type Slot, type Source, SOURCES, type State, step, type Year,
 } from "./day.ts";
-import { capital, energy, FIELD, type Lang, list, longDate, number, percent, power, rule, TEXT, THE, VERB } from "./text.ts";
+import { capital, FIELD, type Lang, list, longDate, number, percent, power, rule, TEXT, THE, VERB } from "./text.ts";
 
 export interface Model {
   lang: Lang;
@@ -298,7 +298,7 @@ export function sum(m: Model): string {
     ? `${fr ? "non disponible" : "not available"}${fr ? "\u00a0:" : ":"} ${rule(masked?.reason ?? "mesure_manquante", m.lang)}.`
     : `${fr ? `<b>${power(demand, m.lang)}</b> consommés` : `<b>${power(demand, m.lang)}</b> used`}${solar === null ? "" : fr ? `, <b>${power(solar, m.lang)}</b> de solaire` : `, <b>${power(solar, m.lang)}</b> of solar`}.`} ${
     demand !== null && flags ? (fr ? `Elle comprend des valeurs suspectes (${list(flags.regions.map((code) => nameOf(m, code)), "fr")}). ` : `It includes suspect values (${list(flags.regions.map((code) => nameOf(m, code)), "en")}). `) : ""}${
-    fr ? "Somme des valeurs publiées, sans la Corse." : "Sum of published values, without Corsica."}</p>`;
+    fr ? "Somme des valeurs publiées, sans la Corse." : "Sum of published values, without Corsica."}${all.reviewed ? "" : fr ? " Au moins une région a des valeurs publiées après le dernier contrôle des mesures suspectes." : " At least one region has values published after the last check for suspect readings."}</p>`;
 }
 
 // ------------------------------------------------------------------ bandes
@@ -383,10 +383,11 @@ export function strip(m: Model, index: number): string {
     }
   });
   let grid = "";
+  let axis = "";
   for (let k = Math.ceil(scale.min / scale.graduation); k * scale.graduation <= scale.max; k++) {
     const mw = k * scale.graduation;
     grid += `<line class="${k ? "graduation" : "zero"}" x1="0" x2="100%" y1="${r1(y(mw))}" y2="${r1(y(mw))}"/>`;
-    if (y(mw) > TOP + 6) marks += `<text class="scale" x="4" y="${r1(y(mw) - 4)}">${number(mw, lang)}${k === Math.floor(scale.max / scale.graduation) ? " MW" : ""}</text>`;
+    if (y(mw) > TOP - 4) axis += `<text class="scale" x="100%" dx="-6" y="${r1(y(mw) + 4.5)}" text-anchor="end">${number(mw, lang)}</text>`;
   }
   const hours = all.map((slot, i) => {
     const hour = Number(slot.local.slice(0, 2));
@@ -397,7 +398,7 @@ export function strip(m: Model, index: number): string {
   const title = `${escape(nameOf(m, code))}${m.source ? `, ${FIELD[lang][m.source].toLowerCase()}` : ""}`;
   const spokenTitle = lang === "fr" ? `${title}. Valeurs dans le tableau exact.` : `${title}. Values in the exact table.`;
   return `<figure class="strip"><figcaption><b>${title}</b>${suspects ? ` <span>${unavailable(suspects, lang)}</span>` : region ? "" : ` <span>${TEXT[lang].notZero}</span>`}</figcaption>
-<svg class="plot" data-strip width="100%" height="${H}" role="img" aria-label="${spokenTitle}">${grid}<svg x="0" y="0" width="100%" height="${H}" viewBox="0 0 ${n} ${H}" preserveAspectRatio="none">${areas}${lines}${demand}</svg>${marks}${labels}${hours}<text class="hour" x="100%" y="${H - 8}" text-anchor="end">24</text><line class="floor" x1="0" x2="100%" y1="${FLOOR}" y2="${FLOOR}"/><rect class="cursor" data-cursor x="${at100(cursorX(day, m.at))}" y="${TOP - 6}" width="${width}" height="${FLOOR - TOP + 12}"/></svg></figure>`;
+<div class="frame"><svg class="axis" width="52" height="${H}" aria-hidden="true" focusable="false">${axis}</svg><svg class="plot" data-strip width="100%" height="${H}" role="img" aria-label="${spokenTitle}">${grid}<svg x="0" y="0" width="100%" height="${H}" viewBox="0 0 ${n} ${H}" preserveAspectRatio="none">${areas}${lines}${demand}</svg>${marks}${labels}${hours}<text class="hour" x="100%" y="${H - 8}" text-anchor="end">24</text><line class="floor" x1="0" x2="100%" y1="${FLOOR}" y2="${FLOOR}"/><rect class="cursor" data-cursor x="${at100(cursorX(day, m.at))}" y="${TOP - 6}" width="${width}" height="${FLOOR - TOP + 12}"/></svg></div></figure>`;
 }
 /** Position de la case dans une bande, en %. */
 export function cursorX(day: Day, at: number): number {
@@ -412,7 +413,7 @@ export function nearest(day: Day, part: number): number {
 }
 /** Nom écrit dans l'aire, là où elle est assez haute, même sur un téléphone. Sinon la légende suffit. */
 function label(text: string, bounds: ([number, number] | null)[], line: (number | null)[], n: number): string {
-  const need = Math.ceil(text.length * 8.2 / (320 / n)) + 1;
+  const need = Math.ceil(text.length * 8.2 / (270 / n)) + 1;
   let best: { room: number; middle: number; at: number } | null = null;
   for (let i = 0; i + need <= bounds.length; i++) {
     const part = bounds.slice(i, i + need);
@@ -421,7 +422,7 @@ function label(text: string, bounds: ([number, number] | null)[], line: (number 
     // Le trait de consommation coupe parfois l'aire : écrire au-dessus ou au-dessous, jamais dessus.
     const crossing = line.slice(i, i + need).filter((one) => one !== null);
     for (const [from, to] of crossing.length ? [[top, Math.min(bottom, Math.min(...crossing) - 3)], [Math.max(top, Math.max(...crossing) + 3), bottom]] as const : [[top, bottom]] as const)
-      if (to - from >= 17 && to - from > (best?.room ?? 0)) best = { room: to - from, middle: (from + to) / 2, at: i + need / 2 };
+      if (to - from >= 15 && to - from > (best?.room ?? 0)) best = { room: to - from, middle: (from + to) / 2, at: i + need / 2 };
   }
   return best ? `<text class="area-name" x="${at100(100 * best.at / n)}" y="${r1(best.middle + 5)}" text-anchor="middle">${text}</text>` : "";
 }
@@ -433,35 +434,55 @@ export const stripKey = (m: Model): string => m.source ? "" : `<ul class="key">$
 const unavailable = (n: number, lang: Lang) => lang === "fr" ? `${n} mesure${n > 1 ? "s" : ""} suspecte${n > 1 ? "s" : ""}` : `${n} suspect reading${n > 1 ? "s" : ""}`;
 
 // ------------------------------------------------------------------ pointes et creux
+/** Dit une seule fois pour les deux régions : quel parc sert au taux de charge. */
+export function peaksNote(m: Model): string {
+  const { capacity_year: known, date } = m.day;
+  return m.lang === "fr" ? `Chaque heure est un bouton : il y place le disque, la carte et les courbes. ${known === null ? `Parc ${date.slice(0, 4)} non publié : pas de taux de charge.` : `Taux de charge calculé avec le parc au 31 décembre ${known}.`}`
+    : `Each time is a button: it moves the disc, the map and the charts there. ${known === null ? `${date.slice(0, 4)} capacity not published: no load factor.` : `Load factor uses capacity on 31 December ${known}.`}`;
+}
 export function peaks(m: Model, code: string): string {
   const { day, lang } = m;
   const fr = lang === "fr";
   const region = regionOf(day, code);
   if (!region) return `<p>${TEXT[lang].notZero}</p>`;
   const s = region.summary;
-  const go = (extreme: Extreme | null, text: string) => extreme ? `<button type="button" class="jump" data-utc="${extreme.utc}"><small>${text}</small> <span>${extreme.local}</span> <b>${power(Math.abs(extreme.mw), lang)}</b></button>` : "";
-  const zeros: string[] = [];
-  const empties: string[] = [];
-  const rows = (["consommation", ...[...SOURCES].reverse(), "pompage", "ech_physiques"] as Field[]).filter((field) => !m.source || field === m.source).map((field) => {
-    const [low, high, kept, excluded, total] = [s.min[field], s.max[field], s.retained[field], s.excluded[field], s.mwh[field]];
-    const name = field === "ech_physiques" ? (fr ? "Solde" : "Balance") : FIELD[lang][field];
-    if (!excluded && !region.mw[field].some(Boolean)) { (kept ? zeros : empties).push(name.toLowerCase()); return ""; }
-    const count = kept === day.expected ? "" : fr ? `, sur ${kept} demi-heures ${excluded ? "retenues" : "publiées"}` : `, over ${kept} ${excluded ? "retained" : "published"} half-hours`;
-    // Même sens toute la journée : dire laquelle des deux valeurs est la plus forte.
-    const same = low && high && low.mw * high.mw > 0;
-    const words = (extreme: Extreme) => capital(VERB[lang][extreme.mw < 0 ? "export" : extreme.mw > 0 ? "import" : "even"])
-      + (!same ? "" : Math.abs(extreme.mw) === Math.max(Math.abs(low.mw), Math.abs(high.mw)) ? (fr ? " au plus" : " at most") : (fr ? " au moins" : " at least"));
-    const buttons = field === "ech_physiques" ? `${low ? go(low, words(low)) : ""}${high ? go(high, words(high)) : ""}`
-      : field === "pompage" ? go(low, fr ? "Pointe" : "Peak") : `${go(low, fr ? "Creux" : "Low")}${go(high, fr ? "Pointe" : "Peak")}`;
-    const load = field === "consommation" || field === "pompage" || field === "ech_physiques" ? "" : s.load_factor_pct[field] !== null
-      ? (fr ? ` Taux de charge : ${percent(s.load_factor_pct[field]!, lang, 1)}, avec le parc au 31 décembre ${day.capacity_year}.` : ` Load factor: ${percent(s.load_factor_pct[field]!, lang, 1)}, using capacity on 31 December ${day.capacity_year}.`)
-      : total === null ? "" : day.capacity_year === null ? (fr ? ` Parc ${day.date.slice(0, 4)} non publié.` : ` ${day.date.slice(0, 4)} capacity not published.`) : "";
-    const energyText = total === null ? (excluded ? (fr ? `Total non disponible : ${unavailable(excluded, lang)}.` : `Total not available: ${unavailable(excluded, lang)}.`) : TEXT[lang].notZero)
-      : `${field === "ech_physiques" ? (total < 0 ? (fr ? "Exporte en net" : "Net export") : (fr ? "Importe en net" : "Net import")) : field === "pompage" ? (fr ? "Absorbe" : "Uses") : fr ? "Énergie" : "Energy"}${field === "ech_physiques" || field === "pompage" ? "" : fr ? "\u00a0:" : ":"} ${energy(Math.abs(total), lang)}${count}${excluded ? (fr ? ", total partiel" : ", partial total") : ""}.`;
-    return `<div class="peak"><h4>${swatch(field)}${name}</h4>${buttons && `<div class="jumps">${buttons}</div>`}<p>${energyText}${load}</p></div>`;
+  const notes = new Map<string, string[]>();
+  const note = (key: string, name: string) => notes.set(key, [...notes.get(key) ?? [], name.toLowerCase()]);
+  const fields = (["consommation", ...[...SOURCES].reverse(), "pompage", "ech_physiques"] as Field[]).filter((field) => !m.source || field === m.source);
+  const rows = fields.map((field) => {
+    const [kept, excluded, total] = [s.retained[field], s.excluded[field], s.mwh[field]];
+    const isBalance = field === "ech_physiques";
+    const name = isBalance ? (fr ? "Solde" : "Balance") : FIELD[lang][field];
+    if (!excluded && !region.mw[field].some(Boolean)) {
+      note(kept ? "zero" : "empty", name);
+      return "";
+    }
+    if (total === null) note(`off ${excluded}`, name);
+    else if (excluded) note(`partial ${kept}`, name);
+    const way = (value: number) => VERB[lang][value < 0 ? "export" : value > 0 ? "import" : "even"];
+    const button = (extreme: Extreme | null, kind: string) => {
+      if (!extreme) return `<td role="cell" class="none">–</td>`;
+      const words = isBalance ? way(extreme.mw) : kind;
+      const value = number(isBalance ? Math.abs(extreme.mw) : extreme.mw, lang);
+      return `<td role="cell"><button type="button" class="jump" data-utc="${extreme.utc}" aria-label="${name}, ${words}, ${extreme.local}, ${value} MW">${extreme.local} <b>${isBalance && extreme.mw ? `<small>${words}</small> ` : ""}${value}</b></button></td>`;
+    };
+    const load = isBalance || field === "consommation" || field === "pompage" ? null : s.load_factor_pct[field];
+    return `<tr role="row" class="row-${field}"><th role="rowheader" scope="row">${swatch(field)}${name}</th>${button(s.min[field], fr ? "creux" : "low")}${button(s.max[field], fr ? "pointe" : "peak")}<td role="cell" class="energy">${
+      total === null ? (fr ? "non disponible" : "not available") : `${isBalance && total ? `<small>${way(total)}</small> ` : ""}${number(isBalance ? Math.abs(total) : total, lang, 1)}`}</td><td role="cell" class="load">${load === null ? "" : percent(load, lang, 1)}</td></tr>`;
   }).join("");
-  return `${rows}${zeros.length ? `<p class="hint">${fr ? `0 MW toute la journée : ${list(zeros, "fr")}.` : `0 MW all day: ${list(zeros, "en")}.`}</p>` : ""}${
-    empties.length ? `<p class="hint">${fr ? `Aucune valeur publiée ce jour-là : ${list(empties, "fr")}.` : `No value published that day: ${list(empties, "en")}.`}</p>` : ""}`;
+  // Même nombre de demi-heures publiées partout, sans exclusion : une phrase suffit pour tout le tableau.
+  const published = Math.max(...FIELDS.map((field) => s.retained[field] + s.excluded[field]));
+  const words = [...notes].map(([key, names]) => {
+    const [kind, n] = key.split(" ") as [string, string];
+    const who = capital(list(names, lang));
+    if (kind === "zero") return fr ? `0 MW toute la journée : ${who.toLowerCase()}.` : `0 MW all day: ${who.toLowerCase()}.`;
+    if (kind === "empty") return fr ? `Aucune valeur publiée ce jour-là : ${who.toLowerCase()}.` : `No value published that day: ${who.toLowerCase()}.`;
+    if (kind === "off") return fr ? `${who} : total, pointe et creux non disponibles, ${unavailable(Number(n), lang)}.` : `${who}: total, peak and low not available, ${unavailable(Number(n), lang)}.`;
+    return fr ? `${who} : total partiel, ${n} demi-heures retenues sur ${day.expected}.` : `${who}: partial total, ${n} of ${day.expected} half-hours retained.`;
+  });
+  if (published < day.expected) words.unshift(fr ? `Totaux sur ${published} demi-heures publiées.` : `Totals over ${published} published half-hours.`);
+  return `<table role="table" class="peak"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">${fr ? "Filière" : "Source"}</th><th role="columnheader" scope="col">${fr ? "Creux, MW" : "Low, MW"}</th><th role="columnheader" scope="col">${fr ? "Pointe, MW" : "Peak, MW"}</th><th role="columnheader" scope="col" class="energy">${fr ? "Énergie, MWh" : "Energy, MWh"}</th><th role="columnheader" scope="col" class="load">${fr ? "Charge" : "Load"}</th></tr></thead><tbody role="rowgroup">${rows}</tbody></table>${
+    words.length ? `<p class="hint">${words.join(" ")}</p>` : ""}`;
 }
 
 // ------------------------------------------------------------------ tableau exact

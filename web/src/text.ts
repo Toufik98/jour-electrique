@@ -7,8 +7,6 @@ const locale: Both = { fr: "fr-FR", en: "en-GB" };
 
 export const number = (value: number, lang: Lang, digits = 0): string =>
   new Intl.NumberFormat(locale[lang], { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value === 0 ? 0 : value).replace("-", "−");
-/** Énergie : une décimale, puisqu'une demi-heure compte pour 0,5. */
-export const energy = (mwh: number, lang: Lang): string => `${number(mwh, lang, 1)}\u00a0MWh`;
 export const power = (mw: number, lang: Lang): string => `${number(mw, lang)}\u00a0MW`;
 export const percent = (value: number, lang: Lang, digits = 0): string => `${number(value, lang, digits)}${lang === "fr" ? "\u00a0" : ""}%`;
 

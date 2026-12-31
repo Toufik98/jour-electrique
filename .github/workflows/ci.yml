@@ -1,8 +1,8 @@
 name: CI
+# Inactive : lancée à la main, elle saute tous ses travaux. Pour l'activer, remplacer « workflow_dispatch: »
+# par « push: {branches: [main]} » et « pull_request: ». Une fusion sur main publiera et déploiera alors.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read

@@ -109,7 +109,7 @@ ${[["", fr ? "Toutes" : "All"], ...[...SOURCES].reverse().map((name) => [name, F
 <div id="bandes" class="strips">${view.strips(m)}</div>
 <fieldset class="check" disabled><label><input type="checkbox" id="propre"> ${fr ? "Une échelle propre à chaque région" : "A separate scale for each region"}</label></fieldset>
 <h2 id="titre-pointes">${fr ? "Pointes et creux" : "Peaks and lows"}</h2>
-<p class="hint">${fr ? "Chaque bouton place le disque, la carte et les courbes à cette heure. Énergies en MWh, sur la journée." : "Each button moves the disc, the map and the charts to that time. Energy in MWh, over the day."}</p>
+<p id="note-pointes" class="hint">${view.peaksNote(m)}</p>
 <div class="peaks">${[m.region, m.compare!].map((code, i) => `<details id="bloc-${i}" open><summary><h3 id="nom-${i}">${view.escape(view.nameOf(m, code))}</h3></summary><div id="pointes-${i}">${view.peaks(m, code)}</div></details>`).join("")}</div>
 </section>
 

@@ -23,7 +23,7 @@ h3 { font: 600 1.1875rem/1.3 var(--serif); }
 a { color: var(--ink); text-underline-offset: .2em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
 b { font-weight: 600; }
-small { font-size: .8125em; }
+small { font-size: max(.8125rem, .8125em); }
 :focus-visible, ::-webkit-calendar-picker-indicator:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .patterns { position: absolute; }
@@ -75,17 +75,20 @@ label, legend, .hint, .legend, caption, figcaption { font: 400 .875rem/1.45 var(
 .edge { fill: none; stroke: var(--control); stroke-width: .75; vector-effect: non-scaling-stroke; }
 .tick { stroke: var(--ink); stroke-width: 1; }
 .hour { font: 400 14px var(--mono); fill: var(--ink); }
+/* Le disque et la carte rétrécissent avec l'écran, pas leurs textes : jamais sous 13 px. */
+@container (max-width: 28rem) { .disc .hour { font-size: 17px; } }
+@container (max-width: 19.5rem) { .disc .hour { font-size: 19.5px; } }
 .cell-export { fill: var(--export-tint); } .cell-import { fill: var(--import-tint); } .cell-none, .cell-suspect { fill: var(--sheet); }
 .bar-export { fill: var(--export); } .bar-import { fill: var(--i2); } .p-bar { fill: var(--import); }
 .p-import { fill: var(--import); opacity: .5; } .p-none { fill: var(--ink); } .p-suspect { stroke: var(--ink); stroke-width: .7; opacity: .6; }
 .over { pointer-events: none; }
 .hand-halo { fill: none; stroke: var(--sheet); stroke-width: 5; } .hand { fill: none; stroke: var(--ink); stroke-width: 2.25; stroke-linejoin: round; }
 .grip { fill: var(--ink); stroke: var(--sheet); stroke-width: 1.5; } .grip-area { fill: transparent; } #poignee { cursor: grab; }
-.hub { position: absolute; inset: 33.5%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font: 400 max(12px, 2.9cqi)/1.2 var(--mono); pointer-events: none; }
+.hub { position: absolute; inset: 33.5%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font: 400 max(13px, 2.9cqi)/1.2 var(--mono); pointer-events: none; }
 .clock { font-size: max(22px, 7.4cqi); font-weight: 600; line-height: 1; margin-bottom: .2em; }
 .hub-line { display: block; } .hub-line b { display: block; white-space: nowrap; }
 .hub-line.is-export { color: var(--export); } .hub-line.is-import { color: var(--import); }
-.hub-line.minor { font-size: .86em; margin-top: .3em; }
+.hub-line.minor { font-size: max(13px, .86em); margin-top: .3em; }
 .transport { display: flex; justify-content: center; margin-top: .75rem; }
 .transport fieldset { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
 .play { background: var(--ink); color: var(--sheet); border-color: var(--ink); }
@@ -130,6 +133,9 @@ rect.s-nucleaire, rect.s-thermique, rect.s-hydraulique, rect.s-bioenergies, rect
 .region:focus-visible .land { stroke-width: 5; }
 .outline, .outline-second { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; pointer-events: none; }
 .outline-second { stroke-width: 2.25; stroke-dasharray: 5 4; }
+.flat { container-type: inline-size; }
+@container (max-width: 25rem) { .flat .value { font-size: 16px; } }
+@container (max-width: 21rem) { .flat .value { font-size: 18.5px; } }
 .value { font: 600 15px var(--mono); fill: var(--ink); stroke: var(--sheet); stroke-width: 3.5; paint-order: stroke; stroke-linejoin: round; pointer-events: none; }
 .t-export-1 { fill: var(--e1); } .t-export-2 { fill: var(--e2); } .t-export-3 { fill: var(--e3); } .t-export-4 { fill: var(--e4); }
 .t-import-1 { fill: var(--i1); } .t-import-2 { fill: var(--i2); } .t-import-3 { fill: var(--i3); } .t-import-4 { fill: var(--i4); }
@@ -149,28 +155,43 @@ rect.s-nucleaire, rect.s-thermique, rect.s-hydraulique, rect.s-bioenergies, rect
 .strips { display: grid; gap: 1.25rem; margin-top: 1rem; }
 .strip figcaption { display: flex; flex-wrap: wrap; gap: 0 1rem; margin-bottom: .25rem; }
 .strip figcaption b { font: 600 1.1875rem/1.3 var(--serif); }
-.plot { display: block; background: var(--sheet); cursor: pointer; }
+.frame { display: flex; } .axis { flex: none; } .plot { flex: 1; min-width: 0; background: var(--sheet); cursor: pointer; }
 .plot path { vector-effect: non-scaling-stroke; }
 .layer { fill: none; stroke: var(--ink); stroke-width: .75; }
 .demand-halo { fill: none; stroke: var(--sheet); stroke-width: 4.5; } .demand { fill: none; stroke: var(--ink); stroke-width: 2.25; }
 .floor { stroke: var(--control); }
 .plot .hour, .scale { font-size: .8125rem; }
-.scale, .area-name { font-family: var(--mono); fill: var(--ink); stroke: var(--sheet); stroke-width: 3; paint-order: stroke; stroke-linejoin: round; }
-.area-name { font-size: .8125rem; stroke-width: 0; }
+.scale, .area-name { font-family: var(--mono); fill: var(--ink); } .area-name { font-size: .8125rem; }
 .plot .odd { display: none; }
 .cursor { fill: none; stroke: var(--ink); stroke-width: 2; }
 .check { margin-top: .75rem; }
 .check label { display: inline-flex; align-items: center; gap: .75rem; min-height: 2.75rem; cursor: pointer; }
 .check input { width: 1.375rem; height: 1.375rem; min-height: 0; accent-color: var(--ink); flex: none; }
 #titre-pointes { margin-top: 2rem; }
-.peaks { display: grid; gap: 1.5rem; margin-top: 1rem; }
-.peak { padding-block: .75rem; border-top: 1px solid var(--rule); }
-.peak h4 { font: 600 1rem/1.3 var(--mono); }
-.peak p { margin-top: .375rem; font-size: 1rem; }
-.jumps { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .5rem; margin-top: .375rem; max-width: 26rem; }
-.jump { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .5rem; text-align: left; font-size: .9375rem; padding: .375rem .625rem; }
-.jump b { flex-basis: 100%; }
+.peaks details { container-type: inline-size; }
+.peaks { display: grid; gap: .5rem; margin-top: .75rem; }
 .peaks summary { padding-block: .625rem; } .peaks summary h3 { display: inline; }
+.peak { width: 100%; border-collapse: collapse; font: 400 .875rem/1.25 var(--mono); }
+.peak th, .peak td { text-align: right; padding: 1px 0 1px .5rem; font-weight: 400; white-space: nowrap; }
+.peak th:first-child { text-align: left; padding-left: 0; } .peak tbody tr { border-top: 1px solid var(--rule); } .peak thead th { font-size: .8125rem; color: var(--soft); padding-bottom: .25rem; }
+.peak .none { color: var(--soft); }
+.jump { width: 100%; padding: .25rem .5rem; font-size: .875rem; text-align: right; white-space: nowrap; }
+.jump b { margin-left: .375rem; }
+.peak .row-ech_physiques b { display: block; margin: 0; }
+.peaks .hint { margin-top: .5rem; }
+@container (max-width: 34rem) {
+  /* Une rangée par filière : nom et énergie à gauche, deux boutons à droite. */
+  .peak, .peak thead, .peak tbody { display: block; }
+  .peak tr { display: grid; grid-template-columns: auto minmax(0, 1fr) repeat(2, 5.25rem); column-gap: .375rem; align-items: center; padding-block: 2px; }
+  .peak th, .peak td { padding: 0; } .peak th:first-child { grid-area: 1 / 1 / auto / 3; } .peak td:nth-child(2), .peak th:nth-child(2) { grid-area: 1 / 3 / 3 / auto; } .peak td:nth-child(3), .peak th:nth-child(3) { grid-area: 1 / 4 / 3 / auto; }
+  .peak .energy { grid-area: 2 / 1; text-align: left; white-space: normal; } .peak .load { grid-area: 2 / 2; } .peak .energy, .peak .load { font-size: .8125rem; } .peak thead tr { align-items: end; }
+  .peak .row-ech_physiques .energy { grid-area: 2 / 1 / auto / 3; }
+  .jump { padding: .25rem .375rem; } .jump b { display: block; margin: 0; } .jump small { display: block; }
+}
+@container (max-width: 19rem) {
+  .peak tr { grid-template-columns: auto minmax(0, 1fr) repeat(2, 4.75rem); column-gap: .25rem; } .peak tbody th { font-size: .8125rem; }
+  .jump { padding-inline: 1px; }
+}
 
 /* Autres journées, année, tableau */
 .explore { display: grid; gap: 2rem; margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--ink); }
@@ -204,8 +225,13 @@ summary { display: list-item; padding-block: .75rem; cursor: pointer; font: 400 
 
 @media (max-width: 74.99rem) { .transport span { display: none; } .transport button { min-width: 2.875rem; } }
 @media (max-width: 43.99rem) {
-  .top { gap: 0 .5rem; } .top h1, .top .home { font-size: 1rem; } .top nav { gap: .75rem; } .top nav a { font-size: .8125rem; }
-  .controls fieldset { grid-template-columns: 4.75rem minmax(0, 1fr); gap: .5rem; } .controls .field { display: contents; } .controls label { align-self: center; margin: 0; }
+  .top { gap: 0 .5rem; } .top h1, .top .home { font-size: 1rem; } .top nav { gap: .75rem; } .top nav a { font-size: .8125rem; } .top { padding-block: 0; }
+  .answer { padding-block: .375rem .25rem; } .verdict { font-size: 1.25rem; margin-top: 0; } .second { font-size: 1rem; line-height: 1.35; margin-top: .25rem; }
+  /* Tout le disque dans un écran de 360 x 740 : date et régions sur deux rangées, la période reste lue par les lecteurs d'écran. */
+  .controls { padding-bottom: .375rem; } .controls fieldset { grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); gap: .375rem .5rem; } .controls .date { grid-column: 1 / -1; }
+  .controls .date label, .controls .hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .controls label { font-size: .8125rem; margin-bottom: 0; } .controls select { font-family: var(--serif); padding-inline: .375rem 0; }
+  .transport { margin-top: .375rem; }
 }
 @media (min-width: 44rem) {
   .controls fieldset { grid-template-columns: 15.5rem minmax(0, 1fr) minmax(0, 1fr); align-items: end; }
@@ -227,6 +253,7 @@ summary { display: list-item; padding-block: .75rem; cursor: pointer; font: 400 
 @container (max-width: 15rem) {
   .controls fieldset { grid-template-columns: minmax(0, 1fr); } .controls .field { display: block; }
   .joined { flex-wrap: wrap; } .joined input { order: -1; flex-basis: 100%; border-inline: 1px solid var(--control); } .joined button { flex: 1; }
+  .peak tr { grid-template-columns: repeat(2, minmax(0, 1fr)); } .peak th:first-child { grid-area: 1 / 1 / auto / 3; } .peak td:nth-child(2), .peak th:nth-child(2) { grid-area: 3 / 1; } .peak td:nth-child(3), .peak th:nth-child(3) { grid-area: 3 / 2; } .peak th, .peak td { white-space: normal; }
   .year .track { display: none !important; } .year small { white-space: normal; }
   .reading table, .reading thead, .reading tbody { display: block; } .reading tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--rule); }
   .reading thead td { display: none; } .reading tbody th { grid-column: 1 / -1; } .reading th, .reading td { border: 0; text-align: left; padding-left: 0; } .reading .swatch { margin-right: .25rem; }
@@ -237,7 +264,7 @@ summary { display: list-item; padding-block: .75rem; cursor: pointer; font: 400 
   html { background: #fff; font-size: 10pt; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .top nav, .skip, .controls, .transport, .chips, .check, .actions, .days, .explore .field, #relief-bouton, summary, .grip, .copy { display: none !important; }
   .bench { grid-template-columns: 1fr 1fr; gap: 1rem 1.5rem; } .dial { grid-row: span 2; } .flat svg { max-width: 15rem; } .explore { display: block; } .explore > :first-child { display: none; }
-  .strip, .peak, .map, .reading, .year tr { break-inside: avoid; }
+  .strip, .peaks details, .map, .reading, .year tr { break-inside: avoid; } h2, h3 { break-after: avoid; } .sources { break-before: page; }
   .scroll { overflow: visible; max-height: none; border: 0; } .scroll table { font-size: 6.5pt; } .scroll th, .scroll td { padding: 1pt 3pt; } .scroll thead th, .scroll tbody th { position: static; }
-  .peaks summary { display: block !important; } .jump { border: 0; padding: 0; min-height: 0; }
+  .peaks summary { display: block !important; } .jump { border: 0; padding: 0; min-height: 0; background: none; }
 }

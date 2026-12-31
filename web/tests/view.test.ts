@@ -35,9 +35,10 @@ test("A2, journée de 46 : l'heure sautée garde sa case, vide", () => {
   assert.deepEqual(cells.filter((slot) => slot.kind === "skipped").map((slot) => slot.local), ["02:00", "02:30"]);
   assert.equal(m.day.instants.length, 46);
   const peaks = text(view.peaks(m, "75"));
-  assert.match(peaks, /Consommation Creux 17:30 3 940 MW Pointe 13:00 5 169 MW Énergie : 106 196,0 MWh\./);
-  assert.match(peaks, /Énergie : 21 198,5 MWh\. Taux de charge : 13,6 %, avec le parc au 31 décembre 2025\./);
-  assert.match(peaks, /Exporte en net 22 797,5 MWh/);
+  assert.match(peaks, /^Filière Creux, MW Pointe, MW Énergie, MWh Charge Consommation 17:30 3 940 13:00 5 169 106 196,0 /);
+  assert.match(peaks, /Solaire 00:00 0 13:00 2 701 21 198,5 13,6 %/);
+  assert.match(peaks, /Solde 15:00 exporte 2 117 08:00 importe 728 exporte 22 797,5/);
+  assert.match(text(view.peaksNote(m)), /Taux de charge calculé avec le parc au 31 décembre 2025\./);
   assert.match(text(view.dayNotes(m)), /46 demi-heures, l'heure de 02:00 n'existe pas/);
   // Le curseur saute l'heure absente.
   assert.equal(m.day.instants[find(m.day, "02:00")]!.local, "03:00");
@@ -49,7 +50,7 @@ test("A3, journée de 50 : deux trous, deux passages", () => {
   assert.equal(slots(m.day).filter((slot) => slot.kind === "gap").length, 2);
   assert.match(text(view.dayNotes(m)), /48 demi-heures publiées sur 50\. Position du trou incertaine\./);
   assert.match(text(view.headline(m)), /importatrice pendant les 48 demi-heures publiées/);
-  assert.match(text(view.peaks(m, "11")), /Énergie : 171 059,0 MWh, sur 48 demi-heures publiées\./);
+  assert.match(text(view.peaks(m, "11")), /171 059,0 .*Totaux sur 48 demi-heures publiées\./);
   const [first, second] = [find(m.day, "02:00", true), find(m.day, "02:00")];
   assert.equal(second - first, 2);
   assert.match(text(view.reading({ ...m, at: first })), /À 02:00, premier passage .*Consommation non publiée non publiée/);
@@ -62,14 +63,15 @@ test("A3, journée de 50 : deux trous, deux passages", () => {
 test("A4, journée de 48", () => {
   const m = model("2025-06-15", "75", "11");
   assert.match(text(view.headline(m)), /exportatrice pendant les 48 demi-heures\.$/);
-  assert.match(text(view.peaks(m, "75")), /86 459,0 MWh.*19 982,0 MWh\. Taux de charge : 12,3 %/);
+  assert.match(text(view.peaks(m, "75")), /86 459,0 .*19 982,0 12,3 %/);
 });
 
 test("A5, absence et parc non publié", () => {
   const m = model("2026-01-01", "11", "75", "00:00");
   assert.match(text(view.reading(m)), /Consommation non publiée/);
   assert.doesNotMatch(text(view.reading(m)), /Consommation 0/);
-  assert.match(text(view.peaks(m, "11")), /238 589,0 MWh, sur 47 demi-heures publiées.*Parc 2026 non publié/);
+  assert.match(text(view.peaks(m, "11")), /238 589,0 .*Totaux sur 47 demi-heures publiées\./);
+  assert.match(text(view.peaksNote(m)), /Parc 2026 non publié : pas de taux de charge\./);
   assert.match(text(view.dayNotes(m)), /encore révisables/);
   assert.match(text(view.sum(m)), /non disponible : la consommation d'au moins une région n'est pas publiée\./);
   assert.match(text(view.table(m, "11")), /00:00 vide vide/);
@@ -78,8 +80,8 @@ test("A5, absence et parc non publié", () => {
 test("A6, mesure suspecte : montrée, exclue, expliquée", () => {
   const m = model("2026-08-23", "11", "24", "18:00");
   assert.match(text(view.headline(m)), /importatrice pendant les 47 demi-heures retenues/);
-  assert.match(text(view.peaks(m, "11")), /Creux 04:00 4 229 MW/);
-  assert.match(text(view.peaks(m, "11")), /Importe en net 111 157,5 MWh, sur 47 demi-heures retenues, total partiel/);
+  assert.match(text(view.peaks(m, "11")), /Consommation 04:00 4 229 /);
+  assert.match(text(view.peaks(m, "11")), /importe 111 157,5 .*Consommation et solde : total partiel, 47 demi-heures retenues sur 48\./);
   assert.match(text(view.dayNotes(m)), /Île-de-France, 18:00 à 18:30 : consommation et échanges\. Consommation publiée nulle ou négative\./);
   assert.match(text(view.reading(m)), /Consommation 0 suspecte 12 354 suspecte .*Solde exporte 6 722 suspecte/);
   assert.match(text(view.sum(m)), /Somme des 12 régions, 18:00 : non disponible : consommation publiée nulle ou négative\./);
@@ -90,9 +92,9 @@ test("A6, mesure suspecte : montrée, exclue, expliquée", () => {
 
 test("A7, plus de deux mesures exclues : ni total, ni pointe, ni creux", () => {
   const solar = text(view.peaks(model("2018-07-01", "44", null, "13:00", "fr", { source: "solaire" }), "44"));
-  assert.equal(solar, "Solaire Total non disponible : 48 mesures suspectes.");
+  assert.match(solar, /Solaire – – non disponible Solaire : total, pointe et creux non disponibles, 48 mesures suspectes\.$/);
   const block = text(view.peaks(model("2024-04-13", "28", null), "28"));
-  assert.match(block, /^Consommation Total non disponible : 13 mesures suspectes\./);
+  assert.match(block, /Consommation – – non disponible Solaire .*Consommation : total, pointe et creux non disponibles, 13 mesures suspectes\./);
 });
 
 test("A8, l'année est toujours citée", () => {
@@ -102,6 +104,21 @@ test("A8, l'année est toujours citée", () => {
   assert.match(year, /En 2025, dans ces 12 régions, le solaire représente 7,3 % de la consommation sur la période, et 21,0 % entre 13 h et 15 h\./);
   const partial = text(view.year({ ...read("year-2025"), year: 2026, end: "2026-08-31", complete: false }, meta, "en"));
   assert.match(partial, /2026 stops on 31 August 2026: do not compare it with a full year\./);
+});
+
+test("valeurs non examinées : dites pour une région et pour la somme", () => {
+  const m = model("2025-06-15", "75", "11");
+  assert.doesNotMatch(text(view.sum(m)) + text(view.dayNotes(m)), /contrôle/);
+  m.day.sum_of_regions.reviewed = false;
+  assert.match(text(view.sum(m)), /Au moins une région a des valeurs publiées après le dernier contrôle des mesures suspectes\./);
+  m.day.regions[0]!.reviewed = false;
+  assert.match(text(view.dayNotes(m)), /Valeurs publiées après le dernier contrôle/);
+});
+
+test("règle inconnue : son code est affiché", () => {
+  const m = model("2026-08-23", "11", null, "18:00");
+  m.day.regions[0]!.flags[0]!.reason = "regle_nouvelle";
+  assert.match(text(view.dayNotes(m)), /Règle « regle_nouvelle »\./);
 });
 
 test("bascule dans la journée, en français et en anglais", () => {

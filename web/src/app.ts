@@ -44,6 +44,7 @@ function render(): void {
   $("nom-0").textContent = view.nameOf(m, m.region);
   $("nom-1").textContent = m.compare ? view.nameOf(m, m.compare) : "";
   $("bloc-1").hidden = !m.compare;
+  swap("note-pointes", view.peaksNote(m));
   swap("pointes-0", view.peaks(m, m.region));
   swap("pointes-1", m.compare ? view.peaks(m, m.compare) : "");
   swap("tableau-0", view.table(m, m.region));
@@ -487,7 +488,7 @@ document.getElementById("relief-bouton")?.addEventListener("click", () => {
 // ------------------------------------------------------------------ départ
 for (const fieldset of document.querySelectorAll("fieldset")) fieldset.disabled = false;
 $("copier").hidden = false;
-// Sur téléphone, la seconde région reste repliée : la page est déjà longue.
-if (matchMedia("(max-width: 43.99rem)").matches) $<HTMLDetailsElement>("bloc-1").open = false;
+// Sur téléphone, les pointes restent repliées : la page est déjà longue.
+if (matchMedia("(max-width: 43.99rem)").matches) for (const id of ["bloc-0", "bloc-1"]) $<HTMLDetailsElement>(id).open = false;
 motion();
 void start();
