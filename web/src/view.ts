@@ -32,6 +32,8 @@ export function verdict(m: Model, code: string): string {
   const region = regionOf(day, code);
   const count = region?.summary.retained.ech_physiques ?? 0;
   if (!region || !count) return fr ? "solde non disponible ce jour-là." : "no balance available that day.";
+  if (count * 2 < day.expected) return fr ? `trop peu de mesures pour conclure, ${count} demi-heure${count > 1 ? "s" : ""} ${region.summary.excluded.ech_physiques ? "retenue" : "publiée"}${count > 1 ? "s" : ""} sur ${day.expected}.`
+    : `too few readings to conclude, ${count} of ${day.expected} half-hours ${region.summary.excluded.ech_physiques ? "retained" : "published"}.`;
   const spans = runs(day, region);
   const exporting = region.summary.exporting ?? 0;
   const importing = spans.filter((run) => run.state === "import").reduce((sum, run) => sum + run.length, 0);
@@ -50,8 +52,11 @@ export function verdict(m: Model, code: string): string {
     : list(minor.map((run) => fr ? `de ${run.from} à ${run.to}` : `from ${run.from} to ${run.to}`), lang);
   return fr ? `${main} ${n} demi-heures sur\u00a0${count}${of}. ${capital(other)} ${when}.` : `${main} for ${n} of ${count}${of} half-hours. ${capital(other)} ${when}.`;
 }
-export const headline = (m: Model): string => `<b>${escape(nameOf(m, m.region))}</b>${m.lang === "fr" ? "\u00a0:" : ":"} ${verdict(m, m.region)}`;
-export const second = (m: Model): string => m.compare ? `${escape(nameOf(m, m.compare))}${m.lang === "fr" ? "\u00a0:" : ":"} ${verdict(m, m.compare)}` : "";
+/** Marque à côté de ce qui repose sur des valeurs que personne n'a examinées ; vide sinon. */
+export const mark = (m: Model, code: string): string => regionOf(m.day, code)?.reviewed === false ? TEXT[m.lang].unreviewed : "";
+const marked = (m: Model, code: string): string => mark(m, code) && ` <span class="mark">${mark(m, code)}</span>`;
+export const headline = (m: Model): string => `<b>${escape(nameOf(m, m.region))}</b>${m.lang === "fr" ? "\u00a0:" : ":"} ${verdict(m, m.region)}${marked(m, m.region)}`;
+export const second = (m: Model): string => m.compare ? `${escape(nameOf(m, m.compare))}${m.lang === "fr" ? "\u00a0:" : ":"} ${verdict(m, m.compare)}${marked(m, m.compare)}` : "";
 
 /** Ce qu'il faut savoir du jour : changement d'heure, trous, nature, mesures écartées. */
 export function dayNotes(m: Model): string {
@@ -61,10 +66,12 @@ export function dayNotes(m: Model): string {
   const notes = [
     day.expected === 46 ? t.skipped : day.expected === 50 ? t.repeated(day.published, day.expected) : day.published < day.expected ? t.gaps(day.published, day.expected) : "",
     natures.includes("consolidated") ? t.consolidated : natures.includes("definitive") ? t.definitive : "",
-    shown(m).some((code) => regionOf(day, code)?.reviewed === false) ? t.unreviewed : "",
   ].filter(Boolean);
+  const unseen = shown(m).filter((code) => mark(m, code));
+  const doubt = unseen.length ? `<p class="unseen"><b>${escape(list(unseen.map((code) => nameOf(m, code)), lang))}</b>${lang === "fr" ? "\u00a0:" : ":"} ${day.date > m.meta.review.end ? t.never : t.since} ${t.doubt}${
+    unseen.some((code) => regionOf(day, code)!.flags.length) ? ` ${t.stillExcluded}` : ""}</p>` : "";
   const excluded = shown(m).flatMap((code) => flagged(m, code));
-  return `<p>${notes.join(" ")}</p>${excluded.length ? `<div class="excluded"><p><b>${lang === "fr"
+  return `<p>${notes.join(" ")}</p>${doubt}${excluded.length ? `<div class="excluded"><p><b>${lang === "fr"
     ? "Mesures suspectes, exclues des pointes, des comptes et des totaux" : "Suspect readings, excluded from peaks, counts and totals"}</b></p><ul>${
     excluded.map((text) => `<li>${text}</li>`).join("")}</ul></div>` : ""}`;
 }
@@ -269,13 +276,26 @@ export const mapRegions = (m: Model): MapRegion[] => m.meta.regions.map(({ code,
   };
 });
 export interface Shape { code: string; path: string; x: number; y: number }
+/** Cadre du focus autour d'un contour, gardé dans la carte. Il est dessiné après toutes les régions. */
+export function frame(path: string, [, , width, height]: number[]): Record<"x" | "y" | "width" | "height", string> {
+  const [xs, ys]: [number[], number[]] = [[], []];
+  // Contours écrits par shapes.ts : M en coordonnées absolues, l en relatives.
+  for (const [, letter, dx, dy] of path.matchAll(/([Ml])(-?[\d.]+) (-?[\d.]+)/g)) {
+    const [x, y] = letter === "M" ? [0, 0] : [xs.at(-1)!, ys.at(-1)!];
+    xs.push(x + Number(dx));
+    ys.push(y + Number(dy));
+  }
+  const [left, top, right, bottom] = [Math.max(3, Math.min(...xs) - 5), Math.max(3, Math.min(...ys) - 5), Math.min(width! - 3, Math.max(...xs) + 5), Math.min(height! - 3, Math.max(...ys) + 5)];
+  return { x: r1(left), y: r1(top), width: r1(right - left), height: r1(bottom - top) };
+}
 export function map(m: Model, shapes: Shape[], size: { width: number; height: number }): string {
   const known = new Map(mapRegions(m).map((region) => [region.code, region]));
   const path = (code: string | null) => shapes.find((shape) => shape.code === code)?.path ?? "";
   return `<svg viewBox="0 0 ${size.width} ${size.height}" role="radiogroup" aria-label="${m.lang === "fr" ? "Région affichée" : "Region shown"}">${shapes.map((shape) => {
     const region = known.get(shape.code)!;
     return `<g class="region" role="radio" data-code="${shape.code}" aria-checked="${region.role === "main"}" tabindex="${region.role === "main" ? 0 : -1}" aria-label="${escape(region.spoken)}"><path class="land t-${region.tone}" d="${shape.path}"/><path class="over" fill="${region.pattern ? `url(#p-${region.pattern})` : "none"}" d="${shape.path}"/></g>`;
-  }).join("")}<path id="contour-second" class="outline-second" d="${path(m.compare)}"/><path id="contour" class="outline" d="${path(m.region)}"/>${shapes.map((shape) =>
+  }).join("")}<path id="contour-second" class="outline-second" d="${path(m.compare)}"/><path id="contour" class="outline" d="${path(m.region)}"/>${["frame halo", "frame"].map((name) => `<rect class="${name}" ${
+    Object.entries(frame(path(m.region), [0, 0, size.width, size.height])).map(([key, value]) => `${key}="${value}"`).join(" ")}/>`).join("")}${shapes.map((shape) =>
     `<text class="value" data-value="${shape.code}" x="${shape.x}" y="${shape.y}" text-anchor="middle" aria-hidden="true">${known.get(shape.code)!.label}</text>`).join("")}</svg>`;
 }
 export function mapKey(lang: Lang): string {
@@ -294,11 +314,12 @@ export function sum(m: Model): string {
   const masked = all.masked.find((one) => one.utc === instant.utc);
   const flags = all.flags.find((one) => one.utc === instant.utc);
   const solar = all.mw.solaire[m.at] ?? null;
+  const unseen = all.unreviewed ?? [];
   return `<p><b>${fr ? "Somme des 12 régions" : "Sum of the 12 regions"}</b>, ${clock(m)}${fr ? "\u00a0:" : ":"} ${demand === null
     ? `${fr ? "non disponible" : "not available"}${fr ? "\u00a0:" : ":"} ${rule(masked?.reason ?? "mesure_manquante", m.lang)}.`
     : `${fr ? `<b>${power(demand, m.lang)}</b> consommés` : `<b>${power(demand, m.lang)}</b> used`}${solar === null ? "" : fr ? `, <b>${power(solar, m.lang)}</b> de solaire` : `, <b>${power(solar, m.lang)}</b> of solar`}.`} ${
     demand !== null && flags ? (fr ? `Elle comprend des valeurs suspectes (${list(flags.regions.map((code) => nameOf(m, code)), "fr")}). ` : `It includes suspect values (${list(flags.regions.map((code) => nameOf(m, code)), "en")}). `) : ""}${
-    fr ? "Somme des valeurs publiées, sans la Corse." : "Sum of published values, without Corsica."}${all.reviewed ? "" : fr ? " Au moins une région a des valeurs publiées après le dernier contrôle des mesures suspectes." : " At least one region has values published after the last check for suspect readings."}</p>`;
+    fr ? "Somme des valeurs publiées, sans la Corse." : "Sum of published values, without Corsica."}${unseen.length ? ` ${TEXT[m.lang].unreviewed}${fr ? "\u00a0:" : ":"} ${unseen.length > 3 ? `${unseen.length} ${fr ? "régions" : "regions"}` : list(unseen.map((code) => nameOf(m, code)), m.lang)}.` : ""}</p>`;
 }
 
 // ------------------------------------------------------------------ bandes
@@ -446,9 +467,13 @@ export function peaks(m: Model, code: string): string {
   const region = regionOf(day, code);
   if (!region) return `<p>${TEXT[lang].notZero}</p>`;
   const s = region.summary;
+  const t = TEXT[lang];
+  const grid = (kind: string, heads: string[], body: string, load = "") => `<table role="table" class="${kind}"><thead role="rowgroup"><tr role="row">${heads.map((head) => `<th role="columnheader" scope="col">${head}</th>`).join("")}<th role="columnheader" scope="col" class="energy">${
+    fr ? "Énergie, MWh" : "Energy, MWh"}</th>${load && `<th role="columnheader" scope="col" class="load">${load}</th>`}</tr></thead><tbody role="rowgroup">${body}</tbody></table>`;
   const notes = new Map<string, string[]>();
   const note = (key: string, name: string) => notes.set(key, [...notes.get(key) ?? [], name.toLowerCase()]);
   const fields = (["consommation", ...[...SOURCES].reverse(), "pompage", "ech_physiques"] as Field[]).filter((field) => !m.source || field === m.source);
+  let last = "";
   const rows = fields.map((field) => {
     const [kept, excluded, total] = [s.retained[field], s.excluded[field], s.mwh[field]];
     const isBalance = field === "ech_physiques";
@@ -462,13 +487,19 @@ export function peaks(m: Model, code: string): string {
     const way = (value: number) => VERB[lang][value < 0 ? "export" : value > 0 ? "import" : "even"];
     const button = (extreme: Extreme | null, kind: string) => {
       if (!extreme) return `<td role="cell" class="none">–</td>`;
-      const words = isBalance ? way(extreme.mw) : kind;
       const value = number(isBalance ? Math.abs(extreme.mw) : extreme.mw, lang);
-      return `<td role="cell"><button type="button" class="jump" data-utc="${extreme.utc}" aria-label="${name}, ${words}, ${extreme.local}, ${value} MW">${extreme.local} <b>${isBalance && extreme.mw ? `<small>${words}</small> ` : ""}${value}</b></button></td>`;
+      return `<td role="cell"><button type="button" class="jump" data-utc="${extreme.utc}" aria-label="${name}, ${kind.toLowerCase()}, ${extreme.local}, ${value} MW">${extreme.local} <b>${value}</b></button></td>`;
     };
     const load = isBalance || field === "consommation" || field === "pompage" ? null : s.load_factor_pct[field];
-    return `<tr role="row" class="row-${field}"><th role="rowheader" scope="row">${swatch(field)}${name}</th>${button(s.min[field], fr ? "creux" : "low")}${button(s.max[field], fr ? "pointe" : "peak")}<td role="cell" class="energy">${
-      total === null ? (fr ? "non disponible" : "not available") : `${isBalance && total ? `<small>${way(total)}</small> ` : ""}${number(isBalance ? Math.abs(total) : total, lang, 1)}`}</td><td role="cell" class="load">${load === null ? "" : percent(load, lang, 1)}</td></tr>`;
+    // Le solde a ses propres colonnes : « creux » et « pointe » se liraient à l'envers pour une région qui exporte.
+    const [low, high] = [s.min[field], s.max[field]];
+    const ends: [string, Extreme | null][] = !isBalance ? [[fr ? "Creux" : "Low", low], [fr ? "Pointe" : "Peak", high]]
+      : low && high && high.mw <= 0 ? [[t.strongExport, low], [t.weakExport, high]] : low && high && low.mw >= 0 ? [[t.strongImport, high], [t.weakImport, low]] : [[t.strongExport, low], [t.strongImport, high]];
+    const row = `<tr role="row" class="row-${field}"><th role="rowheader" scope="row">${swatch(field)}${name}</th>${ends.map(([kind, extreme]) => button(extreme, kind)).join("")}<td role="cell" class="energy">${
+      total === null ? (fr ? "non disponible" : "not available") : `${isBalance && total ? `<small>${way(total)}</small> ` : ""}${number(isBalance ? Math.abs(total) : total, lang, 1)}`}</td>${isBalance ? "" : `<td role="cell" class="load">${load === null ? "" : percent(load, lang, 1)}</td>`}</tr>`;
+    if (!isBalance) return row;
+    last = grid("peak balance", [`${name}, MW`, ...ends.map(([kind]) => kind)], row);
+    return "";
   }).join("");
   // Même nombre de demi-heures publiées partout, sans exclusion : une phrase suffit pour tout le tableau.
   const published = Math.max(...FIELDS.map((field) => s.retained[field] + s.excluded[field]));
@@ -481,7 +512,7 @@ export function peaks(m: Model, code: string): string {
     return fr ? `${who} : total partiel, ${n} demi-heures retenues sur ${day.expected}.` : `${who}: partial total, ${n} of ${day.expected} half-hours retained.`;
   });
   if (published < day.expected) words.unshift(fr ? `Totaux sur ${published} demi-heures publiées.` : `Totals over ${published} published half-hours.`);
-  return `<table role="table" class="peak"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">${fr ? "Filière" : "Source"}</th><th role="columnheader" scope="col">${fr ? "Creux, MW" : "Low, MW"}</th><th role="columnheader" scope="col">${fr ? "Pointe, MW" : "Peak, MW"}</th><th role="columnheader" scope="col" class="energy">${fr ? "Énergie, MWh" : "Energy, MWh"}</th><th role="columnheader" scope="col" class="load">${fr ? "Charge" : "Load"}</th></tr></thead><tbody role="rowgroup">${rows}</tbody></table>${
+  return `${rows && grid("peak", fr ? ["Filière", "Creux, MW", "Pointe, MW"] : ["Source", "Low, MW", "Peak, MW"], rows, fr ? "Charge" : "Load")}${last}${
     words.length ? `<p class="hint">${words.join(" ")}</p>` : ""}`;
 }
 
@@ -509,12 +540,20 @@ export function year(y: Year, meta: Meta, lang: Lang): string {
   const names = new Map(meta.regions.map(({ code, name }) => [code, name]));
   const sorted = [...y.regions].sort((a, b) => (b.exporting_pct ?? -1) - (a.exporting_pct ?? -1) || b.exporting - a.exporting);
   const { year_pct, midday_pct, missing_regions } = y.solar_share;
+  // Régions regroupées par nombre de journées : un nouveau mois les touche toutes de la même façon.
+  const unseen = new Map<number, string[]>();
+  for (const { code, unreviewed_days: days } of y.regions) if (days) unseen.set(days, [...unseen.get(days) ?? [], names.get(code) ?? code]);
+  const counts = [...unseen].sort(([a], [b]) => b - a).map(([days, who]) => {
+    const whom = who.length === y.regions.length ? (fr ? `les ${who.length} régions` : `all ${who.length} regions`) : list(who, lang);
+    return `${number(days, lang)} ${fr ? "pour" : "for"} ${escape(whom)}`;
+  });
   return `<table class="year"><caption>${fr ? `En ${y.year}, demi-heures où la région a exporté` : `Half-hours when the region was exporting in ${y.year}`}</caption><tbody>${sorted.map((one) =>
     `<tr><th scope="row">${escape(names.get(one.code) ?? one.code)}</th><td class="track"><svg width="100%" height="14" aria-hidden="true" focusable="false"><rect class="track-all" width="100%" height="14"/>${
       one.exporting_pct === null ? "" : `<rect class="bar-export" width="${at100(one.exporting_pct)}" height="14"/>`}</svg></td><td>${one.exporting_pct === null ? TEXT[lang].missing : `${percent(one.exporting_pct, lang, 1)}`} <small>${
-      fr ? `${number(one.exporting, lang)} sur ${number(one.retained, lang)}` : `${number(one.exporting, lang)} of ${number(one.retained, lang)}`}</small></td></tr>`).join("")}</tbody></table>
+      fr ? `${number(one.exporting, lang)} sur ${number(one.retained, lang)}${one.excluded ? `, ${number(one.excluded, lang)}\u00a0suspecte${one.excluded > 1 ? "s" : ""} exclue${one.excluded > 1 ? "s" : ""}` : ""}`
+        : `${number(one.exporting, lang)} of ${number(one.retained, lang)}${one.excluded ? `, ${number(one.excluded, lang)}\u00a0suspect excluded` : ""}`}</small></td></tr>`).join("")}</tbody></table>
 ${y.complete ? "" : `<p><b>${fr ? `${y.year} s'arrête au ${longDate(y.end, lang, false)} : ne la comparez pas à une année entière.` : `${y.year} stops on ${longDate(y.end, lang, false)}: do not compare it with a full year.`}</b></p>`}<p>${year_pct === null || midday_pct === null
     ? (fr ? `Part du solaire non disponible en ${y.year} : ${list(missing_regions.map((code) => names.get(code) ?? code), lang)} sans mesure retenue.` : `Solar share not available for ${y.year}: no retained reading for ${list(missing_regions.map((code) => names.get(code) ?? code), lang)}.`)
     : fr ? `En ${y.year}, dans ces 12 régions, le solaire représente ${percent(year_pct, lang, 1)} de la consommation sur la période, et ${percent(midday_pct, lang, 1)} entre 13 h et 15 h.`
-      : `In ${y.year}, across these 12 regions, solar equals ${percent(year_pct, lang, 1)} of consumption over the period, and ${percent(midday_pct, lang, 1)} between 13:00 and 15:00.`}</p>`;
+      : `In ${y.year}, across these 12 regions, solar equals ${percent(year_pct, lang, 1)} of consumption over the period, and ${percent(midday_pct, lang, 1)} between 13:00 and 15:00.`}</p>${counts.length ? `<p>${fr ? `Journées non examinées en ${y.year} :` : `Days not checked in ${y.year}:`} ${counts.join(", ")}.</p>` : ""}`;
 }

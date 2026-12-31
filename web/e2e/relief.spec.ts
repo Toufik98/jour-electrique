@@ -186,7 +186,8 @@ test("la région touchée est celle que l'on voit", async () => {
       scale: 9000, selected: "", compared: null, moment: `${code} ${mw}`,
     });
     let hit = "";
-    const relief = (await create({ element, contours, state: only("11", 9000), onSelect: (code) => { hit = code; }, onLost() {} }))!;
+    // Un autre état que le premier cas : un état identique ne serait pas redessiné.
+    const relief = (await create({ element, contours, state: only("11", -9000), onSelect: (code) => { hit = code; }, onLost() {} }))!;
     const canvas = element.querySelector("canvas")!, faults: string[] = [];
     const copy = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
     let checked = 0;
@@ -196,6 +197,7 @@ test("la région touchée est celle que l'on voit", async () => {
       // Copie prise dans la même image que le dessin : le canevas est vidé ensuite.
       relief.update(only(code, mw));
       await new Promise<void>((done) => requestAnimationFrame(() => { [copy.canvas.width, copy.canvas.height] = [canvas.width, canvas.height]; copy.drawImage(canvas, 0, 0); done(); }));
+      let points = 0;
       const { data } = copy.getImageData(0, 0, canvas.width, canvas.height), ratio = canvas.width / 328;
       for (let y = 4; y < 300; y += 12) for (let x = 4; x < 328; x += 12) {
         const at = (Math.floor((y + 0.5) * ratio) * canvas.width + Math.floor((x + 0.5) * ratio)) * 4;
@@ -209,9 +211,11 @@ test("la région touchée est celle que l'on voit", async () => {
           return (hit === code) === seen;
         };
         checked += seen ? 1 : 0;
+        points += seen ? 1 : 0;
         // Un trait de contour couvre deux pixels de part et d'autre d'une frontière.
         if (!touch() && ![[2, 0], [-2, 0], [0, 2], [0, -2]].some(([dx, dy]) => touch(dx, dy))) faults.push(`${code} ${mw} en ${x},${y} : ${r},${g},${b}, touché ${hit}`);
       }
+      if (!points) faults.push(`${code} ${mw} : rien de dessiné, donc rien de vérifié`);
     }
     relief.destroy();
     return { faults, checked, left: element.childElementCount };

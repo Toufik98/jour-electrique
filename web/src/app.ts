@@ -43,6 +43,8 @@ function render(): void {
   swap("bandes", view.strips(m));
   $("nom-0").textContent = view.nameOf(m, m.region);
   $("nom-1").textContent = m.compare ? view.nameOf(m, m.compare) : "";
+  $("marque-0").textContent = view.mark(m, m.region);
+  $("marque-1").textContent = m.compare ? view.mark(m, m.compare) : "";
   $("bloc-1").hidden = !m.compare;
   swap("note-pointes", view.peaksNote(m));
   swap("pointes-0", view.peaks(m, m.region));
@@ -64,6 +66,8 @@ function render(): void {
   tick();
 }
 
+/** Région que le cadre du focus entoure. */
+let framed = START.region;
 /** Tout ce qui suit l'heure. Appelé quatre fois par seconde pendant la lecture : aucun tracé n'est récrit. */
 function tick(): void {
   $("aiguille").setAttribute("transform", `rotate(${Math.round(view.turn(m.day, m.at) * 10) / 10} 210 210)`);
@@ -84,6 +88,11 @@ function tick(): void {
     node.setAttribute("aria-checked", String(region.role === "main"));
     node.setAttribute("tabindex", region.role === "main" ? "0" : "-1");
     document.querySelector(`#carte [data-value="${region.code}"]`)!.textContent = region.label;
+    if (region.role === "main" && framed !== region.code) {
+      framed = region.code;
+      const place = view.frame(land!.getAttribute("d")!, flat.querySelector("svg")!.getAttribute("viewBox")!.split(" ").map(Number));
+      for (const frame of flat.querySelectorAll(".frame")) for (const [key, value] of Object.entries(place)) frame.setAttribute(key, value);
+    }
     if (region.role) $(region.role === "main" ? "contour" : "contour-second").setAttribute("d", land!.getAttribute("d")!);
   }
   if (!m.compare) $("contour-second").setAttribute("d", "");
@@ -217,6 +226,8 @@ async function readMeta(): Promise<void> {
     live = true;
     const input = $<HTMLInputElement>("jour");
     [input.min, input.max] = [m.meta.start, m.meta.end];
+    const years = $<HTMLSelectElement>("annee");
+    for (let year = Number(years.options[0]!.value) + 1; year <= Number(m.meta.end.slice(0, 4)); year++) years.prepend(new Option(String(year)));
     const range = [m.meta.start, m.meta.end].map((date) => longDate(date, lang, false));
     $("periode").textContent = lang === "fr" ? `Du ${range[0]} au ${range[1]}.` : `From ${range[0]} to ${range[1]}.`;
     const warnings = [m.meta.sample ? t.sample : "", m.meta.stale ? t.stale(longMoment(m.meta.checked_at, lang)) : ""].filter(Boolean);
@@ -235,7 +246,8 @@ async function start(): Promise<void> {
   const wish = link ?? START;
   Object.assign(m, { source: wish.source, own: wish.own });
   const [, done] = await Promise.all([readMeta(), show(wish, false)]);
-  if (done && live && link?.snapshot && link.snapshot !== m.meta.snapshot) notify("link", { text: t.revised });
+  // Avant l'empreinte du contenu, l'identifiant était l'heure de l'import : il ne dit rien des données.
+  if (done && live && link?.snapshot && !/^\d{8}T\d+Z$/.test(link.snapshot) && link.snapshot !== m.meta.snapshot) notify("link", { text: t.revised });
   if (wish.view === "relief") void openRelief();
 }
 
@@ -344,7 +356,11 @@ const ask = (date: string) => { notify("link", null); return show({ ...here(), d
 day.addEventListener("input", () => { typing = true; });
 day.addEventListener("change", () => { if (isDate(day.value) && day.value >= "1900" && day.value !== (pending ?? here()).date) void ask(day.value); });
 day.addEventListener("blur", () => { typing = false; day.value = (pending ?? here()).date; });
-const shift = (days: number) => void ask(new Date(Date.parse(`${m.day.date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10));
+/** Part du jour demandé, pas du jour affiché : pendant un chargement, chaque clic compte. */
+const shift = (days: number) => {
+  const date = new Date(Date.parse(`${(pending ?? here()).date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+  if (date >= m.meta.start && date <= m.meta.end) void ask(date);
+};
 $("veille").addEventListener("click", () => shift(-1));
 $("lendemain").addEventListener("click", () => shift(1));
 
@@ -374,6 +390,8 @@ flat.addEventListener("keydown", (event) => {
   next.focus();
 });
 
+// Sans JavaScript, ces liens rechargeraient la même journée : ils ne le deviennent qu'ici.
+for (const link of document.querySelectorAll<HTMLAnchorElement>("a[data-day]")) link.href = link.dataset.day!;
 document.addEventListener("click", (event) => {
   const link = (event.target as Element).closest<HTMLAnchorElement>("a[data-day]");
   if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;

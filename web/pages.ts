@@ -110,12 +110,12 @@ ${[["", fr ? "Toutes" : "All"], ...[...SOURCES].reverse().map((name) => [name, F
 <fieldset class="check" disabled><label><input type="checkbox" id="propre"> ${fr ? "Une échelle propre à chaque région" : "A separate scale for each region"}</label></fieldset>
 <h2 id="titre-pointes">${fr ? "Pointes et creux" : "Peaks and lows"}</h2>
 <p id="note-pointes" class="hint">${view.peaksNote(m)}</p>
-<div class="peaks">${[m.region, m.compare!].map((code, i) => `<details id="bloc-${i}" open><summary><h3 id="nom-${i}">${view.escape(view.nameOf(m, code))}</h3></summary><div id="pointes-${i}">${view.peaks(m, code)}</div></details>`).join("")}</div>
+<div class="peaks">${[m.region, m.compare!].map((code, i) => `<details id="bloc-${i}" open><summary><h3 id="nom-${i}">${view.escape(view.nameOf(m, code))}</h3> <span id="marque-${i}" class="mark">${view.mark(m, code)}</span></summary><div id="pointes-${i}">${view.peaks(m, code)}</div></details>`).join("")}</div>
 </section>
 
 <section class="explore" aria-labelledby="titre-journees">
 <div><h2 id="titre-journees">${fr ? "D'autres journées" : "Other days"}</h2>
-<ul class="days">${FEATURED.map((one) => `<li><a data-day href="?d=${one.date}&amp;r=${one.region}&amp;c=${one.compare}&amp;t=15:00"><b>${longDate(one.date, lang, false)}</b> <span>${view.escape(view.nameOf(m, one.region))}</span></a><p>${one[lang]}</p></li>`).join("")}</ul></div>
+<ul class="days">${FEATURED.map((one) => `<li><a data-day="?d=${one.date}&amp;r=${one.region}&amp;c=${one.compare}&amp;t=15:00"><b>${longDate(one.date, lang, false)}</b> <span>${view.escape(view.nameOf(m, one.region))}</span></a><p>${one[lang]}</p></li>`).join("")}</ul></div>
 <div><h2 id="titre-annee">${fr ? "Sur une année" : "Over a year"}</h2>
 <fieldset class="field" disabled><label for="annee">${fr ? "Année" : "Year"}</label><select id="annee">${Array.from({ length: Number(meta.end.slice(0, 4)) - Number(meta.start.slice(0, 4)) + 1 }, (_, i) => Number(meta.end.slice(0, 4)) - i).map((one) => `<option${one === year.year ? " selected" : ""}>${one}</option>`).join("")}</select></fieldset>
 <p id="annee-etat" class="hint" role="status"></p><div id="annees">${view.year(year, meta, lang)}</div></div>
@@ -153,7 +153,7 @@ export function method(lang: Lang): string {
 <h2>MW, MWh et parc installé</h2>
 <ul><li>Un MW est une puissance, à un instant. Les courbes et la lecture sont en MW.</li>
 <li>Un MWh est une énergie. Le total d'une journée est la somme des demi-heures, chacune comptée pour une demi-heure : MW × 0,5.</li>
-<li>Le parc est la puissance installée, publiée au 31 décembre de chaque année. Le taux de charge rapporte la production du jour à ce que ce parc donnerait à pleine puissance. Il n'utilise pas la capacité du jour même : une filière en croissance paraît donc un peu moins chargée en début d'année. Le parc 2026 n'est pas publié.</li>
+<li>Le parc est la puissance installée, publiée au 31 décembre de chaque année. Le taux de charge rapporte la production du jour à ce que ce parc donnerait à pleine puissance. Il n'utilise pas la capacité du jour même : une filière en croissance paraît donc un peu moins chargée en début d'année. Tant que RTE n'a pas publié le parc d'une année, ses journées n'ont pas de taux de charge.</li>
 <li>« Thermique » correspond au parc thermique fossile.</li></ul>
 <h2>Journées de 46 et 50 demi-heures</h2>
 <p>Au printemps, l'heure de 02:00 n'existe pas. Le fichier publie pourtant deux lignes à cette heure, copies probables des suivantes : elles sont retirées. À l'automne, l'heure de 02:00 passe deux fois, mais deux demi-heures ne sont jamais publiées. Elles restent un trou. Le fichier le place au premier passage ; les courbes de consommation suggèrent que la valeur publiée à 02:00 est justement celle du premier passage. La position du trou est donc incertaine, mais les totaux ne changent pas.</p>
@@ -164,11 +164,14 @@ export function method(lang: Lang): string {
 <ul><li>Une ou deux demi-heures exclues : le total est donné, marqué « partiel », avec le nombre de demi-heures retenues.</li>
 <li>Plus de deux : ni total, ni pointe, ni creux pour cette grandeur.</li>
 <li>Solaire du Grand Est en 2018 et 2019 : non disponible sur les deux années. La production publiée y dépasse souvent le parc.</li>
-<li>La liste n'est pas exhaustive. Des écarts plus faibles restent dans les données, surtout en 2022 et 2023, où les courbes de consommation sont en dents de scie.</li></ul>
+<li>La liste n'est pas exhaustive. Des écarts restent dans les données sans avertissement sur la page, et certains sont aussi forts que ceux de la liste. Le 10 octobre 2025, de 07:00 à 21:30, la part du Centre-Val de Loire dans la consommation des 12 régions est inférieure d'environ un quart à sa part habituelle à la même heure. Elle baisse et remonte par degrés : la règle, qui cherche des ruptures nettes, ne la retient pas. La cause n'est pas connue.</li>
+<li>En 2022 et 2023, les courbes de consommation sont souvent en dents de scie.</li></ul>
+<h2>Valeurs non examinées</h2>
+<p>RTE publie de nouvelles journées et révise les anciennes. Tant que ces valeurs n'ont pas été examinées, la page écrit « Valeurs non examinées » à côté de la région concernée : une mesure fausse peut alors fausser le titre, une pointe, un creux ou un total. Les mesures déjà jugées suspectes restent exclues.</p>
 <h2>Somme des 12 régions</h2>
 <p>C'est la somme des valeurs publiées. La Corse n'y est pas, et ce n'est pas le chiffre du pays : l'écart avec la consommation que RTE publie pour toute la France dépasse par moments 1 % en 2020 et de juin à août 2026. Pour la consommation, la somme garde les valeurs suspectes, car l'erreur déplace le plus souvent de la consommation d'une région à une autre. Elle est masquée quand une région manque ou quand une production probablement fausse gonfle le total. Pour les filières, elle est masquée dès qu'une région manque ou est suspecte.</p>
 <h2>Les données</h2>
-<p><a href="${data}">éCO2mix régional, données consolidées et définitives</a>, et <a href="${capacity}">parc annuel par filière</a>, publiés par RTE sur Open Data Réseaux Énergies, sous Licence Ouverte v2.0. La période commune aux 12 régions va du 1er janvier 2013 au 31 août 2026. Les données de 2026 sont consolidées, encore révisables. Le site vérifie chaque semaine si une nouvelle version existe et le signale après 14 jours sans succès.</p>
+<p><a href="${data}">éCO2mix régional, données consolidées et définitives</a>, et <a href="${capacity}">parc annuel par filière</a>, publiés par RTE sur Open Data Réseaux Énergies, sous Licence Ouverte v2.0. La période commune aux 12 régions commence le 1er janvier 2013 ; sa fin, qui avance avec chaque publication, est écrite sous le choix du jour. Les données les plus récentes sont consolidées, encore révisables : la page le dit pour chaque journée. Le site vérifie chaque semaine si une nouvelle version existe et le signale après 14 jours sans succès.</p>
 <p>Contours des régions : même source, simplifiés. Les causes d'une journée (météo, arrêt d'une centrale) ne figurent pas dans ces données : le site n'en avance aucune.</p>
 <h2>Votre vie privée</h2>
 <p>Ni compte, ni cookie, ni mesure d'audience, ni requête vers un autre site. Le serveur reçoit la date demandée et, si vous ouvrez un lien partagé, son contenu : jour, régions et heure.</p>` : `
@@ -185,7 +188,7 @@ export function method(lang: Lang): string {
 <h2>MW, MWh and installed capacity</h2>
 <ul><li>A MW is power, at one moment. The charts and the reading are in MW.</li>
 <li>A MWh is energy. The total for a day adds up the half-hours, each counting for half an hour: MW × 0.5.</li>
-<li>Capacity is installed power, published as of 31 December each year. The load factor compares the day's output with what that capacity would give at full power. It does not use the capacity on the day itself, so a growing source looks slightly less loaded early in the year. Capacity for 2026 is not published.</li>
+<li>Capacity is installed power, published as of 31 December each year. The load factor compares the day's output with what that capacity would give at full power. It does not use the capacity on the day itself, so a growing source looks slightly less loaded early in the year. Until RTE publishes the capacity for a year, its days have no load factor.</li>
 <li>“Thermal” matches fossil thermal capacity.</li></ul>
 <h2>Days of 46 and 50 half-hours</h2>
 <p>In spring, 02:00 does not exist. The file still has two rows at that time, probably copies of the next ones: they are removed. In autumn, 02:00 happens twice, but two half-hours are never published. They stay as a gap. The file puts it at the first pass; the consumption curves suggest that the value published at 02:00 is in fact the first pass. The position of the gap is therefore uncertain, but totals do not change.</p>
@@ -196,11 +199,14 @@ export function method(lang: Lang): string {
 <ul><li>One or two half-hours excluded: the total is given, marked “partial”, with the number of half-hours retained.</li>
 <li>More than two: no total, peak or low for that quantity.</li>
 <li>Solar in Grand Est in 2018 and 2019: not available for either year. Published output there is often above capacity.</li>
-<li>The list is not complete. Smaller deviations remain in the data, especially in 2022 and 2023, when consumption curves are jagged.</li></ul>
+<li>The list is not complete. Some deviations remain in the data with no warning on the page, and some are as large as those on the list. On 10 October 2025, from 07:00 to 21:30, Centre-Val de Loire's share of consumption across the 12 regions is about a quarter below its usual share at the same time of day. It falls and recovers gradually, so the rule, which looks for sharp breaks, does not catch it. The cause is not known.</li>
+<li>In 2022 and 2023, consumption curves are often jagged.</li></ul>
+<h2>Values not checked</h2>
+<p>RTE publishes new days and revises old ones. Until these values have been checked, the page writes “Values not checked” next to the region concerned: a wrong reading may then distort the headline, a peak, a low or a total. Readings already found suspect are still excluded.</p>
 <h2>Sum of the 12 regions</h2>
 <p>This is the sum of published values. Corsica is not included, and it is not the figure for the country: the gap with the consumption RTE publishes for the whole of France is at times above 1% in 2020 and from June to August 2026. For consumption, the sum keeps suspect values, because the error usually moves consumption from one region to another. It is hidden when a region is missing, or when output that is probably wrong inflates the total. For sources, it is hidden as soon as one region is missing or suspect.</p>
 <h2>Data</h2>
-<p><a href="${data}">Regional éCO2mix, consolidated and final data</a>, and <a href="${capacity}">yearly capacity by source</a>, published by RTE on Open Data Réseaux Énergies under the Open Licence v2.0. The period shared by the 12 regions runs from 1 January 2013 to 31 August 2026. Data for 2026 is consolidated and may still be revised. The site checks every week for a new version and says so after 14 days without success.</p>
+<p><a href="${data}">Regional éCO2mix, consolidated and final data</a>, and <a href="${capacity}">yearly capacity by source</a>, published by RTE on Open Data Réseaux Énergies under the Open Licence v2.0. The period shared by the 12 regions starts on 1 January 2013; its end moves with each release and is written under the day picker. The most recent data is consolidated and may still be revised: the page says so for each day. The site checks every week for a new version and says so after 14 days without success.</p>
 <p>Region outlines: same source, simplified. The causes behind a day (weather, a plant outage) are not in this data, so the site does not suggest any.</p>
 <h2>Your privacy</h2>
 <p>No account, no cookie, no analytics, no request to any other site. The server receives the date you ask for and, if you open a shared link, its content: day, regions and time.</p>`}

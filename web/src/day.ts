@@ -41,6 +41,8 @@ export interface Day {
   sum_of_regions: {
     regions: number;
     reviewed: boolean;
+    /** Régions dont les valeurs du jour n'ont pas été examinées. */
+    unreviewed?: string[];
     mw: Record<Field, (number | null)[]>;
     masked: (Instant & { reason: string })[];
     flags: (Instant & { regions: string[] })[];
@@ -55,6 +57,8 @@ export interface Meta {
   sample: boolean;
   last_capacity_year: number;
   max_excluded: number;
+  /** Dernier jour couvert par l'examen des mesures suspectes. */
+  review: { end: string };
   regions: { code: string; name: string; always_empty: Field[] }[];
   featured: { date: string; region: string; compare: string }[];
 }
@@ -65,7 +69,7 @@ export interface Year {
   complete: boolean;
   expected: number;
   published: number;
-  regions: { code: string; exporting: number; retained: number; excluded: number; exporting_pct: number | null }[];
+  regions: { code: string; exporting: number; retained: number; excluded: number; exporting_pct: number | null; unreviewed_days?: number }[];
   solar_share: { year_pct: number | null; midday_pct: number | null; missing_regions: string[] };
 }
 
