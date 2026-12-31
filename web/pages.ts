@@ -4,12 +4,41 @@ import { START } from "./src/link.ts";
 import type { Contours } from "./src/relief-contract.ts";
 import { capital, FIELD, type Lang, longDate, number, TEXT, typo } from "./src/text.ts";
 import * as view from "./src/view.ts";
+import { type App, share, sitemap as write } from "./share.ts";
 import { shapes } from "./shapes.ts";
 
 export const BASE = "/projects/jour-electrique/";
 const SITE = "https://tferhat.com";
-const PATHS = { home: { fr: "", en: "en/" }, method: { fr: "methode/", en: "en/method/" } } as const;
+const PATHS = { home: { fr: "", en: "en/" }, method: { fr: "methode/", en: "en/method/" }, missing: { fr: "", en: "en/" } } as const;
 export interface Reference { day: Day; year: Year; meta: Meta; contours: Contours; relief: boolean }
+const RTE = {
+  by: { publisher: { fr: "RTE", en: "RTE" }, provider: { fr: "Open Data Réseaux Énergies", en: "Open Data Réseaux Énergies" } },
+  license: { fr: "Licence Ouverte v2.0", en: "Open Licence v2.0" },
+  licenseUrl: "https://www.etalab.gouv.fr/wp-content/uploads/2017/04/ETALAB-Licence-Ouverte-v2.0.pdf",
+};
+const APP: App = {
+  root: SITE + BASE,
+  home: PATHS.home,
+  name: { fr: TEXT.fr.title, en: TEXT.en.title },
+  summary: { fr: TEXT.fr.question, en: TEXT.en.question },
+  category: "EducationalApplication",
+  picture: {
+    fr: "Le disque du 30 mars 2025 : à 15:00, la Nouvelle-Aquitaine exporte 2 117 MW et l'Île-de-France importe 6 728 MW.",
+    en: "The disc for 30 March 2025: at 15:00, Nouvelle-Aquitaine exports 2,117 MW and Île-de-France imports 6,728 MW.",
+  },
+  data: [{
+    name: { fr: "éCO2mix régional, données consolidées et définitives", en: "Regional éCO2mix, consolidated and final data" },
+    description: { fr: "Consommation, production par filière et échanges de 12 régions, par demi-heure.", en: "Consumption, generation by source and exchanges for 12 regions, by half-hour." },
+    url: "https://odre.opendatasoft.com/explore/dataset/eco2mix-regional-cons-def/",
+    ...RTE,
+  }, {
+    name: { fr: "Parc annuel par filière", en: "Yearly capacity by source" },
+    description: { fr: "Puissance installée par région et par filière, chaque année.", en: "Installed capacity by region and source, each year." },
+    url: "https://odre.opendatasoft.com/explore/dataset/parc-region-annuel-production-filiere/",
+    ...RTE,
+  }],
+};
+export const sitemap = (): string => write(APP, [PATHS.home, PATHS.method]);
 
 /** Journées proposées, dans l'ordre de /api/v1/meta : le parcours de test compare les deux. */
 export const FEATURED = [
@@ -26,7 +55,7 @@ const patterns = `<svg class="patterns" width="0" height="0" aria-hidden="true" 
 <pattern id="p-suspect" width="7" height="7" patternUnits="userSpaceOnUse"><path class="p-suspect" d="M0 0L7 7M7 0L0 7"/></pattern>
 </defs></svg>`;
 
-function shell(lang: Lang, page: "home" | "method", title: string, description: string, body: string, script = ""): string {
+function shell(lang: Lang, page: keyof typeof PATHS, title: string, description: string, body: string, script = ""): string {
   const other = lang === "fr" ? "en" : "fr";
   const fr = lang === "fr";
   const heading = page === "home" ? `<h1>${TEXT[lang].title}</h1>` : `<p class="home"><a href="${BASE}${PATHS.home[lang]}">${TEXT[lang].title}</a></p>`;
@@ -39,9 +68,7 @@ function shell(lang: Lang, page: "home" | "method", title: string, description: 
 <title>${title}</title>
 <meta name="description" content="${description}">
 <meta name="theme-color" content="#f4f1e4">
-<link rel="canonical" href="${SITE}${BASE}${PATHS[page][lang]}">
-<link rel="alternate" hreflang="fr" href="${SITE}${BASE}${PATHS[page].fr}">
-<link rel="alternate" hreflang="en" href="${SITE}${BASE}${PATHS[page].en}">
+${page === "missing" ? `<meta name="robots" content="noindex">` : share(APP, lang, PATHS[page], title, description)}
 <link rel="icon" href="${BASE}favicon.svg" type="image/svg+xml">
 <link rel="preload" href="${BASE}fonts/spectral-600-6.0.2.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${BASE}fonts/plex-mono-400-2.5.0.woff2" as="font" type="font/woff2" crossorigin>
@@ -54,6 +81,7 @@ ${script}</head>
 ${text}
 </main>
 <footer class="foot"><p>${fr ? "Source : RTE, éCO2mix régional, Open Data Réseaux Énergies," : "Source: RTE, regional éCO2mix, Open Data Réseaux Énergies,"} <a href="https://www.etalab.gouv.fr/wp-content/uploads/2017/04/ETALAB-Licence-Ouverte-v2.0.pdf">${fr ? "Licence Ouverte v2.0" : "Open Licence v2.0"}</a>. ${fr ? "12 régions, sans la Corse. Heures de Paris." : "12 regions, without Corsica. Paris time."}</p>
+<p>${fr ? "Un projet de" : "A project by"} <a href="https://tferhat.com/me/">Toufik Ferhat</a>.</p>
 <p>${page === "home" ? `<a href="${BASE}${PATHS.method[lang]}">${fr ? "Méthode et limites" : "Method and limits"}</a>` : `<a href="${BASE}${PATHS.home[lang]}">${fr ? "Retour à la journée" : "Back to the day"}</a>`}</p></footer>
 </body>
 </html>
@@ -130,7 +158,7 @@ ${[["", fr ? "Toutes" : "All"], ...[...SOURCES].reverse().map((name) => [name, F
 <div id="tableau-0">${view.table(m, m.region)}</div><div id="tableau-1">${view.table(m, m.compare!)}</div></details>
 </section>
 <script type="application/json" id="donnees">${JSON.stringify({ day, meta }).replace(/</g, "\\u003c")}</script>`;
-  return shell(lang, "home", t.title, t.question, body,
+  return shell(lang, "home", t.title, APP.summary[lang], body,
     `<script type="module" src="${BASE}app/app.js"></script>\n${["day", "link", "text", "view"].map((name) => `<link rel="modulepreload" href="${BASE}app/${name}.js">\n`).join("")}`);
 }
 
@@ -226,5 +254,5 @@ export function method(lang: Lang): string {
   return shell(lang, "method", `${title} · ${TEXT[lang].title}`, fr ? "Sources, unités, changements d'heure, mesures suspectes et limites." : "Sources, units, clock changes, suspect readings and limits.", body);
 }
 
-export const missing = (): string => shell("fr", "method", "Page introuvable", "Page introuvable", `<article class="text"><h1>Page introuvable</h1>
+export const missing = (): string => shell("fr", "missing", "Page introuvable", "Page introuvable", `<article class="text"><h1>Page introuvable</h1>
 <p><a href="${BASE}">Une journée électrique</a></p><p lang="en">Page not found. <a href="${BASE}en/">A day of electricity</a></p></article>`);
