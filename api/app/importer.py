@@ -40,7 +40,7 @@ PARC = {field: f"parc_{name}_mw" for field, name in zip(
     SOURCES, ("nucleaire", "thermique_fossile", "hydraulique", "eolien", "solaire", "bioenergies"), strict=True)}
 PARC_COLUMNS = ["annee", "code_insee_region", *PARC.values()]
 NATURES = {"Données définitives": "definitive", "Données consolidées": "consolidated"}
-FORMAT = 1  # à augmenter si le contenu de data.db change : l'import suivant retélécharge tout
+FORMAT = 2  # à augmenter si le contenu de data.db change : l'import suivant retélécharge tout
 # Environ trois fois la taille observée le 31 décembre 2026 : 65 Mo reçus, 293 Mo décompressés.
 MAX_RECEIVED, MAX_TEXT, MAX_SMALL = 200_000_000, 900_000_000, 5_000_000
 MAX_SECONDS = 1500  # un export complet a pris 5 minutes ; run-jobs arrête tout après 30
@@ -201,6 +201,7 @@ def store(file: Path, measures: Measures) -> dict:
     front = measures.front()
     days = sorted({day for day, _ in measures.values if day <= front})
     base = sqlite3.connect(file)
+    productive = {region: set() for region in REGIONS}
     base.execute("PRAGMA journal_mode = OFF")
     base.execute("CREATE TABLE days (date TEXT PRIMARY KEY, body BLOB NOT NULL) WITHOUT ROWID")
     base.execute("CREATE TABLE digests (date TEXT, region TEXT, digest TEXT NOT NULL, PRIMARY KEY (date, region)) WITHOUT ROWID")
@@ -210,9 +211,14 @@ def store(file: Path, measures: Measures) -> dict:
             base.execute("INSERT INTO days VALUES (?, ?)", (day, zlib.compress(json.dumps(body, separators=(",", ":")).encode())))
             base.executemany("INSERT INTO digests VALUES (?, ?, ?)",
                              [(day, region, digest(values)) for region, values in body["mw"].items()])
+            for region, values in body["mw"].items():
+                productive[region].update(field for field, series in values.items() if any(series))
     base.close()
     return {"rows": measures.kept, "phantom_rows": measures.phantoms, "ignored_rows": measures.ignored,
-            "days": len(days), "start": days[0], "end": days[-1]}
+            "days": len(days), "start": days[0], "end": days[-1],
+            # Filières où une région n'a jamais publié que vide ou 0 : pas de centrale nucléaire, pas de pompage.
+            "always_empty": {region: [field for field in (*SOURCES, "pompage") if field not in found]
+                             for region, found in productive.items()}}
 
 
 def reusable(previous: Path) -> dict:
@@ -245,7 +251,7 @@ def write(folder: Path, previous: Path, now: datetime) -> dict:
             raise ValueError("parc annuel incomplet")
         if known and known["processed_at"] == version:
             shutil.copyfile(previous / "data.db", file)
-            found = {key: known[key] for key in ("rows", "phantom_rows", "ignored_rows", "days", "start", "end")}
+            found = {key: known[key] for key in ("rows", "phantom_rows", "ignored_rows", "days", "start", "end", "always_empty")}
         else:
             measures = Measures()
             with download(f"{MEASURES}/exports/csv", MAX_RECEIVED, MAX_TEXT, select=",".join(COLUMNS)) as lines:
@@ -329,7 +335,8 @@ def reviewed(folder: Path, version: str) -> dict:
     meta = json.loads((folder / "meta.json").read_text())
     if meta["processed_at"] != version:
         raise SystemExit(f"L'instantané en service est la version {meta['processed_at']}, pas {version}")
-    return {"suspects_sha256": fingerprint(HERE / "suspectes.csv"), "processed_at": meta["processed_at"],
+    return {"suspects_sha256": fingerprint(HERE / "suspectes.csv"),
+            "masked_sums_sha256": fingerprint(HERE / "sommes_masquees.csv"), "processed_at": meta["processed_at"],
             "start": meta["start"], "end": meta["end"], "regions": regions}
 
 

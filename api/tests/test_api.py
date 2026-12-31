@@ -3,7 +3,7 @@ import csv
 import io
 import os
 import re
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -11,7 +11,7 @@ from conftest import NOW
 from fastapi.testclient import TestClient
 
 from app import features, importer
-from app.day import FIELDS, REGIONS
+from app.day import FIELDS, REGIONS, label, midnight
 from app.main import app
 
 API = "/api/v1"
@@ -140,3 +140,11 @@ def test_full_data(monkeypatch):
     assert (year["solar_share"]["year_pct"], year["solar_share"]["midday_pct"]) == (7.32, 21.02)
     assert client.get(f"{API}/days/2026-09-15").json()["detail"]["nearest"] == "2026-08-31"
     assert features.unreviewed(folder) == []
+    # Une somme de consommation manque aux instants de sommes_masquees.csv, et seulement là.
+    hidden, day = set(), date.fromisoformat(meta["start"])
+    while day <= date.fromisoformat(meta["end"]):
+        total = features.read_day(folder, meta["always_empty"], day, [])["sum_of_regions"]
+        hidden |= {(entry["utc"], entry["reason"]) for entry in total["masked"]}
+        assert sum(value is None for value in total["mw"]["consommation"]) == len(total["masked"])
+        day += timedelta(days=1)
+    assert hidden == {(label(instant)["utc"], reason) for instant, reason in features.MASKED.items() if instant < midnight(day)}

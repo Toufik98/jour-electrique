@@ -32,12 +32,12 @@ flowchart LR
   S[Open Data Réseaux Énergies : exports CSV] -->|chaque semaine| J[jour-electrique-job-import]
   J -->|nouvel instantané| D[(data)]
   D -->|lecture seule| A[jour-electrique-api : FastAPI] --> P[Caddy partagé]
-  L[suspectes.csv et reviewed.json] -->|dans l'image| A
+  L[suspectes.csv, sommes_masquees.csv, reviewed.json] -->|dans l'image| A
 ```
 
 - **Import** (`api/app/importer.py`) : lit l'export au fil de l'eau, le contrôle, écrit une ligne SQLite par jour, puis bascule le lien `current`. Si la version du producteur n'a pas changé, les mesures en service sont reprises. Une erreur laisse l'instantané précédent en service ; les deux derniers sont gardés.
 - **Calcul** (`api/app/day.py`) : grille réelle du jour, exclusions, totaux, somme des régions. Il se fait à la demande, sur les valeurs publiées.
-- **API** (`api/app/features.py`) : schéma sous `/api/openapi.json`, points d'entrée sous `/api/v1/`.
+- **API** (`api/app/features.py`) : points d'entrée ci-dessous, exemples réels dans [docs/api.md](docs/api.md), schéma sous `/api/openapi.json`.
 
 | Accès | Contenu | Cache |
 | --- | --- | --- |
@@ -61,9 +61,18 @@ flowchart LR
 
 `suspectes.csv` les liste ; l'analyse décide, l'application applique. La valeur publiée reste dans la réponse, citée dans `flags`, et sort des totaux, pointes et comptes. Au-delà de deux demi-heures exclues dans la journée, une grandeur n'a plus ni total, ni pointe, ni creux. `retained` donne toujours le nombre retenu.
 
-La somme des 12 régions exige 12 valeurs saines. Seule exception : une consommation attribuée à la mauvaise région (`bloc_incoherent`, `saut_de_consommation`) reste sommée, avec un signalement.
+La somme des 12 régions n'est jamais partielle. Pour la consommation, elle garde les valeurs publiées, même suspectes, et cite alors les régions en cause dans `flags`. Elle vaut `null` aux instants de `sommes_masquees.csv`, avec la raison dans `masked`. Pour les filières et les échanges, elle vaut `null` dès qu'une région est suspecte ou manque ; une région qui n'a jamais publié que vide ou 0 pour une filière (nucléaire, pompage) y compte pour 0. `/meta` les cite dans `always_empty`.
 
-Quand le producteur révise ou ajoute des valeurs, l'application les sert avec `reviewed: false` : elles n'ont pas été examinées, une mesure suspecte a pu passer. `reviewed.json` garde pour cela l'empreinte de chaque journée et région examinée. Après une nouvelle analyse :
+Quand le producteur révise ou ajoute des valeurs, l'application les sert avec `reviewed: false` : elles n'ont pas été examinées, une mesure suspecte a pu passer, y compris dans la somme. `reviewed.json` garde pour cela l'empreinte de chaque journée et région examinée.
+
+Si seules les listes changent, sur les mêmes données :
+
+```sh
+./reprendre-analyse.sh
+./test.sh
+```
+
+Si l'analyse porte sur une nouvelle version des données :
 
 ```sh
 docker compose run --rm jour-electrique-job-import   # même version des données que l'analyse

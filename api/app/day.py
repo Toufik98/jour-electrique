@@ -1,7 +1,7 @@
 """Une journée : grille horaire réelle, mesures suspectes, totaux. Rien n'est estimé.
 
-Les mesures suspectes viennent de suspectes.csv, écrit par l'analyse. L'application applique la liste ;
-elle ne sait pas comment une mesure est jugée suspecte. Seule MOVED cite des règles, pour la somme des régions.
+Les mesures suspectes viennent de suspectes.csv, les sommes à masquer de sommes_masquees.csv. L'analyse écrit
+ces deux listes ; l'application les applique, sans savoir comment une mesure est jugée suspecte.
 """
 import csv
 import hashlib
@@ -17,8 +17,8 @@ SOURCES = ("nucleaire", "thermique", "hydraulique", "eolien", "solaire", "bioene
 FIELDS = ("consommation", *SOURCES, "pompage", "ech_physiques")
 # Au-delà, une grandeur n'a ni total, ni pointe, ni creux ce jour-là. Un compte reste donné, sur les mesures retenues.
 MAX_EXCLUDED = 2
-# Règles qui déplacent une consommation d'une région à l'autre sans changer la somme des 12.
-MOVED = {"bloc_incoherent", "saut_de_consommation"}
+# Raison donnée quand une région n'a rien publié et que sommes_masquees.csv n'en dit pas plus.
+MISSING = "mesure_manquante"
 CONTOURS = json.loads((HERE / "regions.geojson").read_text())
 REGIONS = {f["properties"]["code"]: f["properties"]["nom"] for f in CONTOURS["features"]}
 
@@ -66,6 +66,18 @@ class Suspects:
         return found
 
 
+def masked_sums(file: Path = HERE / "sommes_masquees.csv") -> dict[datetime, str]:
+    """Instant -> raison de ne pas donner la somme des consommations."""
+    found = {}
+    with open(file, newline="", encoding="utf-8") as lines:
+        for row in csv.DictReader(lines):
+            instant = datetime.fromisoformat(row["instant"])
+            if instant.utcoffset() != timedelta(0) or instant.minute % 30 or instant in found or not row["raison"]:
+                raise ValueError(f"{file.name} : ligne illisible ou en double, {row}")
+            found[instant] = row["raison"]
+    return found
+
+
 def summary(mw: dict, suspects: dict, instants: list[datetime], capacity: dict | None) -> dict:
     """Mesures publiées et non suspectes. Le nombre retenu accompagne toujours un total."""
     keys = ("retained", "excluded", "mwh", "min", "max")
@@ -95,32 +107,45 @@ def extreme(pair: tuple[int, int] | None, instants: list[datetime]) -> dict | No
     return pair and {**label(instants[pair[1]]), "mw": pair[0]}
 
 
-def sum_of_regions(mw: dict, suspects: dict, instants: list[datetime]) -> dict:
-    """Somme des 12 régions, ou null si l'une manque ou est suspecte à cet instant.
+def sum_of_regions(mw: dict, suspects: dict, instants: list[datetime], masked: dict, reviewed: dict[str, bool],
+                   empty: dict[str, list[str]]) -> dict:
+    """Somme des 12 régions. Jamais de somme partielle : null si l'une manque.
 
-    Exception : la consommation reste sommée, et signalée, quand les seules règles en cause désignent une
-    consommation attribuée à la mauvaise région, car le total des 12 reste alors juste.
+    empty : filières où une région n'a jamais publié que vide ou 0. Son absence y compte pour 0.
+
+    Consommation : somme des valeurs publiées, sauf aux instants de sommes_masquees.csv, cités avec leur raison.
+    Les régions suspectes sont citées dans flags. Filières et échanges : null dès qu'une région est suspecte.
     """
-    values, flags = {field: [None] * len(instants) for field in FIELDS}, []
-    if len(mw) == len(REGIONS):
-        for field in FIELDS:
-            for i, instant in enumerate(instants):
-                published = [mw[code][field][i] for code in REGIONS]
-                wrong = {code: rules for code in REGIONS if (rules := suspects[code].get(field, {}).get(i))}
-                moved = field == "consommation" and all(set(rules) <= MOVED for rules in wrong.values())
-                if None not in published and (not wrong or moved):
-                    values[field][i] = sum(published)
-                    if wrong:
-                        flags.append({**label(instant), "regions": list(wrong)})
-    return {"regions": len(REGIONS), "mw": values, "flags": flags}
+    values, hidden, flags = {field: [None] * len(instants) for field in FIELDS}, [], []
+    for field in FIELDS:
+        for i, instant in enumerate(instants):
+            published = [mw[code][field][i] if code in mw else None for code in REGIONS]
+            if any(value is not None for value in published):
+                published = [0 if value is None and code in mw and field in empty.get(code, ()) else value
+                             for code, value in zip(REGIONS, published, strict=True)]
+            wrong = [code for code, value in zip(REGIONS, published, strict=True)
+                     if value is not None and i in suspects[code].get(field, ())]
+            reason = MISSING if None in published else None
+            if field == "consommation":
+                reason = masked.get(instant, reason)
+                if reason:
+                    hidden.append({**label(instant), "reason": reason})
+                if wrong:
+                    flags.append({**label(instant), "regions": wrong})
+            elif wrong:
+                continue
+            if not reason:
+                values[field][i] = sum(published)
+    return {"regions": len(REGIONS), "reviewed": all(reviewed.get(code, False) for code in REGIONS), "mw": values,
+            "masked": hidden, "flags": flags}
 
 
-def describe(day: date, body: dict, suspects: Suspects, capacities: dict, reviewed: dict[str, bool],
-             codes: list[str]) -> dict:
+def describe(day: date, body: dict, suspects: Suspects, masked: dict, capacities: dict,
+             reviewed: dict[str, bool], empty: dict[str, list[str]], codes: list[str]) -> dict:
     """Réponse de l'API pour une journée enregistrée par l'import."""
     instants, mw = grid(day), body["mw"]
     marks = {code: suspects.on(code, instants) for code in mw}
-    empty = {field: [None] * len(instants) for field in FIELDS}
+    nothing = {field: [None] * len(instants) for field in FIELDS}
     regions = []
     for code in codes:
         flags = defaultdict(list)
@@ -131,16 +156,16 @@ def describe(day: date, body: dict, suspects: Suspects, capacities: dict, review
                         flags[i, rule].append(field)
         regions.append({
             "code": code, "nature": body["nature"].get(code), "reviewed": reviewed.get(code, False),
-            "mw": mw.get(code, empty),
+            "mw": mw.get(code, nothing),
             "flags": [{**label(instants[i]), "fields": fields, "reason": rule} for (i, rule), fields in sorted(flags.items())],
-            "summary": summary(mw.get(code, empty), marks.get(code, {}), instants, capacities.get(code))})
+            "summary": summary(mw.get(code, nothing), marks.get(code, {}), instants, capacities.get(code))})
     return {
         "date": day.isoformat(), "expected": len(instants), "published": len(instants) - len(body["gaps"]),
         "instants": [label(instant) for instant in instants], "gaps": [label(instants[i]) for i in body["gaps"]],
         # À l'automne, le producteur place le trou avant 02:00, mais les mesures suggèrent une autre place.
         "gap_position_uncertain": bool(body["gaps"]) and len(instants) == 50,
         "capacity_year": day.year if capacities else None, "regions": regions,
-        "sum_of_regions": sum_of_regions(mw, marks, instants)}
+        "sum_of_regions": sum_of_regions(mw, marks, instants, masked, reviewed, empty)}
 
 
 class Year:

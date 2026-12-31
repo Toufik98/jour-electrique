@@ -1,4 +1,4 @@
-"""API de lecture. Chaque requête lit /data/current ; suspectes.csv et reviewed.json viennent de l'image."""
+"""API de lecture. Chaque requête lit /data/current ; les listes de l'analyse et reviewed.json viennent de l'image."""
 import csv
 import hashlib
 import io
@@ -26,6 +26,7 @@ STALE_AFTER = timedelta(days=14)
 # Les données changent au plus une fois par semaine ; l'ETag évite ensuite de les renvoyer.
 CACHE = "public, max-age=300"
 SUSPECTS = calculation.Suspects()
+MASKED = calculation.masked_sums()
 REVIEWED = json.loads((HERE / "reviewed.json").read_text())
 FEATURED = [("2025-03-30", "75", "11"), ("2025-06-15", "75", "11"), ("2025-10-26", "11", "75"), ("2025-04-10", "76", "11")]
 UNITS = "MW"
@@ -81,13 +82,21 @@ class SumFlag(Instant):
     regions: Annotated[list[str], Field(description="Régions dont la consommation est suspecte à cet instant")]
 
 
-class Sum(Model):
-    """Somme des 12 régions, sans la Corse ; null si l'une manque ou est suspecte à cet instant.
+class MaskedSum(Instant):
+    reason: Annotated[str, Field(description="Raison citée par sommes_masquees.csv, ou mesure_manquante")]
 
-    La consommation est gardée, et citée dans flags, quand l'erreur ne fait que la déplacer entre régions."""
+
+class Sum(Model):
+    """Somme des 12 régions, sans la Corse ; jamais de somme partielle.
+
+    Consommation : somme des valeurs publiées, même suspectes, sauf aux instants cités dans masked.
+    Filières et échanges : null si une région manque ou est suspecte à cet instant. Une région qui n'a jamais
+    publié que vide ou 0 pour une filière y compte pour 0 : voir always_empty dans /meta."""
     regions: int
+    reviewed: Annotated[bool, Field(description="Faux si une des 12 régions porte des valeurs non examinées ce jour-là")]
     mw: Values
-    flags: list[SumFlag]
+    masked: Annotated[list[MaskedSum], Field(description="Instants sans somme des consommations")]
+    flags: Annotated[list[SumFlag], Field(description="Instants où des régions sont suspectes, que la somme soit donnée ou non")]
 
 
 class Day(Model):
@@ -137,6 +146,8 @@ class Year(Model):
 class MetaRegion(Model):
     code: str
     name: str
+    always_empty: Annotated[list[Name], Field(
+        description="Filières où la région n'a jamais publié que vide ou 0 ; elle y compte pour 0 dans la somme des 12 régions")]
 
 
 class MetaField(Model):
@@ -263,7 +274,7 @@ def year_summary(folder: Path, year: int) -> dict | None:
     return total.result() if total.days else None
 
 
-def read_day(folder: Path, day: date, codes: list[str]) -> dict:
+def read_day(folder: Path, empty: dict, day: date, codes: list[str]) -> dict:
     with database(folder) as base:
         found = base.execute("SELECT body FROM days WHERE date = ?", (day.isoformat(),)).fetchone()
         if not found:
@@ -273,8 +284,14 @@ def read_day(folder: Path, day: date, codes: list[str]) -> dict:
         digests = dict(base.execute("SELECT region, digest FROM digests WHERE date = ?", (day.isoformat(),)))
         installed = dict(base.execute("SELECT region, mw FROM capacities WHERE year = ?", (day.year,)))
     return {"snapshot": folder.name} | calculation.describe(
-        day, json.loads(zlib.decompress(found[0])), SUSPECTS, {region: json.loads(mw) for region, mw in installed.items()},
-        {region: is_reviewed(region, day.isoformat(), digest) for region, digest in digests.items()}, codes)
+        day, json.loads(zlib.decompress(found[0])), SUSPECTS, MASKED,
+        {region: json.loads(mw) for region, mw in installed.items()},
+        {region: is_reviewed(region, day.isoformat(), digest) for region, digest in digests.items()}, empty, codes)
+
+
+def asked_day(day: date, codes: list[str]) -> dict:
+    folder, meta = loaded()
+    return read_day(folder, meta["always_empty"], day, codes)
 
 
 def out_of_range(message: str, nearest: str) -> HTTPException:
@@ -326,7 +343,7 @@ def meta(response: Response) -> dict:
     return {
         "snapshot": folder.name, "stale": is_stale(data), "max_excluded": calculation.MAX_EXCLUDED,
         **{key: data[key] for key in ("start", "end", "checked_at", "processed_at", "sample", "last_capacity_year")},
-        "regions": [{"code": code, "name": name} for code, name in REGIONS.items()],
+        "regions": [{"code": code, "name": name, "always_empty": data["always_empty"][code]} for code, name in REGIONS.items()],
         "fields": [{"key": field, "unit": UNITS, "kind": kinds.get(field, "source")} for field in FIELDS],
         "featured": [{"date": day, "region": region, "compare": other} for day, region, other in FEATURED],
         "review": {"end": REVIEWED["end"], "unreviewed_region_days": len(late),
@@ -344,14 +361,14 @@ def regions(request: Request) -> Response:
 @router.get("/days/{date}", response_model=Day, responses=LIMITS)
 def one_day(request: Request, day: DayText, regions: RegionsText = None) -> Response:
     codes, wanted = parse_regions(regions), parse_day(day)
-    return respond(request, as_json(read_day(loaded()[0], wanted, codes)), "application/json")
+    return respond(request, as_json(asked_day(wanted, codes)), "application/json")
 
 
 @router.get("/days/{date}/export.csv", response_class=Response,
             responses=LIMITS | {200: {"content": {"text/csv": {}}, "description": "Une ligne par région et demi-heure, trous compris"}})
 def one_day_csv(request: Request, day: DayText, regions: RegionsText = None) -> Response:
     codes, wanted = parse_regions(regions), parse_day(day)
-    found, buffer = read_day(loaded()[0], wanted, codes), io.StringIO()
+    found, buffer = asked_day(wanted, codes), io.StringIO()
     writer = csv.writer(buffer, lineterminator="\r\n")
     writer.writerow(["code_insee_region", "region", "instant_utc", "heure_paris", "etat", "nature",
                      *(f"{field}_mw" for field in FIELDS), "mesures_suspectes", "regles", "journee_examinee"])

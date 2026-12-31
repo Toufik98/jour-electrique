@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 
 from app import day as calculation
-from app.day import FIELDS, REGIONS, Suspects, describe
-from app.features import REVIEWED
+from app.day import FIELDS, REGIONS, Suspects, describe, masked_sums
+from app.features import MASKED, REVIEWED
 
 HERE = Path(__file__).parent
 CASES = json.loads((HERE / "reference/attendus.json").read_text())["attendus"]
@@ -61,7 +61,7 @@ def test_incoherent_blocks(case):
             if (row["code_insee_region"], row["date"]) == (case["region"], case["date"]):
                 i = [calculation.label(instant)["utc"] for instant in instants].index(row["date_heure"])
                 mw["consommation"][i], mw["ech_physiques"][i] = int(row["consommation"]), int(row["ech_physiques"])
-    answer = describe(wanted, {"nature": {}, "gaps": [], "mw": {case["region"]: mw}}, Suspects(), {}, {}, [case["region"]])
+    answer = describe(wanted, {"nature": {}, "gaps": [], "mw": {case["region"]: mw}}, Suspects(), {}, {}, {}, {}, [case["region"]])
     found, flags = answer["regions"][0]["summary"], answer["regions"][0]["flags"]
     assert sorted({flag["local"] for flag in flags if "consommation" in flag["fields"]}) == case["consommations_exclues"]
     assert (found["usable"], found["retained"]["ech_physiques"]) == (case["consommations_retenues"], case["echanges_retenus"])
@@ -134,7 +134,7 @@ def test_two_excluded_then_three(tmp_path, one_day):
     def summary(end: str) -> dict:
         file = tmp_path / "s.csv"
         file.write_text(f"{header}75,ech_physiques,une_regle_future,2025-03-29T23:00:00Z,{end}\n")
-        return describe(date(2025, 3, 30), body, Suspects(file), {}, {}, ["75"])["regions"][0]["summary"]
+        return describe(date(2025, 3, 30), body, Suspects(file), {}, {}, {}, {}, ["75"])["regions"][0]["summary"]
 
     two, three = summary("2025-03-29T23:30:00Z"), summary("2025-03-30T00:00:00Z")
     assert two["excluded"]["ech_physiques"] == 2 and two["mwh"]["ech_physiques"] is not None and two["exporting"] == 34
@@ -142,32 +142,82 @@ def test_two_excluded_then_three(tmp_path, one_day):
     assert (three["retained"]["ech_physiques"], three["exporting"]) == (43, 33)
 
 
-def test_sum_needs_twelve_healthy_regions(one_day):
+def test_sum_of_regions(one_day):
+    """Le 23 août 2026 à 18:00, la somme est masquée avec sa raison ; le reste du jour, elle est donnée."""
     answer = one_day("2026-08-23", "11")
     total, hours = answer["sum_of_regions"], [instant["local"] for instant in answer["instants"]]
-    everywhere = one_day("2026-08-23")["regions"]
-    assert total["regions"] == len(everywhere) == 12
-    assert total["mw"]["consommation"][hours.index("18:00")] is None
+    everywhere, at = one_day("2026-08-23")["regions"], hours.index("18:00")
+    assert total["regions"] == len(everywhere) == 12 and total["reviewed"] is True
+    assert [i for i, value in enumerate(total["mw"]["consommation"]) if value is None] == [at]
     assert total["mw"]["consommation"][0] == sum(r["mw"]["consommation"][0] for r in everywhere)
-    assert total["mw"]["ech_physiques"][hours.index("18:00")] is None and not total["flags"]
+    instant = {"utc": "2026-08-23T16:00:00Z", "local": "18:00"}
+    assert total["masked"] == [{**instant, "reason": MASKED[calculation.grid(date(2026, 8, 23))[at]]}]
+    assert next(flag for flag in total["flags"] if flag["local"] == "18:00")["regions"]
+    assert total["mw"]["ech_physiques"][at] is None
     assert set(one_day("2025-06-30")["sum_of_regions"]["mw"]["solaire"]) == {None}
-    assert set(one_day("2025-03-30")["sum_of_regions"]["mw"]["consommation"]) == {None}  # 5 régions dans l'extrait
 
 
-@pytest.mark.parametrize(("rules", "kept"), [
-    (["bloc_incoherent"], True), (["saut_de_consommation", "bloc_incoherent"], True), (["consommation_nulle"], False),
-    (["bloc_incoherent", "consommation_nulle"], False), (["regle_future"], False)])
-def test_moved_consumption_keeps_the_sum(rules, kept, tmp_path, one_day):
-    """Un bloc attribué à la mauvaise région laisse la somme juste ; toute autre erreur l'annule."""
+def test_moved_block_keeps_the_sum(one_day):
+    """31 mai 2022, 19:30 à 23:30 : une consommation change de région ; somme donnée, régions signalées."""
+    answer = one_day("2022-05-31")
+    total, hours = answer["sum_of_regions"], [instant["local"] for instant in answer["instants"]]
+    flagged = {flag["local"]: flag["regions"] for flag in total["flags"]}
+    for i in range(hours.index("19:30"), hours.index("23:30") + 1):
+        assert total["mw"]["consommation"][i] == sum(r["mw"]["consommation"][i] for r in answer["regions"])
+        assert flagged[hours[i]] and total["mw"]["ech_physiques"][i] is None
+    assert (total["mw"]["consommation"][hours.index("19:00")], total["mw"]["consommation"][hours.index("19:30")]) == (48875, 48847)
+    assert not total["masked"]
+
+
+def test_sum_is_never_partial(one_day):
+    """L'extrait n'a que 5 régions ce jour-là : aucune somme, et une raison à chaque instant."""
+    total = one_day("2025-03-30")["sum_of_regions"]
+    assert {value for values in total["mw"].values() for value in values} == {None} and total["reviewed"] is False
+    assert [entry["reason"] for entry in total["masked"]] == [calculation.MISSING] * 46
+
+
+def test_only_the_list_hides_a_sum(tmp_path, one_day):
+    """Aucune règle n'est connue du code : seul sommes_masquees.csv masque une consommation publiée."""
     mw = {r["code"]: r["mw"] for r in one_day("2016-01-20")["regions"]}
-    file, at = tmp_path / "s.csv", "2016-01-19T23:00:00Z"
-    file.write_text("\n".join(["code_insee_region,champ,regle,debut_utc,fin_utc", *(
-        f"24,{field},{rule},{at},{at}" for rule in rules for field in ("consommation", "ech_physiques"))]))
-    total = describe(date(2016, 1, 20), {"nature": {}, "gaps": [], "mw": mw}, Suspects(file), {}, {}, [])["sum_of_regions"]
-    expected = sum(values["consommation"][0] for values in mw.values())
-    assert total["mw"]["consommation"][0] == (expected if kept else None)
-    assert total["flags"] == ([{"utc": at, "local": "00:00", "regions": ["24"]}] if kept else [])
+    suspects, hidden = tmp_path / "s.csv", tmp_path / "m.csv"
+    first, second = "2016-01-19T23:00:00Z", "2016-01-19T23:30:00Z"
+    suspects.write_text("\n".join(["code_insee_region,champ,regle,debut_utc,fin_utc", *(
+        f"24,{field},regle_future,{first},{first}" for field in ("consommation", "ech_physiques"))]))
+    hidden.write_text(f"instant,raison\n{second},raison_future\n")
+    total = describe(date(2016, 1, 20), {"nature": {}, "gaps": [], "mw": mw}, Suspects(suspects), masked_sums(hidden),
+                     {}, {}, {}, [])["sum_of_regions"]
+    assert total["mw"]["consommation"][:2] == [sum(values["consommation"][0] for values in mw.values()), None]
+    assert total["flags"] == [{"utc": first, "local": "00:00", "regions": ["24"]}]
+    assert total["masked"] == [{"utc": second, "local": "00:30", "reason": "raison_future"}]
     assert total["mw"]["ech_physiques"][0] is None and None not in total["mw"]["ech_physiques"][1:]
+
+
+def test_region_without_a_source_counts_for_zero(client, one_day):
+    """En 2016, les régions sans centrale nucléaire publient du vide. Une vraie absence annule toujours la somme."""
+    empty = {r["code"]: r["always_empty"] for r in client.get("/api/v1/meta").json()["regions"]}
+    assert "nucleaire" in empty["11"] and "nucleaire" not in empty["24"]
+    mw = {r["code"]: r["mw"] for r in one_day("2016-01-20")["regions"]}
+    assert mw["11"]["nucleaire"][0] is None
+    total = one_day("2016-01-20")["sum_of_regions"]["mw"]["nucleaire"]
+    assert total[0] == sum(values["nucleaire"][0] or 0 for values in mw.values()) and None not in total
+
+    def first(changed: dict) -> int | None:
+        body = {"nature": {}, "gaps": [], "mw": changed}
+        return describe(date(2016, 1, 20), body, Suspects(), {}, {}, {}, empty, [])["sum_of_regions"]["mw"]["nucleaire"][0]
+
+    assert first(mw) == total[0]
+    assert first({**mw, "24": {**mw["24"], "nucleaire": [None] * 48}}) is None  # elle en a : c'est une absence
+    assert first({code: values for code, values in mw.items() if code != "11"}) is None  # région non publiée
+
+
+@pytest.mark.parametrize("lines", [
+    "hier,r", "2026-08-23T16:00:00,r", "2026-08-23T18:00:00+02:00,r", "2026-08-23T16:10:00Z,r", "2026-08-23T16:00:00Z,",
+    "2026-08-23T16:00:00Z,r\n2026-08-23T16:00:00Z,s"])
+def test_unreadable_masked_sums_stop_the_application(lines, tmp_path):
+    file = tmp_path / "m.csv"
+    file.write_text(f"instant,raison\n{lines}\n")
+    with pytest.raises(ValueError):
+        masked_sums(file)
 
 
 @pytest.mark.parametrize("row", [
@@ -181,10 +231,10 @@ def test_unreadable_suspects_stop_the_application(row, tmp_path):
         Suspects(file)
 
 
-def test_reviewed_matches_suspects(one_day):
-    """reviewed.json est refait avec suspectes.csv, et reconnaît les journées de l'extrait."""
-    file = Path(calculation.__file__).with_name("suspectes.csv")
-    assert REVIEWED["suspects_sha256"] == hashlib.sha256(file.read_bytes()).hexdigest()
+def test_reviewed_matches_the_lists(one_day):
+    """reviewed.json est refait avec les deux listes, et reconnaît les journées de l'extrait."""
+    for key, name in (("suspects_sha256", "suspectes.csv"), ("masked_sums_sha256", "sommes_masquees.csv")):
+        assert REVIEWED[key] == hashlib.sha256(Path(calculation.__file__).with_name(name).read_bytes()).hexdigest()
     assert set(REVIEWED["regions"]) == set(REGIONS)
     for day in ("2025-03-30", "2025-10-26", "2026-08-23"):
         assert region(one_day(day), "11")["reviewed"] is True
