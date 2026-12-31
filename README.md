@@ -44,7 +44,7 @@ flowchart LR
 - **Interface** (`web/`) : TypeScript compilé par `tsc`, HTML et SVG, aucune bibliothèque dans le navigateur. `src/day.ts` lit la réponse de l'API, `src/view.ts` écrit le HTML, `src/app.ts` réagit.
 - **Première réponse** : `build.ts` appelle les mêmes fonctions que le navigateur. Le HTML contient la journée du 30 mars 2025, lisible sans JavaScript et sans API.
 - **Réponses de référence** : `web/reference/` garde des réponses réelles de l'API, pour les pages et les tests. Le parcours vérifie qu'elles valent encore ce que l'API répond. Après un changement voulu : `curl` de la même adresse vers le même fichier.
-- **Carte en relief** : vue facultative, pas encore écrite. Son contrat est dans `web/src/relief-contract.ts` ; le bouton apparaît dès que `web/src/relief.ts` existe.
+- **Carte en relief** (`web/src/relief.ts`) : vue facultative en WebGL2, chargée au premier clic ou par un lien `v=relief`. La hauteur suit le solde. Sans WebGL2, la carte à plat reste affichée. Son contrat est dans `web/src/relief-contract.ts`.
 
 | Accès | Contenu | Cache |
 | --- | --- | --- |
