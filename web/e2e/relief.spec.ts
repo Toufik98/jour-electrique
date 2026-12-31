@@ -257,6 +257,30 @@ test("contexte perdu, WebGL absent ou module en panne : la carte à plat revient
   await expect(page.locator("#relief")).toBeHidden();
 });
 
+test("impression relief ouvert : la carte à plat, à la même heure, puis le relief revient", async () => {
+  await show();
+  await next("15:30");
+  // Un canevas WebGL s'imprime en noir, et l'impression simulée ne le montre pas : on cherche dans un vrai PDF
+  // une image de sa taille (les hachures en sont d'autres, plus petites).
+  const file = (await page.pdf({ format: "A4", printBackground: true })).toString("latin1");
+  expect(file).toMatch(/^%PDF/);
+  const [width, height] = await canvas().evaluate((one: HTMLCanvasElement) => [one.width, one.height]);
+  const images = file.split("endobj").filter((part) => /\/Subtype\s*\/Image/.test(part));
+  expect(images.length, "les hachures de la carte à plat").toBeGreaterThan(0);
+  expect(images.filter((part) => part.includes(`/Width ${width}\n`) && part.includes(`/Height ${height}\n`)).length, "image du canevas").toBe(0);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("#relief")).toBeHidden();
+  await expect(page.locator("#carte")).toBeVisible();
+  await expect(page.locator("#heure-carte")).toHaveText("15:30");
+  const flat = (await page.locator('#carte [data-value="75"]').textContent())!;
+  await page.emulateMedia({ media: null });
+  await expect(page.locator("#carte")).toBeHidden();
+  await expect(canvas()).toBeVisible();
+  await expect(tag("75").locator("text")).toHaveText(flat);
+  // La vue se redessine encore après l'impression.
+  expect(await next("16:00")).toBeGreaterThan(0);
+});
+
 test("un lien v=relief ouvre la vue, en anglais aussi", async () => {
   await page.goto("en/?d=2025-03-30&r=75&c=11&t=15:00&v=relief");
   await expect(canvas()).toBeVisible();
