@@ -738,8 +738,13 @@ test("impression : tableau déplié, commandes absentes, rien ne dépasse", asyn
   await expect(page.locator("#choix")).toBeHidden();
   await expect(page.locator("#disque svg")).toBeVisible();
   expect(await width(page)).toBeLessThanOrEqual(0);
+  // D7 : valeurs de la carte en points, une fois le dessin réduit à sa taille imprimée.
+  const points = await page.locator("#carte svg").evaluate((map: SVGSVGElement) =>
+    parseFloat(getComputedStyle(map.querySelector("[data-value]")!).fontSize) * map.getBoundingClientRect().width / map.viewBox.baseVal.width * 0.75);
+  expect(points).toBeGreaterThanOrEqual(8);
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
   await expect(page.locator("#tableau-0 table")).toBeHidden();
+  expect((await page.pdf({ format: "A4", preferCSSPageSize: true })).toString("latin1").match(/\/Type\s*\/Page\b/g)).toHaveLength(5);
 });
 
 test("page inconnue et page de méthode", async ({ page }) => {

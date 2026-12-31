@@ -4,6 +4,7 @@
 - « Sur une année » : les chiffres sont demandés à l'ouverture, journées non examinées comprises. Sans réponse, l'exemple de la page reste et il est annoncé comme tel.
 - Lien partagé : la publication du parc installé ne déclenche plus l'avis « valeurs révisées ». Un lien copié avec la 1.0.0 s'ouvre sans avis, même si la journée a été révisée depuis.
 - Carte en relief étroite, sous 320 px : phrase entière sous la carte, repère de l'Île-de-France sur sa région.
+- Impression : valeurs de la carte à 8 points au lieu de 6, sans page de plus.
 - CSV : une région sans aucune ligne ce jour-là est « non publiée ».
 
 ## 1.0.0
