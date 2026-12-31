@@ -49,6 +49,14 @@ BLOCS_REFERENCE = [("27", "2019-08-05"), ("24", "2022-05-31"), ("52", "2022-05-3
 SEUIL_PARC = {"nucleaire": 1.5, "thermique": 1.5, "hydraulique": 1.5, "bioenergies": 1.5, "eolien": 1.2, "solaire": 1.2}
 SEUIL_SAUT = 0.25
 SEUILS_SOLAIRE = {"pic_mw": 25, "pic_rapport": 3, "nuit_mw": 15}
+# Solaire impossible que les seuils ne voient pas, relu mesure par mesure ; preuves dans docs/donnees.md
+SOLAIRE_A_LA_MAIN = [(r, f"{j} {h}") for r, j, heures in (
+    # impulsions d'environ 100 MW pendant une seule demi-heure, de jour
+    ("53", "2019-11-05", "12:30"), ("53", "2021-08-01", "13:00"), ("53", "2021-08-29", "13:00"), ("53", "2021-12-02", "13:30"), ("53", "2021-12-04", "13:00"), ("53", "2021-12-05", "13:00"),
+    ("32", "2019-12-04", "13:30"), ("32", "2021-01-10", "14:00"), ("28", "2021-12-01", "15:00"), ("28", "2021-12-28", "14:00"), ("52", "2021-12-19", "13:00"),
+    # production d'au moins 15 MW, soleil couché dans toute la région
+    ("32", "2018-02-18", "18:30"), ("32", "2018-02-19", "04:00"), ("32", "2018-02-20", "21:00 21:30 22:00"), ("52", "2018-09-01", "04:00 04:30 05:00 05:30 06:00 06:30"),
+    ("52", "2018-11-04", "04:00 04:30 05:30 06:00 18:00 18:30 20:00 20:30 21:00 21:30 22:00 22:30")) for h in heures.split()]
 PERIODES_SUSPECTES = [  # région, champ, première et dernière demi-heure (heure affichée)
     ("76", "thermique", "2016-01-18 06:00", "2016-01-26 14:30"),
     ("44", "solaire", "2018-01-01 00:00", "2019-12-31 23:30"),
@@ -68,7 +76,8 @@ PERIODES_SUSPECTES = [  # région, champ, première et dernière demi-heure (heu
     *[("24", "consommation", a, z) for a, z in (("2019-09-05 06:30", "2019-09-06 01:00"), ("2023-03-26 05:30", "2023-03-26 14:30"), ("2025-05-18 03:30", "2025-05-19 03:30"))],
     # productions fictives, recopiées dans la consommation
     ("28", "eolien", "2019-05-01 00:30", "2019-05-01 02:00"), ("28", "consommation", "2019-05-01 00:30", "2019-05-01 02:00"),
-    ("32", "solaire", "2025-01-03 12:30", "2025-01-03 13:00"),
+    ("32", "solaire", "2025-01-03 12:30", "2025-01-03 13:00"), ("32", "consommation", "2025-01-03 12:30", "2025-01-03 13:00"),
+    ("11", "consommation", "2021-03-25 15:30", "2021-03-25 15:30"),  # bioénergies : 2 300 MW entre 143 et 145
 ]
 # Bloc incohérent : la part d'une région dans la somme des 12 s'écarte de plus de 20 % de sa part habituelle pendant 3 demi-heures ou plus,
 # avec au moins une marche de plus de 15 % compensée au moins à moitié par les autres régions. Un bloc ouvert s'étend tant que l'écart dépasse 12 %.
@@ -233,7 +242,8 @@ def marquer_suspectes(c):
                    from b where region = '{r}' and date || ' ' || heure between '{a}' and '{z}' and {f} is not null""" for r, f, a, z in PERIODES_SUSPECTES]
     # une région entière ne triple pas son solaire pendant une seule demi-heure, et n'en produit pas en pleine nuit
     regles += [f"""select region, date, heure, date_heure, 'solaire', 'solaire_impossible', solaire, repere from (select *, greatest(lag(solaire) over w, lead(solaire) over w)::double as repere from b window w as (partition by region order by date_heure))
-                   where (solaire - repere >= {SEUILS_SOLAIRE['pic_mw']} and solaire >= {SEUILS_SOLAIRE['pic_rapport']} * repere) or (solaire >= {SEUILS_SOLAIRE['nuit_mw']} and (heure >= '23:00' or heure < '04:00'))"""]
+                   where (solaire - repere >= {SEUILS_SOLAIRE['pic_mw']} and solaire >= {SEUILS_SOLAIRE['pic_rapport']} * repere) or (solaire >= {SEUILS_SOLAIRE['nuit_mw']} and (heure >= '23:00' or heure < '04:00'))
+                   or (region, date || ' ' || heure) in ({', '.join(map(str, SOLAIRE_A_LA_MAIN))})"""]
     saut = f"""from (select *, median(consommation) over w as mc, median(ech_physiques) over w as me from b
                window w as (partition by region order by date_heure rows between 3 preceding and 3 following)) where consommation > 0 and abs(consommation / mc - 1) > {SEUIL_SAUT}"""
     regles += [f"select region, date, heure, date_heure, 'consommation', 'saut_de_consommation', consommation, mc {saut}",
@@ -243,7 +253,9 @@ def marquer_suspectes(c):
     # les échanges ne sont désignés que si leur marche vaut celle de la consommation, à 25 % près : la production, elle, n'a pas bougé
     regles += [f"""select v.region, date, heure, date_heure, '{f}', 'bloc_incoherent', {x}, {h} from niveaux v join blocs l on l.region = v.region and v.i between j0 and j1 {cond}"""
                for f, x, h, cond in (("consommation", "c::int", "part_hab * france", ""), ("ech_physiques", "e::int", "e - (c - part_hab * france)", "and (abs(l.echanges_sur_conso - 1) <= 0.25 or exists (from ecarts_longs g where g.region = v.region and v.i between g.i0 and g.i1 and g.marches > 0 and abs(g.echanges_sur_conso - 1) <= 0.25))"))]
-    c.execute(f"create table suspectes as with b as ({base}) " + " union all ".join(regles))
+    c.execute("create table suspectes (region varchar, date varchar, heure varchar, date_heure timestamptz, champ varchar, regle varchar, valeur int, repere double)")
+    for regle in regles:  # une règle à la fois : réunies, elles dépassent 500 Mo de stockage temporaire
+        c.execute(f"insert into suspectes with b as ({base}) {regle}")
     # demi-heures consécutives regroupées : un import peut appliquer directement ces intervalles
     c.execute(f"""copy (with g as (select *, epoch(date_heure)::bigint // 1800 - row_number() over (partition by region, champ, regle order by date_heure) as grp from suspectes)
         select region as code_insee_region, champ, regle, strftime(min(date_heure) at time zone 'UTC', '%Y-%m-%dT%H:%M:%SZ') as debut_utc, strftime(max(date_heure) at time zone 'UTC', '%Y-%m-%dT%H:%M:%SZ') as fin_utc,
@@ -255,9 +267,11 @@ def marquer_suspectes(c):
 def masquer_sommes(c):
     """Instants où la somme des 12 consommations ne doit pas être affichée, avec une raison par instant : analyse/sommes_masquees.csv."""
     k = SEUILS_SOMME
-    c.execute(f"""create table productions_fictives as  -- un intervalle désigné : son excès sur l'habitude (même heure, 7 jours avant et après) se retrouve dans la consommation de la région
-        with d as (select distinct region, champ, date_heure from suspectes where champ not in ('consommation', 'ech_physiques')),
-        f as ({' union all '.join(f"select region, date_heure, epoch(date_heure)::bigint // 1800 as i, date, heure, '{x}' as champ, {x}::double as v from mesures where not fantome" for x in FILIERES)}),
+    c.execute("create table productions_fictives (region varchar, champ varchar, i0 bigint, i1 bigint, exces_mw double, exces_conso_mw double, poids double, marche_conso_sur_filiere double)")
+    # un intervalle désigné : son excès sur l'habitude (même heure, 7 jours avant et après) se retrouve dans la consommation de la région
+    for filiere in FILIERES:  # une filière à la fois, pour borner le stockage temporaire
+        c.execute(f"""insert into productions_fictives with d as (select distinct region, champ, date_heure from suspectes where champ = '{filiere}'),
+        f as (select region, date_heure, epoch(date_heure)::bigint // 1800 as i, date, heure, '{filiere}' as champ, {filiere}::double as v from mesures where not fantome),
         x as (select f.*, d.region is not null as designee from f left join d using (region, champ, date_heure) where (region, champ) in (select (region, champ) from d)),
         h as (select *, v - median(v) filter (where not designee) over w as exces, v - lag(v) over o as dv from x
               window w as (partition by region, champ, heure order by date::date range between interval {k['jours']} days preceding and interval {k['jours']} days following), o as (partition by region, champ order by i)),
@@ -360,7 +374,7 @@ def analyser(c, sources):
                    "count(*)-count(bioenergies) as bioenergies_vide from parc")
     marquer_suspectes(c)
     R["mesures_suspectes"] = {
-        "seuils": {"parc": SEUIL_PARC, "saut": SEUIL_SAUT, "solaire": SEUILS_SOLAIRE, "periodes": PERIODES_SUSPECTES},
+        "seuils": {"parc": SEUIL_PARC, "saut": SEUIL_SAUT, "solaire": SEUILS_SOLAIRE, "solaire_a_la_main": SOLAIRE_A_LA_MAIN, "periodes": PERIODES_SUSPECTES},
         "par_regle": lignes("select regle, champ, count(*) as mesures, count(distinct (region, date)) as jours_region, min(date) as premiere, max(date) as derniere from suspectes group by all order by regle, champ"),
         "ensemble": un("select count(distinct (region, date_heure, champ)) as mesures, count(distinct (region, date)) as jours_region, count(distinct (region, date)) filter (where champ in ('consommation', 'ech_physiques')) as jours_region_conso_ou_echanges from suspectes"),
         "regle_1_5_seule": un(" union all ".join(f"select 1 as x from mesures m join parc p on p.region=m.region and p.annee=left(m.date,4)::int where not fantome and m.{f}>1.5*p.{f} and p.{f}>0" for f in FILIERES).join(("select count(*) as mesures from (", ")"))),
@@ -567,7 +581,7 @@ def main():
     c = duckdb.connect()
     tmp = RACINE / "data/tmp"
     tmp.mkdir(parents=True, exist_ok=True)
-    c.execute(f"set memory_limit='1500MB'; set threads=4; set TimeZone='UTC'; set temp_directory='{tmp}'; set max_temp_directory_size='2GB'")
+    c.execute(f"set memory_limit='1500MB'; set threads=4; set TimeZone='UTC'; set temp_directory='{tmp}'; set max_temp_directory_size='500MB'")
     c.execute(VUE_MESURES.format(eco=BRUT / "eco2mix.parquet"))
     R = {"sources": {n: {k: v for k, v in manifeste[n].items() if k != "etat"} for n in SOURCES}, **analyser(c, manifeste), "derive": deriver(c)}
     if o.reference:

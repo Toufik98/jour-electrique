@@ -87,7 +87,7 @@ Le bilan (consommation = filières + pompage + échanges) ne dépend pas de cett
 
 ### Mesures suspectes
 
-La liste est dans `analyse/suspectes.csv`, champ par champ, en intervalles de demi-heures consécutives (bornes comprises, UTC et heure affichée). Elle compte 690 intervalles et désigne 38881 mesures sur 1116 couples région-jour. La plupart viennent des deux années de solaire du Grand Est, nuits comprises. Hors solaire et thermique, il en reste 3337, dont 1734 consommations et 1490 échanges.
+La liste est dans `analyse/suspectes.csv`, champ par champ, en intervalles de demi-heures consécutives (bornes comprises, UTC et heure affichée). Elle compte 708 intervalles et désigne 38918 mesures sur 1128 couples région-jour. La plupart viennent des deux années de solaire du Grand Est, nuits comprises. Hors solaire et thermique, il en reste 3340, dont 1737 consommations et 1490 échanges.
 
 | Règle | Champ | Mesures | Jours x régions | Première | Dernière |
 | --- | --- | --- | --- | --- | --- |
@@ -95,14 +95,14 @@ La liste est dans `analyse/suspectes.csv`, champ par champ, en intervalles de de
 | `bloc_incoherent` | ech_physiques | 718 | 61 | 2018-12-02 | 2024-04-16 |
 | `consommation_nulle` | consommation | 1 | 1 | 2026-08-23 | 2026-08-23 |
 | `consommation_nulle` | ech_physiques | 1 | 1 | 2026-08-23 | 2026-08-23 |
-| `periode_incoherente` | consommation | 947 | 37 | 2018-12-02 | 2025-10-21 |
+| `periode_incoherente` | consommation | 950 | 39 | 2018-12-02 | 2025-10-21 |
 | `periode_incoherente` | ech_physiques | 812 | 31 | 2018-12-02 | 2025-10-21 |
 | `periode_incoherente` | eolien | 4 | 1 | 2019-05-01 | 2019-05-01 |
 | `periode_incoherente` | solaire | 35086 | 732 | 2018-01-01 | 2025-06-30 |
 | `periode_incoherente` | thermique | 402 | 9 | 2016-01-18 | 2016-01-26 |
 | `saut_de_consommation` | consommation | 194 | 164 | 2019-06-29 | 2026-08-23 |
 | `saut_de_consommation` | ech_physiques | 126 | 108 | 2019-06-29 | 2026-08-23 |
-| `solaire_impossible` | solaire | 55 | 38 | 2018-02-18 | 2021-12-24 |
+| `solaire_impossible` | solaire | 89 | 50 | 2018-02-18 | 2021-12-28 |
 | `superieure_au_parc` | bioenergies | 27 | 13 | 2018-07-10 | 2021-04-17 |
 | `superieure_au_parc` | eolien | 6 | 1 | 2013-12-01 | 2013-12-01 |
 | `superieure_au_parc` | hydraulique | 76 | 72 | 2018-01-03 | 2021-12-02 |
@@ -115,7 +115,10 @@ Une mesure peut relever de plusieurs règles : l'ensemble est donc inférieur à
 - **`superieure_au_parc`** : plus de 1,5 fois le parc de l'année (dernier parc publié pour 2026), et plus de 1,2 fois pour l'éolien et le solaire.
 - **`periode_incoherente`** : périodes désignées à la main. Pour les filières, il y en a cinq. Thermique d'Occitanie, du 18 janvier 2016 06:00 au 26 janvier 14:30 (environ 50 MW avant et après, jusqu'à 755 MW pendant, pour 237 installés) ; solaire du Grand Est en 2018 et 2019 ; solaire du Grand Est le 30 juin 2025 (33 593 MWh, contre 14 162 la veille et 16 319 le lendemain) ; éolien de Normandie le 1er mai 2019, de 00:30 à 02:00 (683 à 689 MW entre 44 et 33) ; solaire des Hauts-de-France le 3 janvier 2025, à 12:30 et 13:00 (985 et 1 266 MW entre 319 et 440).
 - **`saut_de_consommation`** : consommation à plus de 25 % de la médiane des 7 demi-heures centrées sur elle. Les échanges sont désignés aussi s'ils portent le même écart.
-- **`solaire_impossible`** : solaire d'au moins 15 MW entre 23:00 et 03:30, ou pic d'une seule demi-heure, au moins 3 fois et 25 MW au-dessus de ses deux voisines. Exemple : Île-de-France, 100 MW à minuit le 30 mars 2018, entre deux zéros. Beaucoup de ces pics valent 100 MW, comme en Provence-Alpes-Côte d'Azur en mars 2019 à 19:00 ou 19:30.
+- **`solaire_impossible`** : solaire d'au moins 15 MW entre 23:00 et 03:30, ou pic d'une seule demi-heure, au moins 3 fois et 25 MW au-dessus de ses deux voisines. Exemple : Île-de-France, 100 MW à minuit le 30 mars 2018, entre deux zéros. Beaucoup de ces pics valent 100 MW, comme en Provence-Alpes-Côte d'Azur en mars 2019 à 19:00 ou 19:30. Ces seuils désignent 55 mesures. **34 autres sont ajoutées à la main**, relues une par une :
+  - 23 mesures d'au moins 15 MW, soleil couché dans toute la région (hauteur calculée au point et à la minute les plus favorables) : Hauts-de-France du 18 au 20 février 2018 (5), Pays de la Loire le 1er septembre 2018 (6) et le 4 novembre 2018 (12). Trois tombent au crépuscule, soleil à 2 ou 3° sous l'horizon : la région publie alors 0 ou 1 MW les jours voisins, pour 20 à 28 MW ici.
+  - 11 impulsions de jour, 98 à 121 MW au-dessus de la moyenne de leurs voisines pendant une seule demi-heure, dans une courbe sinon régulière : Bretagne, 5 novembre 2019 12:30, 1er et 29 août 2021 13:00, 2 décembre 2021 13:30, 4 et 5 décembre 2021 13:00 ; Hauts-de-France, 4 décembre 2019 13:30 et 10 janvier 2021 14:00 ; Normandie, 1er décembre 2021 15:00 et 28 décembre 14:00 ; Pays de la Loire, 19 décembre 2021 13:00.
+  - **Deux cas ne sont pas confirmés et restent hors de la liste** : Grand Est, 1er juillet 2021 14:30 (435 MW entre 336 et 357), et Nouvelle-Aquitaine, 7 août 2021 15:00 (1 646 MW entre 1 532 et 1 542). Les deux valeurs restent sous le maximum des jours voisins à la même heure. Des pics d'au moins 85 MW existent ailleurs dans ces régions en 2021 : 5 en Grand Est, 155 en Nouvelle-Aquitaine.
 - **`bloc_incoherent`** : pendant plusieurs heures, la part d'une région dans la somme des 12 fait un saut que l'habitude n'explique pas. Presque toujours, sa consommation a été attribuée à une autre région. Voir ci-dessous.
 
 #### Blocs de plusieurs heures
@@ -157,12 +160,14 @@ Cas le plus fragile : le Centre-Val de Loire le 11 mai 2024, de 17:30 à 18:30. 
 | 29 avril 2020 04:30 au 1er mai 23:00 | Centre-Val de Loire | +353 MW (+21 %) pendant 134 demi-heures, +234 MW à l'entrée, Île-de-France à -303 MW ; sortie progressive |
 | 11 décembre 2020 00:30 au 14 décembre 00:00 | Centre-Val de Loire | +718 MW à l'entrée et -1 280 à la sortie, juste après minuit |
 | 3 juillet 2022, 00:30 à minuit | Normandie | -1 215 MW à l'entrée, +909 à la sortie, juste après minuit |
-| 26 mars 2023, 05:30 à 14:30 | Centre-Val de Loire, consommation seule | +12 à +30 % sans interruption, entre +1 % à 05:00 et +5 % à 15:00. Courbe en dents de scie ce jour-là : c'est la période la moins sûre |
+| 26 mars 2023, 05:30 à 14:30 | Centre-Val de Loire, consommation seule | **La période la moins sûre de la liste.** +12 à +30 % sans interruption, entre +1 % à 05:00 et +5 % à 15:00, mais la courbe est en dents de scie ce jour-là |
 | 13 avril 2024, 16:00 à 18:30 | Bourgogne-Franche-Comté et Bretagne | Neuf régions ont un bloc ce jour-là ; ces suites-là, de +23 à +29 %, n'ont pas de marche assez forte |
 | 15 avril 2024, 07:00 à 12:00 | Centre-Val de Loire ; Bourgogne-Franche-Comté à partir de 10:30 | 20 à 28 % trop bas, Hauts-de-France et Grand Est au-dessus |
 | 15 avril 2024, 16:00 à minuit | Centre-Val de Loire | Jusqu'à 48 % trop bas, pendant que les Hauts-de-France sont 31 % trop haut |
 | 18 mai 2025 03:30 au 19 à 03:30 | Centre-Val de Loire, consommation seule | +304 MW en moyenne (+20 %) ; +163 MW à l'entrée, -224 à la sortie |
 | 20 octobre 2025 11:00 au 21 à 12:30 | Centre-Val de Loire | Jusqu'à +52 %. Sortie nette à 13:00 : -580 MW, quand l'Auvergne-Rhône-Alpes gagne 742 MW. L'écart retombe entre 5 et 19 % à partir de 07:30 |
+| 25 mars 2021, 15:30 | Île-de-France, consommation seule | 10 791 MW entre 8 768 et 8 471 : les bioénergies fictives (2 300 MW entre 143 et 145) y sont recopiées, échanges stables |
+| 3 janvier 2025, 12:30 et 13:00 | Hauts-de-France, consommation seule | 7 793 et 8 046 MW entre 7 140 et 7 143 : même cause, avec le solaire |
 | 30 juin 2025, 08:00 à 20:00 | Grand Est, consommation seule | La consommation dépasse l'habitude, jusqu'à 1 600 MW, aux heures où le solaire publié est faux : elle semble en contenir une partie |
 
 **Ce que la règle ne désigne pas, à raison**
@@ -186,7 +191,7 @@ Le **10 octobre 2025**, le Centre-Val de Loire est 24 % trop bas de 07:00 à 02:
 
 **Pour l'affichage**
 
-- Pas de total si plus de deux demi-heures sont exclues : c'est le cas de 77 des 254 journées région touchées en consommation. Je conseille de ne pas donner non plus de pointe ni de creux ces jours-là : le 3 juillet 2022, il ne reste qu'une mesure en Normandie.
+- Pas de total si plus de deux demi-heures sont exclues : c'est le cas de 77 des 256 journées région touchées en consommation. Je conseille de ne pas donner non plus de pointe ni de creux ces jours-là : le 3 juillet 2022, il ne reste qu'une mesure en Normandie.
 - La somme des 12 régions suit une autre règle : voir « Somme des 12 régions » ci-dessous.
 - `analyse/reference/blocs.csv` et `blocs.json` donnent neuf journées touchées, avec les valeurs à montrer.
 
@@ -221,8 +226,6 @@ Du 1er janvier 2013 au 31 août 2026, 129 demi-heures sur 239 566 sont masquées
 | 30 juin 2025, 07:30 à 20:30 | Solaire du Grand Est | 4,15 |
 
 La tolérance de 30 % ne change rien au résultat entre 27 % et 100 %. Deux productions lourdes sont écartées, car la consommation ne les suit pas : le thermique d'Occitanie de janvier 2016 et l'éolien du Centre-Val de Loire du 1er décembre 2013. Le solaire du Grand Est de 2018 et 2019 n'a pas d'habitude saine à laquelle se comparer ; ramené au total annuel publié, son excès ne dépasse pas 0,44 % de la somme en 2018 et 0,49 % en 2019.
-
-Le 25 mars 2021 et le 3 janvier 2025, la somme est masquée, mais la consommation de la région n'est pas désignée dans `suspectes.csv`.
 
 **Filières et échanges** : `null` dès qu'une région manque ou est désignée. L'effet des mesures désignées sur ces sommes n'a pas été vérifié.
 
@@ -288,7 +291,7 @@ Le seuil de 25 % sur la consommation ne désigne rien de 2013 à 2018, alors que
 - Pics isolés d'une filière sous le parc, comme l'éolien des Pays de la Loire le 23 août 2026 à 16:30 (1 172 MW entre 578 et 598). Aucune règle ne les cherche.
 - Petites valeurs négatives (thermique 78 327, solaire 33 429) : les garder, les signaler dans la méthode.
 - `eolien_terrestre` et `eolien_offshore` valent 0 de 2021 à 2023 alors que l'éolien total ne l'est pas : ventilation inutilisable sur ces années.
-- Solaire positif entre minuit et 03:30 dans 10 159 lignes. À partir de 15 MW, il est désigné (`solaire_impossible`) ; en dessous, il est gardé.
+- Solaire positif entre minuit et 03:30 dans 10 159 lignes. À partir de 15 MW, il est désigné (`solaire_impossible`) ; en dessous, il est gardé. Le contrôle indépendant compte 253 mesures nocturnes de 8 à 14 MW, fausses elles aussi mais presque invisibles.
 - Pics d'une demi-heure de la petite hydraulique, souvent de 33 ou 100 MW, en Normandie et en Hauts-de-France. Ils ne sont désignés qu'au-dessus de 1,5 fois le parc. Le 11 juillet 2020 à 15:30, la Normandie passe de 11 à 45 MW, juste au seuil : gardé. Une règle générale désignerait de vraies pointes d'ouvrages de montagne, comme en Bourgogne-Franche-Comté.
 
 ## Trois constats
