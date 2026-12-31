@@ -525,9 +525,11 @@ export function table(m: Model, code: string): string {
   const name = escape(nameOf(m, code));
   if (!region) return `<p>${name}${fr ? "\u00a0:" : ":"} ${TEXT[lang].notZero}</p>`;
   const gaps = new Set(day.gaps.map((gap) => gap.utc));
+  // Une région sans aucune ligne ce jour-là n'a pas de nature : rien n'est publié, comme dans le CSV.
+  const absent = (utc: string) => region.nature === null || gaps.has(utc);
   const rows = day.instants.map((instant, at) => `<tr><th scope="row">${instant.local}</th>${FIELDS.map((field) => {
     const value = region.mw[field][at] ?? null;
-    if (value === null) return `<td class="is-none">${gaps.has(instant.utc) ? (fr ? "non publiée" : "not published") : (fr ? "vide" : "empty")}</td>`;
+    if (value === null) return `<td class="is-none">${absent(instant.utc) ? TEXT[lang].missing : (fr ? "vide" : "empty")}</td>`;
     return reasons(region, field, instant).length ? `<td class="is-suspect">${number(value, lang)} <small>${TEXT[lang].suspect}</small></td>` : `<td>${number(value, lang)}</td>`;
   }).join("")}<td>${instant.utc.slice(0, 16).replace("T", " ")}</td></tr>`).join("");
   return `<h3 id="tableau-${code}">${name}</h3><div class="scroll" role="region" tabindex="0" aria-labelledby="tableau-${code}"><table><thead><tr><th scope="col">${fr ? "Heure de Paris" : "Paris time"}</th>${
@@ -535,11 +537,11 @@ export function table(m: Model, code: string): string {
 }
 
 // ------------------------------------------------------------------ année
-export function year(y: Year, meta: Meta, lang: Lang): string {
+/** Journées de l'année que personne n'a examinées, au-dessus du tableau. Vide si l'API ne le dit pas. */
+export function yearReview(y: Year, meta: Meta, lang: Lang): string {
   const fr = lang === "fr";
+  if (y.regions.some((one) => one.unreviewed_days === undefined)) return "";
   const names = new Map(meta.regions.map(({ code, name }) => [code, name]));
-  const sorted = [...y.regions].sort((a, b) => (b.exporting_pct ?? -1) - (a.exporting_pct ?? -1) || b.exporting - a.exporting);
-  const { year_pct, midday_pct, missing_regions } = y.solar_share;
   // Régions regroupées par nombre de journées : un nouveau mois les touche toutes de la même façon.
   const unseen = new Map<number, string[]>();
   for (const { code, unreviewed_days: days } of y.regions) if (days) unseen.set(days, [...unseen.get(days) ?? [], names.get(code) ?? code]);
@@ -547,6 +549,14 @@ export function year(y: Year, meta: Meta, lang: Lang): string {
     const whom = who.length === y.regions.length ? (fr ? `les ${who.length} régions` : `all ${who.length} regions`) : list(who, lang);
     return `${number(days, lang)} ${fr ? "pour" : "for"} ${escape(whom)}`;
   });
+  return `${fr ? `Journées non examinées en ${y.year} :` : `Days not checked in ${y.year}:`} ${counts.join(", ") || (fr ? "aucune" : "none")}.`;
+}
+
+export function year(y: Year, meta: Meta, lang: Lang): string {
+  const fr = lang === "fr";
+  const names = new Map(meta.regions.map(({ code, name }) => [code, name]));
+  const sorted = [...y.regions].sort((a, b) => (b.exporting_pct ?? -1) - (a.exporting_pct ?? -1) || b.exporting - a.exporting);
+  const { year_pct, midday_pct, missing_regions } = y.solar_share;
   // Version connue seulement si l'année et la période viennent du même import.
   const version = y.snapshot === meta.snapshot && !Number.isNaN(Date.parse(meta.processed_at)) ? longMoment(meta.processed_at, lang) : "";
   const dated = fr ? `Données jusqu'au ${longDate(y.end, lang, false)}${version && `, dans la version publiée le ${version}`}. Un lien partagé ne fige pas ce tableau.`
@@ -559,5 +569,5 @@ export function year(y: Year, meta: Meta, lang: Lang): string {
 ${y.complete ? "" : `<p><b>${fr ? `${y.year} s'arrête au ${longDate(y.end, lang, false)} : ne la comparez pas à une année entière.` : `${y.year} stops on ${longDate(y.end, lang, false)}: do not compare it with a full year.`}</b></p>`}<p>${year_pct === null || midday_pct === null
     ? (fr ? `Part du solaire non disponible en ${y.year} : ${list(missing_regions.map((code) => names.get(code) ?? code), lang)} sans mesure retenue.` : `Solar share not available for ${y.year}: no retained reading for ${list(missing_regions.map((code) => names.get(code) ?? code), lang)}.`)
     : fr ? `En ${y.year}, dans ces 12 régions, le solaire représente ${percent(year_pct, lang, 1)} de la consommation sur la période, et ${percent(midday_pct, lang, 1)} entre 13 h et 15 h.`
-      : `In ${y.year}, across these 12 regions, solar equals ${percent(year_pct, lang, 1)} of consumption over the period, and ${percent(midday_pct, lang, 1)} between 13:00 and 15:00.`}</p>${counts.length ? `<p>${fr ? `Journées non examinées en ${y.year} :` : `Days not checked in ${y.year}:`} ${counts.join(", ")}.</p>` : ""}<p class="hint">${dated}</p>`;
+      : `In ${y.year}, across these 12 regions, solar equals ${percent(year_pct, lang, 1)} of consumption over the period, and ${percent(midday_pct, lang, 1)} between 13:00 and 15:00.`}</p><p class="hint">${dated}</p>`;
 }

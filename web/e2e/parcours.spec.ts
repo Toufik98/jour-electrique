@@ -487,7 +487,7 @@ test("D1, à l'ouverture : l'année vient de l'API, journées non examinées com
   year.regions.find((one: { code: string }) => one.code === "93").exporting = 3;
   await page.route("**/api/v1/years/2025", (route) => route.fulfill({ json: year }));
   await open(page, "?d=2025-06-15&r=75&c=11&t=12:00");
-  await expect(page.locator("#annees")).toContainText("Journées non examinées en 2025\u00a0: 1 pour Auvergne-Rhône-Alpes et Provence-Alpes-Côte d'Azur.");
+  await expect(page.locator("#annee-examen")).toHaveText("Journées non examinées en 2025\u00a0: 1 pour Auvergne-Rhône-Alpes et Provence-Alpes-Côte d'Azur.");
   await expect(page.locator("#annees tr", { hasText: "Provence" })).toContainText(/3 sur 17\s518/);
   await expect(page.locator("#annee-etat")).toBeEmpty();
 });
@@ -512,6 +512,37 @@ test("D1, année absente à l'ouverture : l'exemple de la page est annoncé, pui
   await page.locator("#annee").selectOption("2019");
   await expect(page.locator("#annee-etat")).toHaveText("Cette année n'a pas pu être chargée. La précédente reste affichée.");
 });
+
+for (const [path, example, loading, review] of [
+  ["", "Exemple fourni avec la page, peut-être dépassé.", "Chargement 2025…", "Journées non examinées en 2025\u00a0: 1 pour Auvergne-Rhône-Alpes et Provence-Alpes-Côte d'Azur."],
+  ["en/", "Example supplied with the page, possibly out of date.", "Loading 2025…", "Days not checked in 2025: 1 for Auvergne-Rhône-Alpes and Provence-Alpes-Côte d'Azur."],
+] as const) for (const size of [320, 360, 1440]) {
+  test(`R1, attente puis réponse à ${size} px, page « ${path || "fr/"} » : exemple annoncé, journées non examinées au-dessus du tableau, rien ne bouge`, async ({ page }) => {
+    await page.setViewportSize({ width: size, height: 800 });
+    const gate = () => { let open = () => {}; const held = new Promise<void>((done) => { open = done; }); return { held, open: () => open() }; };
+    const [period, year] = [gate(), gate()];
+    const found = read("year-2025");
+    for (const one of found.regions) if (["84", "93"].includes(one.code)) one.unreviewed_days = 1;
+    await page.route("**/api/v1/meta", async (route) => { await period.held; await route.fulfill({ json: read("meta") }); });
+    await page.route("**/api/v1/years/2025", async (route) => { await year.held; await route.fulfill({ json: found }); });
+    await page.goto(path || "./");
+    await page.evaluate(() => document.fonts.ready);
+    const [state, checked, table] = [page.locator("#annee-etat"), page.locator("#annee-examen"), page.locator("#annees table")];
+    const place = async () => { const box = (await table.boundingBox())!; return Math.round(box.y + await page.evaluate(() => scrollY)); };
+    // La période se fait attendre : l'année n'est pas encore demandée.
+    await expect(state).toHaveText(example);
+    const before = await place();
+    period.open();
+    await expect(state).toHaveText(`${loading} ${example}`);
+    expect(await place()).toBe(before);
+    year.open();
+    await expect(checked).toHaveText(review);
+    await expect(state).toBeEmpty();
+    expect(await place()).toBe(before);
+    expect((await checked.boundingBox())!.y).toBeLessThan((await table.boundingBox())!.y);
+    expect(await width(page)).toBeLessThanOrEqual(0);
+  });
+}
 
 test("D1, année choisie avant la réponse de l'ouverture : le choix gagne", async ({ page }) => {
   let release = () => {};
