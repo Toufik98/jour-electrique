@@ -86,7 +86,7 @@ export function home(lang: Lang, { day, year, meta, contours, relief }: Referenc
 <div class="bench">
 <section class="dial" aria-labelledby="titre-disque"><h2 id="titre-disque" class="visually-hidden">${fr ? "Le solde sur 24 heures" : "The balance over 24 hours"}</h2>
 <div id="disque" class="disc" role="slider" tabindex="0" aria-label="${fr ? "Heure de la journée" : "Time of day"}" aria-orientation="horizontal" aria-valuemin="1" aria-valuemax="${day.instants.length}" aria-valuenow="${m.at + 1}" aria-valuetext="${view.escape(view.spoken(m))}"><div id="disque-trace">${view.disc(m)}</div><div id="centre" class="hub">${view.hub(m)}</div></div>
-<div class="transport"><fieldset disabled><button type="button" id="recule" aria-label="${fr ? "Reculer de 30 minutes" : "Back 30 minutes"}">&#8592;<span> 30 min</span></button><button type="button" id="lecture" class="play">${t.play}</button><button type="button" id="avance" aria-label="${fr ? "Avancer de 30 minutes" : "Forward 30 minutes"}"><span>30 min </span>&#8594;</button></fieldset></div>
+<div class="transport"><fieldset disabled><button type="button" id="recule" aria-label="${fr ? "Reculer de 30 min" : "Back 30 min"}">&#8592;<span> 30 min</span></button><button type="button" id="lecture" class="play">${t.play}</button><button type="button" id="avance" aria-label="${fr ? "Avancer de 30 min" : "Forward 30 min"}"><span>30 min </span>&#8594;</button></fieldset></div>
 <div id="notes" class="notes">${view.dayNotes(m)}</div>
 <div id="legende-disque" class="legend">${view.discKey(m)}</div>
 <p class="caution">${t.origin}</p>
@@ -144,7 +144,7 @@ export function method(lang: Lang): string {
 <p>RTE publie pour chaque région et chaque demi-heure la consommation, la production par filière et les échanges physiques avec l'extérieur de la région. Quand la région produit plus qu'elle ne consomme, le solde est un export ; dans l'autre cas, un import.</p>
 <p>C'est un solde comptable. Il ne dit ni quel chemin prend l'électricité, ni quelle centrale alimente une prise. Dans le CSV et le tableau exact, les échanges gardent le signe du producteur : négatif pour un export.</p>
 <h2>La carte en relief</h2>
-<p>La hauteur d'une région est son solde en MW à la demi-heure affichée. La feuille est le solde nul : une région qui exporte s'élève au-dessus, une région qui importe se creuse au-dessous. L'écart entre deux traits des parois est écrit sous la carte.</p>
+<p>La hauteur d'une région est son solde en MW à la demi-heure affichée. La feuille est le solde nul : une région qui exporte s'élève au-dessus, une région qui importe se creuse au-dessous. L'écart entre deux traits des parois est écrit sous la carte. Le pays est vu du sud-sud-est, d'assez haut ; une flèche indique le nord.</p>
 <ul><li>L'échelle suit le plus grand solde de la journée, toutes régions confondues. Elle ne change pas pendant la journée, mais elle change d'un jour à l'autre : deux hauteurs ne se comparent que le même jour.</li>
 <li>Seule la hauteur compte. À solde égal, une grande région paraît plus volumineuse, sans exporter davantage.</li>
 <li>La perspective trompe l'œil : la valeur exacte est écrite sur chaque région.</li>
@@ -179,7 +179,7 @@ export function method(lang: Lang): string {
 <p>For each region and each half-hour, RTE publishes consumption, output by source and physical exchanges with the outside of the region. When a region produces more than it uses, the balance is an export; otherwise it is an import.</p>
 <p>It is an accounting balance. It does not show which path electricity takes, or which plant powers a socket. In the CSV and the exact table, exchanges keep the producer's sign: negative for an export.</p>
 <h2>The relief map</h2>
-<p>The height of a region is its balance in MW at the half-hour shown. The sheet is zero balance: a region that exports rises above it, a region that imports sinks below it. The step between two lines on the walls is written under the map.</p>
+<p>The height of a region is its balance in MW at the half-hour shown. The sheet is zero balance: a region that exports rises above it, a region that imports sinks below it. The step between two lines on the walls is written under the map. The country is seen from the south-south-east, from well above; an arrow shows north.</p>
 <ul><li>The scale follows the largest balance of the day across all regions. It stays the same during the day but changes from one day to another: heights can only be compared within a day.</li>
 <li>Only height matters. For the same balance, a large region looks bulkier without exporting more.</li>
 <li>Perspective can mislead the eye: the exact value is written on each region.</li>

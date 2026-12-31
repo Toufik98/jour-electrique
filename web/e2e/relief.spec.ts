@@ -119,7 +119,7 @@ test("une image seulement si quelque chose change", async () => {
   expect(await page.evaluate(() => window.probe.images)).toBe(before);
 });
 
-for (const [width, every] of [[360, 1], [1440, 4]] as const) {
+for (const [width, every] of [[320, 4], [360, 1], [1440, 4]] as const) {
   // Sur grand écran, une demi-heure sur quatre suffit : la mise en page est la même.
   test(`journée entière à ${width} : douze étiquettes lisibles, dans le cadre, sans se toucher`, async () => {
     await page.setViewportSize({ width, height: 400 });
@@ -136,7 +136,10 @@ for (const [width, every] of [[360, 1], [1440, 4]] as const) {
         if (!moment.endsWith(time)) faults.push(`${time} attendu, ${moment} affiché`);
         const frame = box.getBoundingClientRect();
         const tags = [...box.querySelectorAll<SVGGElement>("[data-code]")].map((node) => ({ code: node.dataset.code!, rect: node.getBoundingClientRect() }));
-        for (const text of box.querySelectorAll("text")) if (parseFloat(getComputedStyle(text).fontSize) < 13) faults.push(`${time}, ${text.textContent} sous 13 px`);
+        for (const text of box.querySelectorAll("text")) {
+          const least = text.closest("[data-code]") && innerWidth >= 360 ? 14 : 13;
+          if (parseFloat(getComputedStyle(text).fontSize) < least) faults.push(`${time}, ${text.textContent} sous ${least} px`);
+        }
         tags.forEach(({ code, rect: a }, i) => {
           seen++;
           if (a.left < frame.left || a.right > frame.right || a.top < frame.top || a.bottom > frame.bottom) faults.push(`${time}, ${code} hors du cadre`);

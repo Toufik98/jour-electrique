@@ -3,7 +3,7 @@
 import { type State, step } from "./day.ts";
 import { type Camera, camera, HEIGHT, MARGIN } from "./relief-camera.ts";
 import type { Relief, ReliefOptions } from "./relief-contract.ts";
-import { build, type Point } from "./relief-geometry.ts";
+import { build, type Point, TURN } from "./relief-geometry.ts";
 import { type Lang, number, TEXT } from "./text.ts";
 import { LEVELS } from "./view.ts";
 
@@ -217,6 +217,13 @@ export function create({ element, contours, state: first, onSelect, onLost }: Re
   key.setAttribute("x", "50%");
   Object.assign(key.style, { font: "400 13px var(--serif)", fill: "var(--soft)" });
   labels.append(key);
+  // Le nord n'est pas en haut : une flèche posée sur la feuille le montre.
+  const north = document.createElementNS(SVG, "path"), letter = document.createElementNS(SVG, "text");
+  Object.assign(north.style, { fill: "none", stroke: "var(--ink)", strokeWidth: "1.5" });
+  letter.textContent = "N";
+  letter.setAttribute("text-anchor", "middle");
+  Object.assign(letter.style, { font: "600 14px var(--mono)", fill: "var(--ink)" });
+  labels.append(north, letter);
   const position = element.style.position;
   if (style.position === "static") element.style.position = "relative";
   element.append(canvas, labels);
@@ -323,7 +330,8 @@ export function create({ element, contours, state: first, onSelect, onLost }: Re
   const colours = { rule: colour("--rule"), rise: colour("--export"), dip: colour("--import") };
 
   const place = (eye: Camera) => {
-    const size = Math.max(13, Math.min(15, (width * 15) / 400));
+    // Sous 320 px, des étiquettes de 14 px se toucheraient.
+    const size = Math.max(width < 320 ? 13 : 14, Math.min(15, (width * 15) / 400));
     tags.forEach(({ mark, text }, i) => {
       const { mw, label } = regionAt(i);
       const [x, z] = land.regions[i]!.anchor;
@@ -341,6 +349,13 @@ export function create({ element, contours, state: first, onSelect, onLost }: Re
       mark.style.fill = `var(${mw && mw > 0 ? "--export" : "--import"})`;
     });
     key.setAttribute("y", String(height - 8));
+    // De la queue vers la pointe, à plat sur la feuille, dans le coin vide du sud-ouest.
+    const [tx, tz] = [-0.47, land.depth / 2 - 0.03], way = ([x, z]: Point): Point => [x * Math.cos(TURN) - z * Math.sin(TURN), x * Math.sin(TURN) + z * Math.cos(TURN)];
+    const at = (x: number, z: number) => { const [a, b] = way([x, z]), [px, py] = eye.project(tx + a, 0, tz + b); return `${px.toFixed(1)} ${py.toFixed(1)}`; };
+    north.setAttribute("d", `M${at(0, 0)}L${at(0, -0.09)}M${at(-0.018, -0.065)}L${at(0, -0.09)}L${at(0.018, -0.065)}`);
+    const [lx, ly] = at(0, -0.12).split(" ");
+    letter.setAttribute("x", lx!);
+    letter.setAttribute("y", String(Number(ly) + 5));
   };
   /** Ce qui se lit sans voir l'image. */
   const speak = () => {

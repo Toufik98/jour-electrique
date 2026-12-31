@@ -1,21 +1,25 @@
-/** Des contours au volume, sans WebGL. Repère : x vers l'est, z vers le sud, la largeur du pays vaut 1. */
+/** Des contours au volume, sans WebGL. Repère : z vers l'œil, x vers sa droite, la largeur du pays vaut 1. */
 import type { Contours } from "./relief-contract.ts";
 
 export type Point = [x: number, z: number];
 /** Tronçon de frontière. Le côté sans région est la feuille : c'est le rang `land.regions.length`. */
 export interface Border { from: Point; to: Point; sides: [number, number] }
-/** anchor : pied de l'étiquette. box : ouest, nord, est, sud. */
+/** anchor : pied de l'étiquette. box : gauche, fond, droite, avant. */
 export interface Area { code: string; anchor: Point; box: [number, number, number, number]; polygons: Point[][][]; triangles: Point[] }
 export interface Land { regions: Area[]; borders: Border[]; depth: number }
+
+/** Le pays est vu du sud-sud-est, et non du sud : le Centre-Val de Loire, souvent haut, cache moins l'Île-de-France, souvent creuse. */
+export const TURN = 12 * Math.PI / 180;
 
 const rad = Math.PI / 180;
 const t = (phi: number) => Math.tan(Math.PI / 4 + phi / 2);
 const n = Math.log(Math.cos(44 * rad) / Math.cos(49 * rad)) / Math.log(t(49 * rad) / t(44 * rad));
 const rho = (lat: number) => Math.cos(44 * rad) * t(44 * rad) ** n / n / t(lat * rad) ** n;
-/** Lambert 93 sur la sphère, comme la carte à plat (shapes.ts), mais z croît vers le sud. */
+/** Lambert 93 sur la sphère, comme la carte à plat (shapes.ts), mais z croît vers le sud ; puis la rotation TURN. */
 const project = ([lon, lat]: [number, number]): Point => {
   const angle = n * (lon - 3) * rad;
-  return [rho(lat) * Math.sin(angle), rho(lat) * Math.cos(angle)];
+  const [east, south] = [rho(lat) * Math.sin(angle), rho(lat) * Math.cos(angle)];
+  return [east * Math.cos(TURN) - south * Math.sin(TURN), east * Math.sin(TURN) + south * Math.cos(TURN)];
 };
 
 const cross = (a: Point, b: Point, c: Point) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
@@ -66,8 +70,9 @@ const clear = (a: Point, b: Point, rings: Point[][]) => rings.every((ring) => ri
   return same(p, a) || same(p, b) || same(q, a) || same(q, b) || cross(a, b, p) * cross(a, b, q) > 0 || cross(p, q, a) * cross(p, q, b) > 0;
 }));
 
-/** L'Île-de-France est petite et derrière une région qui exporte beaucoup : plus au nord, son étiquette reste sur elle. */
-const NORTH: Record<string, number> = { 11: 0.022 };
+/** L'Île-de-France est petite et derrière une région qui exporte beaucoup : plus à droite et plus au fond, son repère reste sur elle.
+ * L'étiquette du Grand Est lui laisse la place. */
+const SHIFT: Record<string, Point> = { 11: [0.035, -0.022], 44: [0.025, 0] };
 
 export function build(contours: Contours): Land {
   const raw = contours.features.map(({ geometry }) => geometry.coordinates.map((polygon) => polygon.map((ring) => ring.slice(0, -1).map(project))));
@@ -87,7 +92,7 @@ export function build(contours: Contours): Land {
     });
     const [x, z] = place(project(properties.centre));
     const [across, down] = [polygons.flat(2).map((point) => point[0]), polygons.flat(2).map((point) => point[1])];
-    return { code: properties.code, anchor: [x, z - (NORTH[properties.code] ?? 0)], box: [Math.min(...across), Math.min(...down), Math.max(...across), Math.max(...down)], polygons, triangles: polygons.flatMap(triangulate) };
+    return { code: properties.code, anchor: [x + (SHIFT[properties.code]?.[0] ?? 0), z + (SHIFT[properties.code]?.[1] ?? 0)], box: [Math.min(...across), Math.min(...down), Math.max(...across), Math.max(...down)], polygons, triangles: polygons.flatMap(triangulate) };
   });
   return { regions, borders: [...borders.values()], depth: (south - north) / (east - west) };
 }

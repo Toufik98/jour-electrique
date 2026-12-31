@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import type { Day } from "../src/day.ts";
 import { camera, HEIGHT } from "../src/relief-camera.ts";
 import type { Contours } from "../src/relief-contract.ts";
 import { area, build, inside, type Point, triangulate } from "../src/relief-geometry.ts";
@@ -90,4 +91,49 @@ test("le pied d'une étiquette n'est jamais caché, même derrière une voisine 
       assert.equal(eye.pick(...eye.project(x, Math.max(own, 0), z), heights), i, `${code} derrière ${other.code}`);
     }
   }));
+});
+
+const day = read("day-2025-03-30") as Day;
+/** Solde, positif pour un export : la hauteur dessinée. */
+const balance = (code: string, at: number) => -(day.regions.find((one) => one.code === code)!.mw.ech_physiques[at] ?? 0);
+const scale = Math.max(...land.regions.flatMap(({ code }) => day.instants.map((_, at) => Math.abs(balance(code, at)))));
+const spots = land.regions.map((region) => {
+  const found: Point[] = [];
+  for (let x = -0.5; x < 0.5; x += 0.008) for (let z = -land.depth / 2; z < land.depth / 2; z += 0.008) if (inside(region, [x, z])) found.push([x, z]);
+  return found;
+});
+/** Part de chaque région que rien ne cache : son plateau, ou l'ouverture de son creux. Le calcul du clic sert de regard ;
+ * relief.spec.ts vérifie qu'il correspond aux pixels dessinés. */
+function visible(at: number, only?: string): Map<string, number> {
+  const heights = [...land.regions.map(({ code }) => (balance(code, at) / scale) * HEIGHT), 0];
+  const eye = camera(land, 328, 328, 26);
+  return new Map(land.regions.flatMap(({ code }, i) => {
+    if (only && code !== only) return [];
+    const seen = spots[i]!.filter(([x, z]) => eye.pick(...eye.project(x, Math.max(heights[i]!, 0), z), heights) === i);
+    return [[code, seen.length / spots[i]!.length] as const];
+  }));
+}
+
+test("G5, accueil : l'Île-de-France, plus gros import, est dégagée sans cacher une autre région", () => {
+  const shares = visible(day.instants.findIndex(({ local }) => local === "15:00"));
+  assert.ok(shares.get("11")! >= 0.68, `Île-de-France visible à ${Math.round(shares.get("11")! * 100)} %`);
+  for (const [code, share] of shares) if (code !== "11") assert.ok(share >= 0.8, `${code} visible à ${Math.round(share * 100)} %`);
+});
+
+test("G5, journée d'accueil : plus de la moitié de l'Île-de-France visible à chaque demi-heure", () => {
+  day.instants.forEach(({ local }, at) => {
+    const share = visible(at, "11").get("11")!;
+    assert.ok(share > 0.55, `${local} : ${Math.round(share * 100)} %`);
+  });
+});
+
+test("G5, repère de l'Île-de-France : sur elle, à l'accueil", () => {
+  const at = day.instants.findIndex(({ local }) => local === "15:00"), i = land.regions.findIndex(({ code }) => code === "11");
+  const heights = [...land.regions.map(({ code }) => (balance(code, at) / scale) * HEIGHT), 0];
+  for (const width of [328, 408]) {
+    const eye = camera(land, width, width, 26), [x, y] = eye.project(land.regions[i]!.anchor[0], 0, land.regions[i]!.anchor[1]);
+    // Milieu du triangle devant cinq signes : même calcul que place() dans relief.ts.
+    const size = Math.max(14, Math.min(15, (width * 15) / 400));
+    assert.equal(eye.pick(x + size * 0.5 - 5 * size * 0.3 - size * 0.85, y, heights), i, `${width} px`);
+  }
 });
