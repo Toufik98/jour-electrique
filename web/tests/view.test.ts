@@ -1,0 +1,198 @@
+/** Calculs et textes, sur des réponses réelles de l'API gardées dans reference/. */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { home, method } from "../pages.ts";
+import { balance, type Day, find, type Meta, runs, slots, step, type Year } from "../src/day.ts";
+import { decode, encode, START } from "../src/link.ts";
+import type { Lang } from "../src/text.ts";
+import * as view from "../src/view.ts";
+
+const read = (name: string) => JSON.parse(readFileSync(new URL(`../reference/${name}.json`, import.meta.url), "utf8"));
+const meta: Meta = read("meta");
+const day = (date: string): Day => read(`day-${date}`);
+const model = (date: string, region: string, compare: string | null, time = "15:00", lang: Lang = "fr", more: Partial<view.Model> = {}): view.Model => {
+  const one = day(date);
+  return { lang, day: one, meta, region, compare, at: find(one, time), source: null, own: false, ...more };
+};
+const spaces = (text: string) => text.replace(/[\u00a0\u202f]/g, " ");
+const text = (html: string) => spaces(html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<\/b>/g, "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+const codes = meta.regions.map((region) => region.code);
+const pages = (["fr", "en"] as const).map((lang) => home(lang, { day: day("2025-03-30"), year: read("year-2025"), meta, contours: read("regions"), relief: false }));
+
+test("A1, état initial dans le HTML", () => {
+  const [fr, en] = pages.map(text) as [string, string];
+  assert.match(fr, /Dimanche 30 mars 2025 Nouvelle-Aquitaine : exportatrice 36 demi-heures sur 46\. Importatrice de 04:30 à 09:30\. Île-de-France : importatrice pendant les 46 demi-heures\./);
+  assert.match(en, /Sunday,? 30 March 2025 Nouvelle-Aquitaine: exporting for 36 of 46 half-hours\. Importing from 04:30 to 09:30\. Île-de-France: importing for all 46 half-hours\./);
+  assert.match(fr, /À 15:00 en MW Nouvelle-Aquitaine Île-de-France Consommation 4 365 7 159 Solaire 2 446 145 .* Nucléaire 3 209 0 .* Solde exporte 2 117 importe 6 728/);
+  assert.match(fr, /le solaire représente 56 % de la consommation à cet instant/);
+});
+
+test("A2, journée de 46 : l'heure sautée garde sa case, vide", () => {
+  const m = model("2025-03-30", "75", "11");
+  const cells = slots(m.day);
+  assert.equal(cells.length, 48);
+  assert.deepEqual(cells.filter((slot) => slot.kind === "skipped").map((slot) => slot.local), ["02:00", "02:30"]);
+  assert.equal(m.day.instants.length, 46);
+  const peaks = text(view.peaks(m, "75"));
+  assert.match(peaks, /Consommation Creux 17:30 3 940 MW Pointe 13:00 5 169 MW Énergie : 106 196,0 MWh\./);
+  assert.match(peaks, /Énergie : 21 198,5 MWh\. Taux de charge : 13,6 %, avec le parc au 31 décembre 2025\./);
+  assert.match(peaks, /Exporte en net 22 797,5 MWh/);
+  assert.match(text(view.dayNotes(m)), /46 demi-heures, l'heure de 02:00 n'existe pas/);
+  // Le curseur saute l'heure absente.
+  assert.equal(m.day.instants[find(m.day, "02:00")]!.local, "03:00");
+});
+
+test("A3, journée de 50 : deux trous, deux passages", () => {
+  const m = model("2025-10-26", "11", "75");
+  assert.equal(slots(m.day).length, 50);
+  assert.equal(slots(m.day).filter((slot) => slot.kind === "gap").length, 2);
+  assert.match(text(view.dayNotes(m)), /48 demi-heures publiées sur 50\. Position du trou incertaine\./);
+  assert.match(text(view.headline(m)), /importatrice pendant les 48 demi-heures publiées/);
+  assert.match(text(view.peaks(m, "11")), /Énergie : 171 059,0 MWh, sur 48 demi-heures publiées\./);
+  const [first, second] = [find(m.day, "02:00", true), find(m.day, "02:00")];
+  assert.equal(second - first, 2);
+  assert.match(text(view.reading({ ...m, at: first })), /À 02:00, premier passage .*Consommation non publiée non publiée/);
+  assert.match(text(view.reading({ ...m, at: second })), /À 02:00, second passage .*Consommation 6 255/);
+  // Aucun trait ne traverse le trou : la consommation est tracée en deux morceaux.
+  assert.equal(view.strip(m, 0).match(/class="demand"/g)?.length, 2);
+  assert.equal(view.strip(m, 0).match(/class="hole"/g)?.length, 2);
+});
+
+test("A4, journée de 48", () => {
+  const m = model("2025-06-15", "75", "11");
+  assert.match(text(view.headline(m)), /exportatrice pendant les 48 demi-heures\.$/);
+  assert.match(text(view.peaks(m, "75")), /86 459,0 MWh.*19 982,0 MWh\. Taux de charge : 12,3 %/);
+});
+
+test("A5, absence et parc non publié", () => {
+  const m = model("2026-01-01", "11", "75", "00:00");
+  assert.match(text(view.reading(m)), /Consommation non publiée/);
+  assert.doesNotMatch(text(view.reading(m)), /Consommation 0/);
+  assert.match(text(view.peaks(m, "11")), /238 589,0 MWh, sur 47 demi-heures publiées.*Parc 2026 non publié/);
+  assert.match(text(view.dayNotes(m)), /encore révisables/);
+  assert.match(text(view.sum(m)), /non disponible : la consommation d'au moins une région n'est pas publiée\./);
+  assert.match(text(view.table(m, "11")), /00:00 vide vide/);
+});
+
+test("A6, mesure suspecte : montrée, exclue, expliquée", () => {
+  const m = model("2026-08-23", "11", "24", "18:00");
+  assert.match(text(view.headline(m)), /importatrice pendant les 47 demi-heures retenues/);
+  assert.match(text(view.peaks(m, "11")), /Creux 04:00 4 229 MW/);
+  assert.match(text(view.peaks(m, "11")), /Importe en net 111 157,5 MWh, sur 47 demi-heures retenues, total partiel/);
+  assert.match(text(view.dayNotes(m)), /Île-de-France, 18:00 à 18:30 : consommation et échanges\. Consommation publiée nulle ou négative\./);
+  assert.match(text(view.reading(m)), /Consommation 0 suspecte 12 354 suspecte .*Solde exporte 6 722 suspecte/);
+  assert.match(text(view.sum(m)), /Somme des 12 régions, 18:00 : non disponible : consommation publiée nulle ou négative\./);
+  assert.equal(balance(m.day, m.day.regions[0], m.at).state, "suspect");
+  // Les 12 354 MW n'écrasent pas l'échelle.
+  assert.ok(view.scales(m).every(({ max }) => max < 9000));
+});
+
+test("A7, plus de deux mesures exclues : ni total, ni pointe, ni creux", () => {
+  const solar = text(view.peaks(model("2018-07-01", "44", null, "13:00", "fr", { source: "solaire" }), "44"));
+  assert.equal(solar, "Solaire Total non disponible : 48 mesures suspectes.");
+  const block = text(view.peaks(model("2024-04-13", "28", null), "28"));
+  assert.match(block, /^Consommation Total non disponible : 13 mesures suspectes\./);
+});
+
+test("A8, l'année est toujours citée", () => {
+  const year = text(view.year(read("year-2025") as Year, meta, "fr"));
+  assert.match(year, /^En 2025, demi-heures où la région a exporté Normandie 100,0 % 17 518 sur 17 518/);
+  assert.match(year, /Occitanie 22,7 % 3 979 sur 17 518/);
+  assert.match(year, /En 2025, dans ces 12 régions, le solaire représente 7,3 % de la consommation sur la période, et 21,0 % entre 13 h et 15 h\./);
+  const partial = text(view.year({ ...read("year-2025"), year: 2026, end: "2026-08-31", complete: false }, meta, "en"));
+  assert.match(partial, /2026 stops on 31 August 2026: do not compare it with a full year\./);
+});
+
+test("bascule dans la journée, en français et en anglais", () => {
+  assert.match(text(view.headline(model("2025-04-10", "76", "11"))), /^Occitanie : exportatrice 31 demi-heures sur 48\. Importatrice /);
+  assert.match(text(view.headline(model("2025-04-10", "76", "11", "15:00", "en"))), /^Occitanie: exporting for 31 of 48 half-hours\. Importing /);
+});
+
+test("les suites couvrent toutes les cases, sans recouvrement", () => {
+  for (const date of ["2025-03-30", "2025-10-26", "2026-08-23", "2026-01-01"]) {
+    const one = day(date);
+    for (const region of one.regions) {
+      const found = runs(one, region);
+      assert.equal(found.reduce((sum, run) => sum + run.length, 0), slots(one).length);
+      assert.equal(found.at(-1)!.to, "24:00");
+    }
+  }
+});
+
+test("disque : même échelle, anneaux dans le papier, aucune valeur folle", () => {
+  for (const [date, region, compare] of [["2025-03-30", "75", "11"], ["2025-03-30", "53", "24"], ["2025-10-26", "11", "75"], ["2026-08-23", "11", null], ["2024-04-13", "28", "75"]] as const) {
+    const m = model(date, region, compare);
+    const { rings, perMw } = view.rings(m);
+    assert.ok(perMw > 0);
+    rings.forEach((ring, i) => {
+      assert.ok(ring.outer - ring.inner >= 25.9 && ring.inner >= 81.9 && ring.outer <= 180.1, JSON.stringify(ring));
+      assert.ok(ring.zero >= ring.inner - 0.1 && ring.zero <= ring.outer + 0.1);
+      if (i) assert.ok(rings[0]!.inner - ring.outer > 7.9);
+    });
+    assert.doesNotMatch(view.disc(m) + view.strips(m), /NaN|undefined|Infinity/);
+  }
+});
+
+test("carte : douze régions, une absence n'est pas zéro", () => {
+  const all = view.mapRegions(model("2025-03-30", "75", "11"));
+  assert.equal(all.length, 12);
+  assert.equal(spaces(all.find((one) => one.code === "75")!.spoken), "Nouvelle-Aquitaine, exporte 2 117 MW");
+  // Cette réponse ne contient que deux régions : les dix autres sont « non publié ».
+  const partial = view.mapRegions(model("2025-06-15", "75", "11"));
+  assert.equal(partial.filter((one) => one.state === "none" && one.label === "n. p.").length, 10);
+});
+
+test("le tableau garde les valeurs et les signes du CSV", () => {
+  const m = model("2025-03-30", "75", "11");
+  const table = text(view.table(m, "75"));
+  assert.match(table, /15:00 4 365 3 209 118 415 159 2 446 140 0 −2 117 2025-03-30 13:00/);
+  assert.equal(view.table(m, "75").match(/<tr>/g)!.length, 47);
+});
+
+test("graduations rondes", () => {
+  assert.deepEqual([step(9000, 4), step(10, 4), step(0, 4), step(4000, 4)], [5000, 5, 0.5, 1000]);
+});
+
+test("A10, lien", () => {
+  const shared = { ...START, source: "solaire" as const, own: true, snapshot: "20261231T132541087221Z", time: "02:00", firstPass: true };
+  assert.equal(encode(shared), "?d=2025-03-30&r=75&c=11&t=02:00,1&f=solaire&e=propre&v=disque&s=20261231T132541087221Z");
+  assert.deepEqual(decode(encode(shared), codes), shared);
+  assert.deepEqual(decode(encode({ ...START, compare: null }), codes), { ...START, compare: null });
+  assert.equal(decode("?utm_source=x", codes), null);
+  for (const bad of ["?d=2025-02-30&r=75", "?d=2025-03-30&r=94", "?d=2025-03-30&r=75&c=75", "?d=2025-03-30&r=75&t=15:10", "?d=2025-03-30&r=75&t=24:00", "?d=2025-03-30&r=75&f=charbon", "?d=2025-03-30&r=75&v=x", "?d=2025-03-30&r=75&s=<b>"])
+    assert.equal(decode(bad, codes), "broken", bad);
+});
+
+test("A13, vocabulaire", () => {
+  const all = [...pages, method("fr"), method("en"),
+    ...["2025-10-26", "2026-08-23", "2024-04-13", "2026-01-01"].flatMap((date) => { const m = model(date, day(date).regions[0]!.code, null); return [view.dayNotes(m), view.peaks(m, m.region), view.reading(m), view.sum(m)]; })].map(text).join(" ");
+  assert.doesNotMatch(all, /couvre|flux vers|provient de|consommation nationale|national consumption|undefined|\bnull\b|\bNaN\b/i);
+  assert.match(all, /sans la Corse/);
+});
+
+test("la page ne demande rien à un autre site", () => {
+  for (const page of [...pages, method("fr"), method("en")]) {
+    const loaded = [...page.matchAll(/<(?:link rel="(?!canonical|alternate)[^>]*href|script[^>]* src|img[^>]* src)="([^"]+)"/g)].map((match) => match[1]!);
+    assert.ok(loaded.length && loaded.every((url) => url.startsWith("/projects/jour-electrique/")), loaded.join());
+    assert.doesNotMatch(page.replace(/<script[\s\S]*?<\/script>/g, ""), / style="| on[a-z]+="/);
+  }
+});
+
+/** Rapport de contraste WCAG entre deux couleurs hexadécimales. */
+const contrast = (a: string, b: string) => {
+  const light = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i]!, 0);
+  const [high, low] = [light(a), light(b)].sort((x, y) => y - x) as [number, number];
+  return (high + 0.05) / (low + 0.05);
+};
+test("contrastes de la feuille de style", () => {
+  const css = readFileSync(new URL("../public/style.css", import.meta.url), "utf8");
+  const color = (name: string) => new RegExp(`--${name}: (#[0-9a-f]{6})`).exec(css)![1]!;
+  for (const text of ["ink", "soft", "export", "import"]) for (const back of ["paper", "sheet"]) assert.ok(contrast(color(text), color(back)) >= 4.5, `${text} sur ${back}`);
+  // Noms écrits dans les aires, valeurs écrites sur la carte.
+  for (const back of ["nucleaire", "thermique", "hydraulique", "bioenergies", "eolien", "solaire", "pompage", "e1", "e2", "e3", "e4", "i1", "i2", "i3", "i4"])
+    assert.ok(contrast(color("ink"), color(back)) >= 4.5, `encre sur ${back}`);
+  // Bords de commandes et barres du disque.
+  for (const [a, b] of [["control", "paper"], ["control", "sheet"], ["export", "export-tint"], ["import", "import-tint"]] as const) assert.ok(contrast(color(a), color(b)) >= 3, `${a} sur ${b}`);
+});

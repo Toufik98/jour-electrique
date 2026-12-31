@@ -1,0 +1,521 @@
+/** Parcours d'acceptation. L'extrait de référence du serveur n'a que cinq régions par jour : le 30 mars 2025 est donc
+ * servi en entier depuis reference/, et la première série vérifie que ces copies valent encore ce que répond l'API.
+ * Le navigateur est à l'heure de New York : aucune date affichée ne doit en dépendre. */
+import { existsSync, readFileSync } from "node:fs";
+import { expect, type Page, test } from "@playwright/test";
+import { FEATURED } from "../pages.ts";
+
+const read = (name: string) => JSON.parse(readFileSync(new URL(`../reference/${name}.json`, import.meta.url), "utf8"));
+const FULL = read("day-2025-03-30");
+const errors: string[] = [];
+let outside: string[] = [];
+
+test.beforeEach(async ({ page, baseURL }) => {
+  errors.length = 0;
+  outside = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  page.on("console", (message) => { if (/Content Security Policy/.test(message.text())) errors.push(message.text()); });
+  page.on("request", (request) => { if (!request.url().startsWith(new URL(baseURL!).origin) && !request.url().startsWith("blob:")) outside.push(request.url()); });
+  await page.route("**/api/v1/days/2025-03-30", (route) => route.fulfill({ json: FULL }));
+});
+test.afterEach(() => {
+  expect(errors).toEqual([]);
+  expect(outside).toEqual([]);
+});
+
+const verdict = (page: Page) => page.locator("#constat");
+const disc = (page: Page) => page.locator("#disque");
+const reading = (page: Page) => page.locator("#lecture-valeurs");
+async function open(page: Page, path = ""): Promise<void> {
+  const met = page.waitForResponse((response) => response.url().endsWith("/api/v1/meta"));
+  await page.goto(path || "./");
+  await met;
+  await expect(page.locator("#contenu")).not.toHaveAttribute("aria-busy", "true");
+  await expect(page.locator("#lecture-valeurs")).toBeVisible();
+}
+const width = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+
+test("les réponses de référence sont celles de l'API", async ({ request }) => {
+  for (const [date, codes] of [["2025-03-30", "75,11"], ["2025-06-15", "75,11"], ["2025-10-26", "11,75"], ["2025-04-10", "76,11"], ["2026-08-23", "11,24"], ["2026-01-01", "11,75"]] as const) {
+    const live = await (await request.get(`api/v1/days/${date}?regions=${codes}`)).json();
+    const kept = read(`day-${date}`);
+    expect({ date, regions: live.regions, instants: live.instants, gaps: live.gaps })
+      .toEqual({ date, regions: codes.split(",").map((code) => kept.regions.find((one: { code: string }) => one.code === code)), instants: kept.instants, gaps: kept.gaps });
+  }
+  const meta = await (await request.get("api/v1/meta")).json();
+  expect(meta.featured).toEqual(FEATURED.map(({ date, region, compare }) => ({ date, region, compare })));
+  expect(meta.regions.map((one: { code: string }) => one.code)).toEqual(read("meta").regions.map((one: { code: string }) => one.code));
+  expect(await (await request.get("api/v1/regions")).json()).toEqual(read("regions"));
+});
+
+test("A1, état initial", async ({ page }) => {
+  await open(page);
+  await expect(verdict(page)).toHaveText(/Nouvelle-Aquitaine\s: exportatrice 36 demi-heures sur\s46\. Importatrice de 04:30 à 09:30\./);
+  await expect(page.locator("#second")).toHaveText(/Île-de-France\s: importatrice pendant les 46 demi-heures\./);
+  await expect(disc(page)).toHaveAttribute("aria-valuetext", /^15:00, Nouvelle-Aquitaine exporte 2\s117\sMW, Île-de-France importe 6\s728\sMW$/);
+  await expect(page).toHaveURL(/jour-electrique\/$/);
+});
+
+for (const [lang, sentence] of [["", /exportatrice 36 demi-heures sur\s46/], ["en/", /exporting for 36 of 46 half-hours/]] as const) {
+  test(`A1, sans JavaScript ${lang}`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 360, height: 640 } });
+    const page = await context.newPage();
+    await page.goto(baseURL + lang);
+    await expect(verdict(page)).toBeInViewport({ ratio: 1 });
+    await expect(verdict(page)).toHaveText(sentence);
+    await expect(page.locator("#disque svg")).toBeVisible();
+    await expect(page.locator("#carte .region")).toHaveCount(12);
+    await expect(page.locator("#region")).toBeDisabled();
+    await page.locator("#details summary").click();
+    await expect(page.locator("#tableau-0 tbody tr")).toHaveCount(46);
+    expect(await width(page)).toBeLessThanOrEqual(0);
+    await context.close();
+  });
+}
+
+test("le HTML servi est déjà celui que JavaScript écrirait", async ({ page, request }) => {
+  await open(page);
+  await page.locator("#avance").click();
+  await page.locator("#recule").click();
+  const served = await (await request.get("")).text();
+  for (const id of ["centre", "lecture-valeurs", "somme", "legende-disque", "notes", "bandes"]) {
+    const same = await page.evaluate(([html, one]) => {
+      const before = new DOMParser().parseFromString(html!, "text/html").getElementById(one!)!;
+      return before.innerHTML === document.getElementById(one!)!.innerHTML;
+    }, [served, id]);
+    expect(same, id).toBe(true);
+  }
+});
+
+test("API arrêtée : la journée embarquée reste utilisable, puis reprise", async ({ page }) => {
+  await page.route("**/api/**", (route) => route.abort());
+  await page.goto("./");
+  await expect(page.locator("#etat")).toContainText("le serveur de données ne répond pas");
+  await expect(verdict(page)).toContainText("36 demi-heures");
+  await page.locator("#region").selectOption("93");
+  await expect(verdict(page)).toContainText("Provence-Alpes-Côte d'Azur");
+  await page.locator("#lendemain").click();
+  await expect(page.locator("#etat")).toContainText("La journée du 31 mars 2025 n'a pas pu être chargée. Celle du 30 mars 2025 reste affichée.");
+  await expect(page.locator("#jour")).toHaveValue("2025-03-30");
+  await expect(page.locator("#date")).toHaveText("Dimanche 30 mars 2025");
+  await page.unroute("**/api/**");
+  await page.route("**/api/v1/days/2025-03-31", (route) => route.fulfill({ json: { ...read("day-2025-06-15"), date: "2025-03-31" } }));
+  await page.locator("#etat .notice", { hasText: "31 mars" }).getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.locator("#date")).toHaveText("Lundi 31 mars 2025");
+  await expect(page.locator("#date")).toBeFocused();
+});
+
+test("latence : le jour demandé est annoncé, l'ancien reste, la dernière demande gagne", async ({ page }) => {
+  await open(page);
+  let release = () => {};
+  const held = new Promise<void>((done) => { release = done; });
+  await page.route("**/api/v1/days/2025-06-15", async (route) => { await held; await route.fulfill({ json: read("day-2025-06-15") }).catch(() => {}); });
+  await page.route("**/api/v1/days/2025-10-26", (route) => route.fulfill({ json: read("day-2025-10-26") }));
+  await page.locator("#jour").fill("2025-06-15");
+  await expect(page.locator("#etat")).toContainText("Chargement du 15 juin 2025…");
+  await expect(page.locator("#date")).toHaveText("Dimanche 30 mars 2025");
+  await page.locator("#jour").fill("2025-10-26");
+  await expect(page.locator("#date")).toHaveText("Dimanche 26 octobre 2025");
+  release();
+  await page.waitForTimeout(200);
+  await expect(page.locator("#date")).toHaveText("Dimanche 26 octobre 2025");
+  await expect(page.locator("#etat")).toBeEmpty();
+});
+
+test("A3, passage à l'heure d'hiver", async ({ page }) => {
+  await open(page, "?d=2025-10-26&r=11&c=75&t=01:30");
+  await expect(page.locator("#notes")).toContainText("48 demi-heures publiées sur 50. Position du trou incertaine.");
+  await disc(page).press("ArrowRight");
+  await expect(disc(page)).toHaveAttribute("aria-valuetext", "02:00, premier passage, Île-de-France non publié, Nouvelle-Aquitaine non publié");
+  await expect(page).toHaveURL(/t=02:00,1/);
+  await page.reload();
+  await expect(disc(page)).toHaveAttribute("aria-valuetext", /premier passage/);
+  await disc(page).press("ArrowRight");
+  await disc(page).press("ArrowRight");
+  await expect(disc(page)).toHaveAttribute("aria-valuetext", /^02:00, second passage, Île-de-France importe/);
+});
+
+test("A6, mesure suspecte", async ({ page }) => {
+  await open(page, "?d=2026-08-23&r=11&c=24&t=18:00");
+  await expect(verdict(page)).toContainText(/47 demi-heures retenues/);
+  await expect(page.locator("#notes")).toContainText("Consommation publiée nulle ou négative");
+  await expect(page.locator("#centre")).toContainText("Mesure suspecte");
+  await expect(page.locator("#somme")).toContainText("non disponible");
+});
+
+test("A9, hors période", async ({ page }) => {
+  await open(page, "?d=2026-09-15&r=44&c=75&t=12:00");
+  const range = page.locator("#etat");
+  await expect(range).toContainText(/Pas de données à cette date\. Période\s: 1er janvier 2013 au 31 août 2026\./);
+  await page.route("**/api/v1/days/2026-08-31", (route) => route.fulfill({ json: { ...read("day-2026-08-23"), date: "2026-08-31" } }));
+  await range.getByRole("button", { name: "Voir le 31 août 2026" }).click();
+  await expect(page.locator("#date")).toHaveText("Lundi 31 août 2026");
+  await expect(page.locator("#region")).toHaveValue("44");
+  await expect(page.locator("#lendemain")).toBeDisabled();
+});
+
+test("saisie d'une date au clavier : aucune requête pour une année incomplète", async ({ page }) => {
+  await open(page);
+  const asked: string[] = [];
+  page.on("request", (request) => { const day = /days\/([\d-]+)$/.exec(request.url()); if (day) asked.push(day[1]!); });
+  await page.locator("#jour").focus();
+  await page.locator("#jour").pressSequentially("15062025");
+  await expect(page.locator("#date")).toHaveText("Dimanche 15 juin 2025");
+  // Jour et mois se saisissent avant l'année : des dates de 2025 peuvent être demandées, jamais l'an 2 ou 20.
+  expect(asked.every((date) => date >= "1900")).toBe(true);
+});
+
+test("clavier : le disque est un curseur", async ({ page }) => {
+  await open(page);
+  await disc(page).focus();
+  for (const [key, time] of [["ArrowRight", "15:30"], ["ArrowUp", "16:00"], ["ArrowLeft", "15:30"], ["PageDown", "12:30"], ["PageUp", "15:30"], ["Home", "00:00"], ["ArrowLeft", "00:00"], ["End", "23:30"]] as const) {
+    await page.keyboard.press(key);
+    await expect(page.locator("#centre .clock")).toHaveText(time);
+  }
+  await expect(page.locator("#avance")).toBeDisabled();
+  await expect(page.locator("#heure-carte")).toHaveText("23:30");
+  await expect(reading(page)).toContainText("À 23:30");
+  await expect(page).toHaveURL(/t=23:30/);
+});
+
+test("souris et doigt sur le disque, la courbe et les pointes", async ({ page }) => {
+  await open(page);
+  await disc(page).scrollIntoViewIfNeeded();
+  const box = (await disc(page).boundingBox())!;
+  await page.mouse.click(box.x + box.width * 0.5 + 2, box.y + box.height * 0.12);
+  await expect(page.locator("#centre .clock")).toHaveText("12:00");
+  await page.mouse.move(box.x + box.width * 0.88, box.y + box.height * 0.5 + 3);
+  await page.mouse.down();
+  await expect(page.locator("#centre .clock")).toHaveText("18:00");
+  await page.mouse.move(box.x + box.width * 0.5 + 60, box.y + box.height * 0.9);
+  await expect(page.locator("#centre .clock")).toHaveText(/^2[12]:/);
+  await page.mouse.up();
+  await page.locator("#bandes [data-strip]").first().click({ position: { x: 328 * 0.505, y: 60 } });
+  await expect(page.locator("#centre .clock")).toHaveText("12:00");
+  await page.locator("#pointes-0 .jump", { hasText: /2\s701/ }).click();
+  await expect(page.locator("#centre .clock")).toHaveText("13:00");
+  await expect(page.locator("#pointes-0 .jump", { hasText: /2\s701/ })).toBeFocused();
+});
+
+test("doigt : le disque laisse défiler la page, la poignée suit le doigt", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await page.goto(baseURL!);
+  await expect(page.locator("#lecture")).toBeEnabled();
+  await disc(page).evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
+  const box = (await disc(page).boundingBox())!;
+  const touch = await context.newCDPSession(page);
+  const drag = async (from: [number, number], to: [number, number]) => {
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: from[0], y: from[1] }] });
+    for (let i = 1; i <= 8; i++) await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: from[0] + (to[0] - from[0]) * i / 8, y: from[1] + (to[1] - from[1]) * i / 8 }] });
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+  await page.touchscreen.tap(box.x + box.width * 0.12, box.y + box.height * 0.5 - 3);
+  await expect(page.locator("#centre .clock")).toHaveText("06:00");
+  const grip = (await page.locator("#poignee").boundingBox())!;
+  const before = await page.evaluate(() => scrollY);
+  await drag([grip.x + grip.width / 2, grip.y + grip.height / 2], [box.x + box.width / 2 + 2, box.y + box.height * 0.2]);
+  await expect(page.locator("#centre .clock")).toHaveText("12:00");
+  expect(await page.evaluate(() => scrollY)).toBe(before);
+  await drag([box.x + box.width * 0.85, box.y + box.height * 0.8], [box.x + box.width * 0.85, box.y + box.height * 0.8 - 150]);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 50);
+  await expect(page.locator("#centre .clock")).toHaveText("12:00");
+  await context.close();
+});
+
+test("lecture : arrêtée au départ, un pas par quart de seconde, s'arrête à la fin", async ({ page }) => {
+  await open(page);
+  await page.clock.install();
+  const button = page.locator("#lecture");
+  await expect(button).toHaveText("Rejouer la journée");
+  await page.clock.runFor(2000);
+  await expect(page.locator("#centre .clock")).toHaveText("15:00");
+  await button.click();
+  await expect(button).toHaveText("Pause");
+  await page.clock.runFor(1000);
+  await expect(page.locator("#centre .clock")).toHaveText("17:00");
+  await button.click();
+  await page.clock.runFor(1000);
+  await expect(page.locator("#centre .clock")).toHaveText("17:00");
+  await button.click();
+  await page.clock.runFor(5000);
+  await expect(page.locator("#centre .clock")).toHaveText("23:30");
+  await expect(button).toHaveText("Rejouer la journée");
+  await button.click();
+  await expect(page.locator("#centre .clock")).toHaveText("00:00");
+  await page.locator("#avance").click();
+  await expect(button).toHaveText("Rejouer la journée");
+});
+
+test("mouvement réduit : pas à pas seulement", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  await expect(page.locator("#lecture")).toBeHidden();
+  await page.locator("#avance").click();
+  await expect(page.locator("#centre .clock")).toHaveText("15:30");
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(page.locator("#lecture")).toBeVisible();
+});
+
+test("régions : listes, carte, échange et comparaison retirée", async ({ page }) => {
+  await open(page);
+  await page.locator('#carte [data-code="84"]').click();
+  await expect(verdict(page)).toContainText("Auvergne-Rhône-Alpes");
+  await expect(page.locator("#region")).toHaveValue("84");
+  await page.locator('#carte [data-code="11"]').click();
+  await expect(page.locator("#region")).toHaveValue("11");
+  await expect(page.locator("#comparer")).toHaveValue("84");
+  await page.locator('#carte [data-code="11"]').focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("#region")).toHaveValue("24");
+  await expect(page.locator('#carte [data-code="24"]')).toBeFocused();
+  await expect(page.locator('#carte [aria-checked="true"]')).toHaveCount(1);
+  await page.locator("#comparer").selectOption("");
+  await expect(page.locator("#second")).toBeEmpty();
+  await expect(page.locator("#bandes figure")).toHaveCount(1);
+  await expect(page.locator("#bloc-1")).toBeHidden();
+  await expect(page).toHaveURL(/r=24&t=/);
+});
+
+test("vue par filière et échelles", async ({ page }) => {
+  await open(page);
+  await page.getByRole("radio", { name: "Solaire" }).check();
+  await expect(page.locator("#bandes figcaption").first()).toHaveText("Nouvelle-Aquitaine, solaire");
+  await expect(page.locator("#pointes-0 .peak")).toHaveCount(1);
+  await expect(page.locator("#bandes")).toContainText("Les deux graphiques ont la même échelle.");
+  await page.getByLabel("Une échelle propre à chaque région").check();
+  await expect(page.locator("#bandes")).toContainText("n'ont pas la même échelle");
+  await expect(page).toHaveURL(/f=solaire&e=propre/);
+});
+
+test("journées proposées et retour arrière", async ({ page }) => {
+  await open(page);
+  await page.locator("a[data-day]", { hasText: "26 octobre 2025" }).click();
+  await expect(page.locator("#date")).toHaveText("Dimanche 26 octobre 2025");
+  await expect(page.locator("#date")).toBeFocused();
+  await expect(verdict(page)).toContainText("Île-de-France");
+  await page.locator("a[data-day]", { hasText: "10 avril 2025" }).click();
+  await expect(verdict(page)).toContainText(/Occitanie\s: exportatrice 31 demi-heures sur\s48/);
+  await page.goBack();
+  await expect(page.locator("#date")).toHaveText("Dimanche 26 octobre 2025");
+  await page.goBack();
+  await expect(page.locator("#date")).toHaveText("Dimanche 30 mars 2025");
+  await expect(page.locator("#region")).toHaveValue("75");
+});
+
+test("A10, lien copié, langue, lien altéré, données réimportées", async ({ page, context, browser }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await open(page, "?d=2025-06-15&r=75&c=11&t=13:30&f=solaire&v=disque");
+  await page.locator("#copier").click();
+  await expect(page.locator("#lien-etat")).toHaveText("Lien copié.");
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(link).toMatch(/\?d=2025-06-15&r=75&c=11&t=13:30&f=solaire&v=disque&s=\w+$/);
+  const other = await browser.newContext();
+  const fresh = await other.newPage();
+  await open(fresh, link);
+  await expect(fresh.locator("#date")).toHaveText("Dimanche 15 juin 2025");
+  await expect(fresh.locator("#centre .clock")).toHaveText("13:30");
+  await expect(fresh.getByRole("radio", { name: "Solaire" })).toBeChecked();
+  await expect(fresh.locator("#etat")).toBeEmpty();
+  await fresh.locator("#langue").click();
+  await expect(fresh.locator("#date")).toHaveText(/Sunday,? 15 June 2025/);
+  await expect(fresh.locator("#centre .clock")).toHaveText("13:30");
+  await open(fresh, link.replace(/s=\w+/, "s=ancien"));
+  await expect(fresh.locator("#etat")).toContainText("réimportées depuis la création de ce lien");
+  await open(fresh, "?d=2025-03-30&r=99");
+  await expect(fresh.locator("#etat")).toContainText("Ce lien est incomplet ou altéré");
+  await expect(verdict(fresh)).toContainText("Nouvelle-Aquitaine");
+  await other.close();
+});
+
+test("presse-papiers refusé : le lien est sélectionné", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.reject(new Error("refus")) } }));
+  await open(page);
+  await page.locator("#copier").click();
+  await expect(page.locator("#lien")).toBeFocused();
+  await expect(page.locator("#lien")).toHaveValue(/\?d=2025-03-30&r=75&c=11&t=15:00&v=disque&s=/);
+});
+
+test("données anciennes", async ({ page }) => {
+  await page.route("**/api/v1/meta", (route) => route.fulfill({ json: { ...read("meta"), stale: true, checked_at: "2026-12-01T06:00:00Z" } }));
+  await open(page);
+  await expect(page.locator("#etat")).toContainText("Dernière vérification réussie le 1er décembre 2026. Une révision a pu nous échapper.");
+});
+
+test("A8, année choisie, puis année en échec", async ({ page }) => {
+  await open(page);
+  await expect(page.locator("#annees")).toContainText(/21,0\s% entre 13\sh et 15\sh/);
+  await page.route("**/api/v1/years/2026", (route) => route.fulfill({ json: { ...read("year-2025"), year: 2026, end: "2026-08-31", complete: false } }));
+  await page.route("**/api/v1/years/2019", (route) => route.fulfill({ status: 503, json: {} }));
+  await page.locator("#annee").selectOption("2026");
+  await expect(page.locator("#annees")).toContainText("2026 s'arrête au 31 août 2026");
+  await page.locator("#annee").selectOption("2019");
+  await expect(page.locator("#annee-etat")).toHaveText("Cette année n'a pas pu être chargée. La précédente reste affichée.");
+  await expect(page.locator("#annee")).toHaveValue("2026");
+});
+
+test("A11, le tableau contient les valeurs du CSV", async ({ page, request }) => {
+  await open(page, "?d=2026-08-23&r=11&c=24&t=18:00");
+  const href = (await page.locator("#csv").getAttribute("href"))!;
+  expect(href).toMatch(/days\/2026-08-23\/export\.csv\?regions=11,24$/);
+  const lines = (await (await request.get(href)).text()).trim().split("\r\n").slice(1).map((line) => line.split(","));
+  await page.locator("#details summary").click();
+  const cells = (await Promise.all([0, 1].map((i) => page.locator(`#tableau-${i} tbody tr`).evaluateAll((rows) => rows.map((row) => [...row.children].map((cell) => cell.textContent!)))))).flat();
+  expect(cells).toHaveLength(96);
+  cells.forEach((row, i) => {
+    const csv = lines[i]!;
+    expect(row[0]).toBe(csv[3]);
+    expect(row.slice(1, 10).map((value) => value.replace("−", "-").replace(/[^\d-]/g, ""))).toEqual(csv.slice(6, 15));
+    expect(row.some((value) => value.includes("suspecte"))).toBe(csv[15] !== "");
+  });
+});
+
+for (const size of [320, 360, 768, 1024, 1440]) {
+  test(`A11, aucun débordement et cibles de 44 px à ${size} px`, async ({ page }) => {
+    await page.setViewportSize({ width: size, height: 800 });
+    for (const path of ["", "en/", "?d=2026-08-23&r=93&c=27&t=18:00", "methode/"]) {
+      if (path === "methode/") await page.goto(path); else await open(page, path);
+      for (const one of await page.locator("details").all()) await one.evaluate((node) => { (node as HTMLDetailsElement).open = true; });
+      expect(await width(page), path).toBeLessThanOrEqual(0);
+      const small = await page.locator("a:visible, button:visible, select:visible, input:visible, summary:visible").evaluateAll((nodes) => nodes.filter((node) => {
+        // Un lien dans une phrase est exempté, comme dans WCAG 2.5.8.
+        if (node.closest("p") && node.matches("a") && node.parentElement!.textContent!.trim() !== node.textContent!.trim()) return false;
+        const target = node.closest("label") ?? node;
+        const box = target.getBoundingClientRect();
+        return box.height < 43.9 || box.width < 43.9;
+      }).map((node) => node.outerHTML.slice(0, 120)));
+      expect(small, path).toEqual([]);
+    }
+  });
+}
+
+test("A11, texte agrandi à 200 %", async ({ page }) => {
+  for (const [size, path] of [[720, ""], [360, ""], [360, "en/"]] as const) {
+    await page.setViewportSize({ width: size, height: 640 });
+    await open(page, path);
+    if (size === 360) await page.evaluate(() => document.styleSheets[0]!.insertRule("html { font-size: 200% !important; }", document.styleSheets[0]!.cssRules.length));
+    expect(await width(page), `${size} ${path}`).toBeLessThanOrEqual(0);
+  }
+});
+
+test("A11, clavier seul : ordre, noms et focus visible", async ({ page }) => {
+  await open(page);
+  const seen: string[] = [];
+  for (let i = 0; i < 90; i++) {
+    await page.keyboard.press("Tab");
+    const now = await page.evaluate(() => {
+      const node = document.activeElement!;
+      if (node === document.body) return null;
+      const label = node.getAttribute("aria-label") ?? (node as HTMLInputElement).labels?.[0]?.textContent ?? node.textContent!.trim();
+      const shown = node.closest(".chips label")?.querySelector("span") ?? (node.matches(".region") ? node.querySelector(".land")! : node);
+      // Le bouton de calendrier est dans le champ : le navigateur ne marque pas le champ lui-même.
+      if (node.matches("input[type=date]:not(:focus)")) return { id: node.id, label, visible: true };
+      const style = getComputedStyle(shown);
+      const visible = node.matches(".region") ? parseFloat(style.strokeWidth) >= 3 : style.outlineStyle !== "none" && parseFloat(style.outlineWidth) >= 2;
+      return { id: node.id || node.tagName, label, visible };
+    });
+    if (!now) break;
+    expect(now.label, now.id).not.toBe("");
+    expect(now.visible, `${now.id} ${now.label}`).toBe(true);
+    seen.push(now.id);
+  }
+  const order = ["langue", "veille", "jour", "lendemain", "region", "comparer", "disque", "recule", "lecture", "avance", "propre", "annee", "csv", "copier"];
+  expect(seen.filter((id, i) => order.includes(id) && seen[i - 1] !== id)).toEqual(order);
+});
+
+test("impression : tableau déplié, commandes absentes, rien ne dépasse", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  await page.emulateMedia({ media: "print" });
+  await page.setViewportSize({ width: 700, height: 1000 });
+  await expect(page.locator("#tableau-0 table")).toBeVisible();
+  await expect(page.locator("#choix")).toBeHidden();
+  await expect(page.locator("#disque svg")).toBeVisible();
+  expect(await width(page)).toBeLessThanOrEqual(0);
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  await expect(page.locator("#tableau-0 table")).toBeHidden();
+});
+
+test("page inconnue et page de méthode", async ({ page }) => {
+  expect((await page.goto("absente"))!.status()).toBe(404);
+  await page.goto("methode/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Méthode et limites");
+  await page.locator("#langue").click();
+  await expect(page).toHaveURL(/en\/method\/$/);
+});
+
+test.describe("contrat de la carte en relief", () => {
+  test.skip(existsSync(new URL("../src/relief.ts", import.meta.url)), "le vrai module existe : ses propres tests prennent le relais");
+  /** Faux module : écrit ce qu'il reçoit. La page est servie comme si src/relief.ts existait. */
+  async function withModule(page: Page, code: string): Promise<string[]> {
+    const loaded: string[] = [];
+    await page.route(/jour-electrique\/(\?.*)?$/, async (route) => {
+      const response = await route.fetch();
+      const html = (await response.text()).replace('class="relief" hidden', 'class="relief" hidden data-module="relief.js"')
+        .replace('<p id="relief-etat"', '<p><button type="button" id="relief-bouton" class="quiet" hidden>Voir la carte en relief</button></p><p id="relief-etat"');
+      await route.fulfill({ response, body: html });
+    });
+    await page.route("**/app/relief.js", (route) => { loaded.push("module"); return route.fulfill({ contentType: "text/javascript", body: code }); });
+    page.on("request", (request) => { if (request.url().endsWith("/api/v1/regions")) loaded.push("contours"); });
+    return loaded;
+  }
+  const FAKE = `export function create(o) {
+    window.calls = { updates: 0, destroyed: 0, contours: o.contours.features.length }; window.options = o;
+    const b = document.createElement("button"); b.textContent = "Bretagne"; b.onclick = () => o.onSelect("53"); o.element.append(b);
+    return { update(s) { window.calls.updates++; window.last = s; }, destroy() { window.calls.destroyed++; o.element.replaceChildren(); } };
+  }`;
+
+  test("chargée à la demande, synchronisée, détruite", async ({ page }) => {
+    const loaded = await withModule(page, FAKE);
+    await open(page);
+    expect(loaded).toEqual([]);
+    await page.locator("#relief-bouton").click();
+    await expect(page.locator("#relief")).toBeVisible();
+    await expect(page.locator("#carte")).toBeHidden();
+    expect(loaded.sort()).toEqual(["contours", "module"]);
+    await expect(page).toHaveURL(/v=relief/);
+    const state = await page.evaluate(() => (window as unknown as { last: { regions: { code: string; mw: number }[]; scale: number; selected: string; moment: string } }).last);
+    expect(state.regions).toHaveLength(12);
+    expect(state.regions.find((one) => one.code === "75")!.mw).toBe(2117);
+    expect(state.regions.find((one) => one.code === "11")!.mw).toBe(-6728);
+    expect(state.scale).toBe(7711);
+    expect(state.moment).toBe("Dimanche 30 mars 2025, 15:00".replace("D", "d"));
+    await page.locator("#avance").click();
+    expect(await page.evaluate(() => (window as unknown as { last: { moment: string } }).last.moment)).toContain("15:30");
+    await page.locator("#relief button").click();
+    await expect(page.locator("#region")).toHaveValue("53");
+    await page.locator("#relief-bouton").click();
+    await expect(page.locator("#carte")).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { calls: { destroyed: number } }).calls.destroyed)).toBe(1);
+  });
+
+  for (const [name, code] of [["WebGL absent", "export const create = () => null;"], ["module en panne", "throw new Error('panne');"]] as const) {
+    test(name, async ({ page }) => {
+      await withModule(page, code);
+      await open(page, "?d=2025-03-30&r=75&c=11&t=15:00&v=relief");
+      await expect(page.locator("#relief-etat")).toHaveText("La carte en relief ne peut pas s'afficher ici. La carte à plat donne les mêmes valeurs.");
+      await expect(page.locator("#carte")).toBeVisible();
+      await expect(page.locator("#relief")).toBeHidden();
+    });
+  }
+
+  test("contexte perdu, puis mouvement réduit", async ({ page }) => {
+    await withModule(page, FAKE);
+    await open(page);
+    await page.locator("#relief-bouton").click();
+    await expect(page.locator("#relief")).toBeVisible();
+    await page.evaluate(() => (window as unknown as { options: { onLost(): void } }).options.onLost());
+    await expect(page.locator("#carte")).toBeVisible();
+    await page.locator("#relief-bouton").click();
+    await expect(page.locator("#relief")).toBeVisible();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(page.locator("#carte")).toBeVisible();
+    await expect(page.locator("#relief-bouton")).toBeHidden();
+  });
+
+  test("sans module, aucun bouton", async ({ page }) => {
+    await open(page);
+    await expect(page.locator("#relief-bouton")).toHaveCount(0);
+  });
+});
