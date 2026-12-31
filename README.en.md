@@ -3,7 +3,7 @@
 [Français](README.md)
 
 On a given day, when did your region produce more electricity than it used, and from which sources?
-The site opens on 30 March 2025, then lets you choose another day and two regions: a 24-hour disc, a map of the 12 regions, charts by source, an exact table and a CSV file.
+The site opens on 30 March 2025, then lets you choose another day and two regions: a 24-hour disc, a map of the 12 regions (flat, or in relief on request), charts by source, an exact table and a CSV file.
 
 ## Start
 

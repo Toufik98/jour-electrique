@@ -3,7 +3,7 @@
 [English](README.en.md)
 
 Ce jour-là, à quelles heures votre région produisait-elle plus d'électricité qu'elle n'en consommait, et avec quelles filières ?
-Le site répond dès l'ouverture avec le 30 mars 2025, puis laisse choisir un autre jour et deux régions : disque de 24 heures, carte des 12 régions, courbes par filière, tableau exact et CSV.
+Le site répond dès l'ouverture avec le 30 mars 2025, puis laisse choisir un autre jour et deux régions : disque de 24 heures, carte des 12 régions (à plat, ou en relief à la demande), courbes par filière, tableau exact et CSV.
 
 ## Démarrer
 
@@ -44,7 +44,7 @@ flowchart LR
 - **Interface** (`web/`) : TypeScript compilé par `tsc`, HTML et SVG, aucune bibliothèque dans le navigateur. `src/day.ts` lit la réponse de l'API, `src/view.ts` écrit le HTML, `src/app.ts` réagit.
 - **Première réponse** : `build.ts` appelle les mêmes fonctions que le navigateur. Le HTML contient la journée du 30 mars 2025, lisible sans JavaScript et sans API.
 - **Réponses de référence** : `web/reference/` garde des réponses réelles de l'API, pour les pages et les tests. Le parcours vérifie qu'elles valent encore ce que l'API répond. Après un changement voulu : `curl` de la même adresse vers le même fichier.
-- **Carte en relief** (`web/src/relief.ts`) : vue facultative en WebGL2, chargée au premier clic ou par un lien `v=relief`. La hauteur suit le solde. Sans WebGL2, la carte à plat reste affichée. Son contrat est dans `web/src/relief-contract.ts`.
+- **Carte en relief** (`web/src/relief.ts`) : vue facultative en WebGL2, chargée au premier clic ou par un lien `v=relief`. La hauteur est le solde de la région, à une échelle fixe pour la journée ; elle ne montre ni l'altitude, ni la production, ni les échanges entre régions. Sans WebGL2, la carte à plat reste affichée. Son contrat est dans `web/src/relief-contract.ts`.
 
 | Accès | Contenu | Cache |
 | --- | --- | --- |

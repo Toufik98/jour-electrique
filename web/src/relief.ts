@@ -323,7 +323,7 @@ export function create({ element, contours, state: first, onSelect, onLost }: Re
   const colours = { rule: colour("--rule"), rise: colour("--export"), dip: colour("--import") };
 
   const place = (eye: Camera) => {
-    const size = Math.max(12, Math.min(15, (width * 15) / 400));
+    const size = Math.max(13, Math.min(15, (width * 15) / 400));
     tags.forEach(({ mark, text }, i) => {
       const { mw, label } = regionAt(i);
       const [x, z] = land.regions[i]!.anchor;

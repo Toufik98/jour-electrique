@@ -143,6 +143,13 @@ export function method(lang: Lang): string {
 <h2>Ce que montre le solde</h2>
 <p>RTE publie pour chaque région et chaque demi-heure la consommation, la production par filière et les échanges physiques avec l'extérieur de la région. Quand la région produit plus qu'elle ne consomme, le solde est un export ; dans l'autre cas, un import.</p>
 <p>C'est un solde comptable. Il ne dit ni quel chemin prend l'électricité, ni quelle centrale alimente une prise. Dans le CSV et le tableau exact, les échanges gardent le signe du producteur : négatif pour un export.</p>
+<h2>La carte en relief</h2>
+<p>La hauteur d'une région est son solde en MW à la demi-heure affichée. La feuille est le solde nul : une région qui exporte s'élève au-dessus, une région qui importe se creuse au-dessous. L'écart entre deux traits des parois est écrit sous la carte.</p>
+<ul><li>L'échelle suit le plus grand solde de la journée, toutes régions confondues. Elle ne change pas pendant la journée, mais elle change d'un jour à l'autre : deux hauteurs ne se comparent que le même jour.</li>
+<li>Seule la hauteur compte. À solde égal, une grande région paraît plus volumineuse, sans exporter davantage.</li>
+<li>La perspective trompe l'œil : la valeur exacte est écrite sur chaque région.</li>
+<li>Une région sans mesure, ou dont la mesure est suspecte, reste à plat avec un motif. Ce n'est pas un solde nul.</li></ul>
+<p>Le relief ne montre ni l'altitude, ni la production, ni les échanges d'une région à l'autre. La carte à plat donne les mêmes valeurs et la remplace si WebGL2 n'est pas disponible.</p>
 <h2>MW, MWh et parc installé</h2>
 <ul><li>Un MW est une puissance, à un instant. Les courbes et la lecture sont en MW.</li>
 <li>Un MWh est une énergie. Le total d'une journée est la somme des demi-heures, chacune comptée pour une demi-heure : MW × 0,5.</li>
@@ -168,6 +175,13 @@ export function method(lang: Lang): string {
 <h2>What the balance shows</h2>
 <p>For each region and each half-hour, RTE publishes consumption, output by source and physical exchanges with the outside of the region. When a region produces more than it uses, the balance is an export; otherwise it is an import.</p>
 <p>It is an accounting balance. It does not show which path electricity takes, or which plant powers a socket. In the CSV and the exact table, exchanges keep the producer's sign: negative for an export.</p>
+<h2>The relief map</h2>
+<p>The height of a region is its balance in MW at the half-hour shown. The sheet is zero balance: a region that exports rises above it, a region that imports sinks below it. The step between two lines on the walls is written under the map.</p>
+<ul><li>The scale follows the largest balance of the day across all regions. It stays the same during the day but changes from one day to another: heights can only be compared within a day.</li>
+<li>Only height matters. For the same balance, a large region looks bulkier without exporting more.</li>
+<li>Perspective can mislead the eye: the exact value is written on each region.</li>
+<li>A region with no reading, or a suspect one, stays flat with a pattern. That is not a zero balance.</li></ul>
+<p>The relief does not show altitude, output, or exchanges between regions. The flat map gives the same values and replaces it when WebGL2 is not available.</p>
 <h2>MW, MWh and installed capacity</h2>
 <ul><li>A MW is power, at one moment. The charts and the reading are in MW.</li>
 <li>A MWh is energy. The total for a day adds up the half-hours, each counting for half an hour: MW × 0.5.</li>

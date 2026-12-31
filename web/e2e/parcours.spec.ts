@@ -1,7 +1,7 @@
 /** Parcours d'acceptation. L'extrait de référence du serveur n'a que cinq régions par jour : le 30 mars 2025 est donc
  * servi en entier depuis reference/, et la première série vérifie que ces copies valent encore ce que répond l'API.
  * Le navigateur est à l'heure de New York : aucune date affichée ne doit en dépendre. */
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { FEATURED } from "../pages.ts";
 
@@ -571,84 +571,4 @@ test("page inconnue et page de méthode", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Méthode et limites");
   await page.locator("#langue").click();
   await expect(page).toHaveURL(/en\/method\/$/);
-});
-
-test.describe("contrat de la carte en relief", () => {
-  test.skip(existsSync(new URL("../src/relief.ts", import.meta.url)), "le vrai module existe : ses propres tests prennent le relais");
-  /** Faux module : écrit ce qu'il reçoit. La page est servie comme si src/relief.ts existait. */
-  async function withModule(page: Page, code: string): Promise<string[]> {
-    const loaded: string[] = [];
-    await page.route(/jour-electrique\/(\?.*)?$/, async (route) => {
-      const response = await route.fetch();
-      const html = (await response.text()).replace('class="relief" hidden', 'class="relief" hidden data-module="relief.js"')
-        .replace('<p id="relief-etat"', '<p><button type="button" id="relief-bouton" class="quiet" hidden>Voir la carte en relief</button></p><p id="relief-etat"');
-      await route.fulfill({ response, body: html });
-    });
-    await page.route("**/app/relief.js", (route) => { loaded.push("module"); return route.fulfill({ contentType: "text/javascript", body: code }); });
-    page.on("request", (request) => { if (request.url().endsWith("/api/v1/regions")) loaded.push("contours"); });
-    return loaded;
-  }
-  const FAKE = `export function create(o) {
-    window.calls = { updates: 0, destroyed: 0, contours: o.contours.features.length }; window.options = o;
-    const b = document.createElement("button"); b.textContent = "Bretagne"; b.onclick = () => o.onSelect("53"); o.element.append(b);
-    return { update(s) { window.calls.updates++; window.last = s; }, destroy() { window.calls.destroyed++; o.element.replaceChildren(); } };
-  }`;
-
-  test("chargée à la demande, synchronisée, détruite", async ({ page }) => {
-    const loaded = await withModule(page, FAKE);
-    await open(page);
-    expect(loaded).toEqual([]);
-    await page.locator("#relief-bouton").click();
-    await expect(page.locator("#relief")).toBeVisible();
-    await expect(page.locator("#carte")).toBeHidden();
-    expect(loaded.sort()).toEqual(["contours", "module"]);
-    await expect(page).toHaveURL(/v=relief/);
-    const state = await page.evaluate(() => (window as unknown as { last: { regions: { code: string; mw: number }[]; scale: number; selected: string; moment: string } }).last);
-    expect(state.regions).toHaveLength(12);
-    expect(state.regions.find((one) => one.code === "75")!.mw).toBe(2117);
-    expect(state.regions.find((one) => one.code === "11")!.mw).toBe(-6728);
-    expect(state.scale).toBe(7711);
-    expect(state.moment).toBe("Dimanche 30 mars 2025, 15:00".replace("D", "d"));
-    await page.locator("#avance").click();
-    expect(await page.evaluate(() => (window as unknown as { last: { moment: string } }).last.moment)).toContain("15:30");
-    await page.locator("#relief button").click();
-    await expect(page.locator("#region")).toHaveValue("53");
-    await page.locator("#relief-bouton").click();
-    await expect(page.locator("#carte")).toBeVisible();
-    expect(await page.evaluate(() => (window as unknown as { calls: { destroyed: number } }).calls.destroyed)).toBe(1);
-  });
-
-  for (const [name, code] of [["WebGL absent", "export const create = () => null;"], ["module en panne", "throw new Error('panne');"]] as const) {
-    test(name, async ({ page }) => {
-      await withModule(page, code);
-      await open(page, "?d=2025-03-30&r=75&c=11&t=15:00&v=relief");
-      await expect(page.locator("#relief-etat")).toHaveText("La carte en relief ne peut pas s'afficher ici. La carte à plat donne les mêmes valeurs.");
-      await expect(page.locator("#carte")).toBeVisible();
-      await expect(page.locator("#relief")).toBeHidden();
-    });
-  }
-
-  test("contexte perdu, puis mouvement réduit", async ({ page }) => {
-    await withModule(page, FAKE);
-    await open(page);
-    await page.locator("#relief-bouton").click();
-    await expect(page.locator("#relief")).toBeVisible();
-    await page.evaluate(() => (window as unknown as { options: { onLost(): void } }).options.onLost());
-    await expect(page.locator("#carte")).toBeVisible();
-    await page.locator("#relief-bouton").click();
-    await expect(page.locator("#relief")).toBeVisible();
-    // Le module ne bouge pas de lui-même en mouvement réduit : la vue reste ouverte et disponible.
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect(page.locator("#lecture")).toBeHidden();
-    await expect(page.locator("#relief")).toBeVisible();
-    await page.locator("#relief-bouton").click();
-    await expect(page.locator("#carte")).toBeVisible();
-    await page.locator("#relief-bouton").click();
-    await expect(page.locator("#relief")).toBeVisible();
-  });
-
-  test("sans module, aucun bouton", async ({ page }) => {
-    await open(page);
-    await expect(page.locator("#relief-bouton")).toHaveCount(0);
-  });
 });

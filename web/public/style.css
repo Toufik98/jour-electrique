@@ -221,7 +221,7 @@ summary { display: list-item; padding-block: .75rem; cursor: pointer; font: 400 
 .foot p + p { margin-top: .25rem; } .foot p:last-child a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .text { max-width: 42rem; padding-block: 1.5rem; }
 .text h1 { font: 600 2rem/1.15 var(--serif); }
-.text h2 { margin: 2rem 0 .5rem; } .text p + p, .text ul { margin-top: .75rem; } .text ul { padding-left: 1.2rem; } .text li + li { margin-top: .375rem; }
+.text h2 { margin: 2rem 0 .5rem; } .text p + p, .text ul { margin-top: .75rem; } .text ul { padding-left: 1.2rem; } .text li + li { margin-top: .375rem; } .text ul + p { margin-top: .75rem; }
 
 @media (max-width: 74.99rem) { .transport span { display: none; } .transport button { min-width: 2.875rem; } }
 @media (max-width: 43.99rem) {
