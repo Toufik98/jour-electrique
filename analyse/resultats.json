@@ -1,0 +1,6431 @@
+{
+ "sources": {
+  "eco2mix": {
+   "fichier": "eco2mix.parquet",
+   "producteur": "RTE",
+   "diffuseur": "Open Data Réseaux Énergies",
+   "jeu_producteur": "eco2mix-regional-cons-def",
+   "url": "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/eco2mix-regional-cons-def/exports/parquet",
+   "fiche_data_gouv": "https://www.data.gouv.fr/datasets/donnees-eco2mix-regionales-consolidees-et-definitives",
+   "ressource_data_gouv": "4c308634-d76e-40b0-a777-ab99a8871564",
+   "licence": "Licence Ouverte v2.0 (Etalab)",
+   "licence_url": "https://www.etalab.gouv.fr/wp-content/uploads/2017/04/ETALAB-Licence-Ouverte-v2.0.pdf",
+   "extrait_le": "2026-12-31T10:54:45+00:00",
+   "modifie_le": "2026-10-07T08:15:32+00:00",
+   "traite_le": "2026-12-30T23:01:46+00:00",
+   "lignes_annoncees": 2880672,
+   "octets": 76241177,
+   "sha256": "863fb99042468fb3d67d1d8c38f2a2b38c7e9636ea0ef3e74f6be294ea5f8c79",
+   "quota_jeu": "50000",
+   "quota_global": "10000000",
+   "quota_remise_a_zero": "2027-01-01 00:00:00+00:00"
+  },
+  "parc": {
+   "fichier": "parc.csv",
+   "producteur": "RTE",
+   "diffuseur": "Open Data Réseaux Énergies",
+   "jeu_producteur": "parc-region-annuel-production-filiere",
+   "url": "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/parc-region-annuel-production-filiere/exports/csv?select=exclude(geo_shape_region)",
+   "fiche_data_gouv": "https://www.data.gouv.fr/datasets/parc-regional-annuel-de-production-par-filiere",
+   "ressource_data_gouv": "8d3d0209-3542-48f8-9d7d-247bfad26279",
+   "licence": "Licence Ouverte v2.0 (Etalab)",
+   "licence_url": "https://www.etalab.gouv.fr/wp-content/uploads/2017/04/ETALAB-Licence-Ouverte-v2.0.pdf",
+   "extrait_le": "2026-12-31T10:54:46+00:00",
+   "modifie_le": "2025-11-10T10:21:07+00:00",
+   "traite_le": "2026-02-17T14:26:56+00:00",
+   "lignes_annoncees": 234,
+   "octets": 20108,
+   "sha256": "e267a0820a5ed9e22918a97bf3bc2eb68bb51fc453cd8eb44db6892099b0e79e",
+   "quota_jeu": null,
+   "quota_global": "10000000",
+   "quota_remise_a_zero": "2027-01-01 00:00:00+00:00"
+  },
+  "controle_conso": {
+   "fichier": "controle_conso.csv",
+   "producteur": "NaTran, RTE, Teréga",
+   "diffuseur": "Open Data Réseaux Énergies",
+   "jeu_producteur": "consommation-annuelle-brute-regionale",
+   "url": "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/consommation-annuelle-brute-regionale/exports/csv?select=exclude(geo_shape_region)",
+   "fiche_data_gouv": null,
+   "ressource_data_gouv": null,
+   "licence": "Licence Ouverte v2.0 (Etalab)",
+   "licence_url": "https://www.etalab.gouv.fr/wp-content/uploads/2017/04/ETALAB-Licence-Ouverte-v2.0.pdf",
+   "extrait_le": "2026-12-31T10:54:46+00:00",
+   "modifie_le": "2026-02-25T10:23:40+00:00",
+   "traite_le": "2026-12-08T08:30:32+00:00",
+   "lignes_annoncees": 169,
+   "octets": 17285,
+   "sha256": "c83ff3db651ec01bbd5984c46e36df1874d1bbfbdf98764418703bb71029a000",
+   "quota_jeu": null,
+   "quota_global": "10000000",
+   "quota_remise_a_zero": "2027-01-01 00:00:00+00:00"
+  },
+  "controle_prod": {
+   "fichier": "controle_prod.csv",
+   "producteur": "NaTran, RTE, Teréga",
+   "diffuseur": "Open Data Réseaux Énergies",
+   "jeu_producteur": "prod-region-annuelle-filiere",
+   "url": "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/prod-region-annuelle-filiere/exports/csv?select=exclude(geo_shape_region)",
+   "fiche_data_gouv": null,
+   "ressource_data_gouv": null,
+   "licence": "Licence Ouverte v2.0 (Etalab)",
+   "licence_url": "https://www.etalab.gouv.fr/wp-content/uploads/2017/04/ETALAB-Licence-Ouverte-v2.0.pdf",
+   "extrait_le": "2026-12-31T10:54:48+00:00",
+   "modifie_le": "2025-05-07T09:47:04+00:00",
+   "traite_le": "2026-02-17T14:21:24+00:00",
+   "lignes_annoncees": 234,
+   "octets": 20489,
+   "sha256": "87a4f39b40a366f8cbaa5aba059c0df576ac2c319356d6c3f3bae09fcff53e93",
+   "quota_jeu": null,
+   "quota_global": "10000000",
+   "quota_remise_a_zero": "2027-01-01 00:00:00+00:00"
+  }
+ },
+ "schema": [
+  {
+   "colonne": "code_insee_region",
+   "type": "VARCHAR"
+  },
+  {
+   "colonne": "libelle_region",
+   "type": "VARCHAR"
+  },
+  {
+   "colonne": "nature",
+   "type": "VARCHAR"
+  },
+  {
+   "colonne": "date",
+   "type": "VARCHAR"
+  },
+  {
+   "colonne": "heure",
+   "type": "VARCHAR"
+  },
+  {
+   "colonne": "date_heure",
+   "type": "TIMESTAMP WITH TIME ZONE"
+  },
+  {
+   "colonne": "consommation",
+   "type": "BIGINT"
+  },
+  {
+   "colonne": "thermique",
+   "type": "BIGINT"
+  },
+  {
+   "colonne": "nucleaire",
+   "type": "BIGINT"
+  },
+  {
+   "colonne": "eolien",
+   "type": "VARCHAR"
+  },
+  {
+   "colonne": "solaire",
+   "type": "BIGINT"
+  },
+  {
+   "colonne": "hydraulique",
+   "type": "BIGINT"
+  },
+  {
+   "colonne": "pompage",
+   "type": "BIGINT"
+  },
+  {
+   "colonne": "bioenergies",
+   "type": "BIGINT"
+  },
+  {
+   "colonne": "ech_physiques",
+   "type": "BIGINT"
+  },
+  {
+   "colonne": "stockage_batterie",
+   "type": "BIGINT"
+  },
+  {
+   "colonne": "destockage_batterie",
+   "type": "BIGINT"
+  },
+  {
+   "colonne": "eolien_terrestre",
+   "type": "BIGINT"
+  },
+  {
+   "colonne": "eolien_offshore",
+   "type": "BIGINT"
+  },
+  {
+   "colonne": "tco_thermique",
+   "type": "DOUBLE"
+  },
+  {
+   "colonne": "tch_thermique",
+   "type": "DOUBLE"
+  },
+  {
+   "colonne": "tco_nucleaire",
+   "type": "DOUBLE"
+  },
+  {
+   "colonne": "tch_nucleaire",
+   "type": "DOUBLE"
+  },
+  {
+   "colonne": "tco_eolien",
+   "type": "DOUBLE"
+  },
+  {
+   "colonne": "tch_eolien",
+   "type": "DOUBLE"
+  },
+  {
+   "colonne": "tco_solaire",
+   "type": "DOUBLE"
+  },
+  {
+   "colonne": "tch_solaire",
+   "type": "DOUBLE"
+  },
+  {
+   "colonne": "tco_hydraulique",
+   "type": "DOUBLE"
+  },
+  {
+   "colonne": "tch_hydraulique",
+   "type": "DOUBLE"
+  },
+  {
+   "colonne": "tco_bioenergies",
+   "type": "DOUBLE"
+  },
+  {
+   "colonne": "tch_bioenergies",
+   "type": "DOUBLE"
+  },
+  {
+   "colonne": "column_30",
+   "type": "VARCHAR"
+  }
+ ],
+ "empreinte_contenu": "9242231890939121186636021277588969654",
+ "grain": "une ligne par région, date locale et heure locale affichée ; clé (code_insee_region, date, heure)",
+ "cles": {
+  "lignes": 2880672,
+  "cle_date_heure_affichee": 2880672,
+  "cle_date_heure_utc": 2880336,
+  "lignes_fantomes": 336
+ },
+ "periodes_par_nature": [
+  {
+   "nature": "Données définitives",
+   "debut": "2013-01-01",
+   "fin": "2025-12-31",
+   "jours": 4748,
+   "lignes": 2734848
+  },
+  {
+   "nature": "Données consolidées",
+   "debut": "2026-01-01",
+   "fin": "2026-10-31",
+   "jours": 304,
+   "lignes": 145824
+  }
+ ],
+ "derniere_date_par_region": [
+  {
+   "region": "11",
+   "libelle": "Île-de-France",
+   "fin": "2026-08-31",
+   "lignes": 239568
+  },
+  {
+   "region": "24",
+   "libelle": "Centre-Val de Loire",
+   "fin": "2026-08-31",
+   "lignes": 239568
+  },
+  {
+   "region": "27",
+   "libelle": "Bourgogne-Franche-Comté",
+   "fin": "2026-08-31",
+   "lignes": 239568
+  },
+  {
+   "region": "28",
+   "libelle": "Normandie",
+   "fin": "2026-08-31",
+   "lignes": 239568
+  },
+  {
+   "region": "32",
+   "libelle": "Hauts-de-France",
+   "fin": "2026-08-31",
+   "lignes": 239568
+  },
+  {
+   "region": "44",
+   "libelle": "Grand Est",
+   "fin": "2026-10-31",
+   "lignes": 242496
+  },
+  {
+   "region": "52",
+   "libelle": "Pays de la Loire",
+   "fin": "2026-08-31",
+   "lignes": 239568
+  },
+  {
+   "region": "53",
+   "libelle": "Bretagne",
+   "fin": "2026-08-31",
+   "lignes": 239568
+  },
+  {
+   "region": "75",
+   "libelle": "Nouvelle-Aquitaine",
+   "fin": "2026-10-31",
+   "lignes": 242496
+  },
+  {
+   "region": "76",
+   "libelle": "Occitanie",
+   "fin": "2026-08-31",
+   "lignes": 239568
+  },
+  {
+   "region": "84",
+   "libelle": "Auvergne-Rhône-Alpes",
+   "fin": "2026-08-31",
+   "lignes": 239568
+  },
+  {
+   "region": "93",
+   "libelle": "Provence-Alpes-Côte d'Azur",
+   "fin": "2026-08-31",
+   "lignes": 239568
+  }
+ ],
+ "vides_par_annee": [
+  {
+   "annee": "2013",
+   "nature": "Données définitives",
+   "lignes": 210240,
+   "consommation": 12,
+   "nucleaire": 87607,
+   "thermique": 12,
+   "eolien": 108,
+   "solaire": 12,
+   "hydraulique": 12,
+   "pompage": 105126,
+   "bioenergies": 12,
+   "ech_physiques": 12,
+   "stockage_batterie": 210240,
+   "eolien_terrestre": 210240,
+   "eolien_offshore": 210240,
+   "tch_nucleaire": 210240
+  },
+  {
+   "annee": "2014",
+   "nature": "Données définitives",
+   "lignes": 210240,
+   "consommation": 0,
+   "nucleaire": 87600,
+   "thermique": 0,
+   "eolien": 0,
+   "solaire": 0,
+   "hydraulique": 0,
+   "pompage": 105120,
+   "bioenergies": 0,
+   "ech_physiques": 0,
+   "stockage_batterie": 210240,
+   "eolien_terrestre": 210240,
+   "eolien_offshore": 210240,
+   "tch_nucleaire": 210240
+  },
+  {
+   "annee": "2015",
+   "nature": "Données définitives",
+   "lignes": 210240,
+   "consommation": 0,
+   "nucleaire": 87600,
+   "thermique": 0,
+   "eolien": 0,
+   "solaire": 0,
+   "hydraulique": 0,
+   "pompage": 87601,
+   "bioenergies": 0,
+   "ech_physiques": 0,
+   "stockage_batterie": 210240,
+   "eolien_terrestre": 210240,
+   "eolien_offshore": 210240,
+   "tch_nucleaire": 210240
+  },
+  {
+   "annee": "2016",
+   "nature": "Données définitives",
+   "lignes": 210816,
+   "consommation": 0,
+   "nucleaire": 87840,
+   "thermique": 0,
+   "eolien": 0,
+   "solaire": 0,
+   "hydraulique": 0,
+   "pompage": 87840,
+   "bioenergies": 0,
+   "ech_physiques": 0,
+   "stockage_batterie": 210816,
+   "eolien_terrestre": 210816,
+   "eolien_offshore": 210816,
+   "tch_nucleaire": 210816
+  },
+  {
+   "annee": "2017",
+   "nature": "Données définitives",
+   "lignes": 210240,
+   "consommation": 0,
+   "nucleaire": 87600,
+   "thermique": 0,
+   "eolien": 0,
+   "solaire": 0,
+   "hydraulique": 0,
+   "pompage": 87600,
+   "bioenergies": 0,
+   "ech_physiques": 0,
+   "stockage_batterie": 210240,
+   "eolien_terrestre": 210240,
+   "eolien_offshore": 210240,
+   "tch_nucleaire": 210240
+  },
+  {
+   "annee": "2018",
+   "nature": "Données définitives",
+   "lignes": 210240,
+   "consommation": 0,
+   "nucleaire": 87600,
+   "thermique": 0,
+   "eolien": 0,
+   "solaire": 0,
+   "hydraulique": 0,
+   "pompage": 87600,
+   "bioenergies": 0,
+   "ech_physiques": 0,
+   "stockage_batterie": 210240,
+   "eolien_terrestre": 210240,
+   "eolien_offshore": 210240,
+   "tch_nucleaire": 210240
+  },
+  {
+   "annee": "2019",
+   "nature": "Données définitives",
+   "lignes": 210240,
+   "consommation": 0,
+   "nucleaire": 87600,
+   "thermique": 0,
+   "eolien": 0,
+   "solaire": 0,
+   "hydraulique": 0,
+   "pompage": 87600,
+   "bioenergies": 0,
+   "ech_physiques": 0,
+   "stockage_batterie": 210240,
+   "eolien_terrestre": 210240,
+   "eolien_offshore": 210240,
+   "tch_nucleaire": 210240
+  },
+  {
+   "annee": "2020",
+   "nature": "Données définitives",
+   "lignes": 210816,
+   "consommation": 0,
+   "nucleaire": 0,
+   "thermique": 0,
+   "eolien": 0,
+   "solaire": 0,
+   "hydraulique": 0,
+   "pompage": 0,
+   "bioenergies": 0,
+   "ech_physiques": 0,
+   "stockage_batterie": 0,
+   "eolien_terrestre": 0,
+   "eolien_offshore": 0,
+   "tch_nucleaire": 87840
+  },
+  {
+   "annee": "2021",
+   "nature": "Données définitives",
+   "lignes": 210240,
+   "consommation": 0,
+   "nucleaire": 0,
+   "thermique": 0,
+   "eolien": 0,
+   "solaire": 0,
+   "hydraulique": 0,
+   "pompage": 0,
+   "bioenergies": 0,
+   "ech_physiques": 0,
+   "stockage_batterie": 12,
+   "eolien_terrestre": 12,
+   "eolien_offshore": 12,
+   "tch_nucleaire": 87600
+  },
+  {
+   "annee": "2022",
+   "nature": "Données définitives",
+   "lignes": 210240,
+   "consommation": 0,
+   "nucleaire": 0,
+   "thermique": 0,
+   "eolien": 0,
+   "solaire": 0,
+   "hydraulique": 0,
+   "pompage": 0,
+   "bioenergies": 0,
+   "ech_physiques": 0,
+   "stockage_batterie": 0,
+   "eolien_terrestre": 0,
+   "eolien_offshore": 0,
+   "tch_nucleaire": 87600
+  },
+  {
+   "annee": "2023",
+   "nature": "Données définitives",
+   "lignes": 210240,
+   "consommation": 0,
+   "nucleaire": 0,
+   "thermique": 0,
+   "eolien": 0,
+   "solaire": 0,
+   "hydraulique": 0,
+   "pompage": 0,
+   "bioenergies": 0,
+   "ech_physiques": 0,
+   "stockage_batterie": 0,
+   "eolien_terrestre": 0,
+   "eolien_offshore": 0,
+   "tch_nucleaire": 87600
+  },
+  {
+   "annee": "2024",
+   "nature": "Données définitives",
+   "lignes": 210816,
+   "consommation": 0,
+   "nucleaire": 0,
+   "thermique": 0,
+   "eolien": 0,
+   "solaire": 0,
+   "hydraulique": 0,
+   "pompage": 0,
+   "bioenergies": 0,
+   "ech_physiques": 0,
+   "stockage_batterie": 0,
+   "eolien_terrestre": 0,
+   "eolien_offshore": 0,
+   "tch_nucleaire": 87840
+  },
+  {
+   "annee": "2025",
+   "nature": "Données définitives",
+   "lignes": 210240,
+   "consommation": 0,
+   "nucleaire": 0,
+   "thermique": 0,
+   "eolien": 0,
+   "solaire": 0,
+   "hydraulique": 0,
+   "pompage": 0,
+   "bioenergies": 0,
+   "ech_physiques": 0,
+   "stockage_batterie": 0,
+   "eolien_terrestre": 0,
+   "eolien_offshore": 0,
+   "tch_nucleaire": 87600
+  },
+  {
+   "annee": "2026",
+   "nature": "Données consolidées",
+   "lignes": 145824,
+   "consommation": 12,
+   "nucleaire": 12,
+   "thermique": 12,
+   "eolien": 12,
+   "solaire": 12,
+   "hydraulique": 12,
+   "pompage": 12,
+   "bioenergies": 12,
+   "ech_physiques": 12,
+   "stockage_batterie": 12,
+   "eolien_terrestre": 12,
+   "eolien_offshore": 12,
+   "tch_nucleaire": 58327
+  }
+ ],
+ "lignes_sans_consommation": [
+  {
+   "date": "2013-01-01",
+   "heure": "00:00",
+   "regions": 12,
+   "eolien_brut": "ND"
+  },
+  {
+   "date": "2026-01-01",
+   "heure": "00:00",
+   "regions": 12,
+   "eolien_brut": "-"
+  }
+ ],
+ "eolien_non_numerique": [
+  {
+   "annee": "2013",
+   "valeur": "-",
+   "lignes": 96
+  },
+  {
+   "annee": "2013",
+   "valeur": "ND",
+   "lignes": 12
+  },
+  {
+   "annee": "2026",
+   "valeur": "-",
+   "lignes": 12
+  }
+ ],
+ "lignes_publiees_par_jour": [
+  {
+   "lignes_par_jour": 48,
+   "jours_region": 60014
+  }
+ ],
+ "journees": [
+  {
+   "attendues": 46,
+   "publiees": 48,
+   "reelles": 46,
+   "utilisables": 46,
+   "jours_region": 168,
+   "dates": 14,
+   "premiere": "2013-03-31",
+   "derniere": "2026-03-29"
+  },
+  {
+   "attendues": 48,
+   "publiees": 48,
+   "reelles": 48,
+   "utilisables": 47,
+   "jours_region": 24,
+   "dates": 2,
+   "premiere": "2013-01-01",
+   "derniere": "2026-01-01"
+  },
+  {
+   "attendues": 48,
+   "publiees": 48,
+   "reelles": 48,
+   "utilisables": 48,
+   "jours_region": 59664,
+   "dates": 5022,
+   "premiere": "2013-01-02",
+   "derniere": "2026-10-31"
+  },
+  {
+   "attendues": 50,
+   "publiees": 48,
+   "reelles": 48,
+   "utilisables": 48,
+   "jours_region": 158,
+   "dates": 14,
+   "premiere": "2013-10-27",
+   "derniere": "2026-10-25"
+  }
+ ],
+ "demi_heures_manquantes": {
+  "attendues": 2880652,
+  "reelles": 2880336,
+  "manquantes": 316,
+  "reelles_sans_valeur": 24
+ },
+ "printemps_remplissage": [
+  {
+   "date": "2013-03-31",
+   "regions": 12,
+   "h0200_copie_h0300": 12,
+   "h0230_copie_h0130": 12
+  },
+  {
+   "date": "2014-03-30",
+   "regions": 12,
+   "h0200_copie_h0300": 12,
+   "h0230_copie_h0130": 12
+  },
+  {
+   "date": "2015-03-29",
+   "regions": 12,
+   "h0200_copie_h0300": 10,
+   "h0230_copie_h0130": 10
+  },
+  {
+   "date": "2016-03-27",
+   "regions": 12,
+   "h0200_copie_h0300": 12,
+   "h0230_copie_h0130": 12
+  },
+  {
+   "date": "2017-03-26",
+   "regions": 12,
+   "h0200_copie_h0300": 12,
+   "h0230_copie_h0130": 12
+  },
+  {
+   "date": "2018-03-25",
+   "regions": 12,
+   "h0200_copie_h0300": 12,
+   "h0230_copie_h0130": 12
+  },
+  {
+   "date": "2019-03-31",
+   "regions": 12,
+   "h0200_copie_h0300": 12,
+   "h0230_copie_h0130": 12
+  },
+  {
+   "date": "2020-03-29",
+   "regions": 12,
+   "h0200_copie_h0300": 12,
+   "h0230_copie_h0130": 0
+  },
+  {
+   "date": "2021-03-28",
+   "regions": 12,
+   "h0200_copie_h0300": 12,
+   "h0230_copie_h0130": 0
+  },
+  {
+   "date": "2022-03-27",
+   "regions": 12,
+   "h0200_copie_h0300": 12,
+   "h0230_copie_h0130": 0
+  },
+  {
+   "date": "2023-03-26",
+   "regions": 12,
+   "h0200_copie_h0300": 12,
+   "h0230_copie_h0130": 0
+  },
+  {
+   "date": "2024-03-31",
+   "regions": 12,
+   "h0200_copie_h0300": 12,
+   "h0230_copie_h0130": 0
+  },
+  {
+   "date": "2025-03-30",
+   "regions": 12,
+   "h0200_copie_h0300": 12,
+   "h0230_copie_h0130": 12
+  },
+  {
+   "date": "2026-03-29",
+   "regions": 12,
+   "h0200_copie_h0300": 12,
+   "h0230_copie_h0130": 12
+  }
+ ],
+ "energie_consommation": [
+  {
+   "annee": 2013,
+   "regions": 12,
+   "gwh_48_lignes": 492067.1,
+   "gwh_sans_fantomes": 492004.5,
+   "gwh_publies": 492067.0,
+   "ecart_48_lignes_pct": 0.0,
+   "ecart_sans_fantomes_pct": -0.013,
+   "ecart_max_une_region_pct": 0.0
+  },
+  {
+   "annee": 2014,
+   "regions": 12,
+   "gwh_48_lignes": 462348.6,
+   "gwh_sans_fantomes": 462300.1,
+   "gwh_publies": 460597.0,
+   "ecart_48_lignes_pct": 0.38,
+   "ecart_sans_fantomes_pct": 0.37,
+   "ecart_max_une_region_pct": 4.72
+  },
+  {
+   "annee": 2015,
+   "regions": 12,
+   "gwh_48_lignes": 473152.9,
+   "gwh_sans_fantomes": 473100.4,
+   "gwh_publies": 471823.0,
+   "ecart_48_lignes_pct": 0.282,
+   "ecart_sans_fantomes_pct": 0.271,
+   "ecart_max_une_region_pct": 3.47
+  },
+  {
+   "annee": 2016,
+   "regions": 12,
+   "gwh_48_lignes": 480315.5,
+   "gwh_sans_fantomes": 480263.7,
+   "gwh_publies": 480194.0,
+   "ecart_48_lignes_pct": 0.025,
+   "ecart_sans_fantomes_pct": 0.015,
+   "ecart_max_une_region_pct": 2.67
+  },
+  {
+   "annee": 2017,
+   "regions": 12,
+   "gwh_48_lignes": 479044.7,
+   "gwh_sans_fantomes": 478993.5,
+   "gwh_publies": 478488.0,
+   "ecart_48_lignes_pct": 0.116,
+   "ecart_sans_fantomes_pct": 0.106,
+   "ecart_max_une_region_pct": 2.96
+  },
+  {
+   "annee": 2018,
+   "regions": 12,
+   "gwh_48_lignes": 475521.0,
+   "gwh_sans_fantomes": 475463.8,
+   "gwh_publies": 474899.0,
+   "ecart_48_lignes_pct": 0.131,
+   "ecart_sans_fantomes_pct": 0.119,
+   "ecart_max_une_region_pct": 3.64
+  },
+  {
+   "annee": 2019,
+   "regions": 12,
+   "gwh_48_lignes": 470477.2,
+   "gwh_sans_fantomes": 470429.6,
+   "gwh_publies": 469640.0,
+   "ecart_48_lignes_pct": 0.178,
+   "ecart_sans_fantomes_pct": 0.168,
+   "ecart_max_une_region_pct": 3.75
+  },
+  {
+   "annee": 2020,
+   "regions": 12,
+   "gwh_48_lignes": 446277.5,
+   "gwh_sans_fantomes": 446230.2,
+   "gwh_publies": 446266.0,
+   "ecart_48_lignes_pct": 0.003,
+   "ecart_sans_fantomes_pct": -0.008,
+   "ecart_max_une_region_pct": 0.02
+  },
+  {
+   "annee": 2021,
+   "regions": 12,
+   "gwh_48_lignes": 468592.9,
+   "gwh_sans_fantomes": 468541.0,
+   "gwh_publies": 469140.0,
+   "ecart_48_lignes_pct": -0.117,
+   "ecart_sans_fantomes_pct": -0.128,
+   "ecart_max_une_region_pct": 0.9
+  },
+  {
+   "annee": 2022,
+   "regions": 12,
+   "gwh_48_lignes": 450152.3,
+   "gwh_sans_fantomes": 450106.2,
+   "gwh_publies": 451580.0,
+   "ecart_48_lignes_pct": -0.316,
+   "ecart_sans_fantomes_pct": -0.326,
+   "ecart_max_une_region_pct": 1.08
+  },
+  {
+   "annee": 2023,
+   "regions": 12,
+   "gwh_48_lignes": 435572.9,
+   "gwh_sans_fantomes": 435527.9,
+   "gwh_publies": 436192.0,
+   "ecart_48_lignes_pct": -0.142,
+   "ecart_sans_fantomes_pct": -0.152,
+   "ecart_max_une_region_pct": 0.57
+  },
+  {
+   "annee": 2024,
+   "regions": 12,
+   "gwh_48_lignes": 440086.4,
+   "gwh_sans_fantomes": 440039.4,
+   "gwh_publies": 440079.0,
+   "ecart_48_lignes_pct": 0.002,
+   "ecart_sans_fantomes_pct": -0.009,
+   "ecart_max_une_region_pct": 0.01
+  },
+  {
+   "annee": 2025,
+   "regions": 12,
+   "gwh_48_lignes": 443879.3,
+   "gwh_sans_fantomes": 443831.2,
+   "gwh_publies": 443881.0,
+   "ecart_48_lignes_pct": -0.0,
+   "ecart_sans_fantomes_pct": -0.011,
+   "ecart_max_une_region_pct": 0.15
+  }
+ ],
+ "energie_production": {
+  "nucleaire": [
+   {
+    "annee": 2013,
+    "gwh_calcules": 403401.0,
+    "gwh_publies": 403755.0,
+    "ecart_pct": -0.09
+   },
+   {
+    "annee": 2014,
+    "gwh_calcules": 415504.4,
+    "gwh_publies": 415828.0,
+    "ecart_pct": -0.08
+   },
+   {
+    "annee": 2015,
+    "gwh_calcules": 416454.4,
+    "gwh_publies": 416771.0,
+    "ecart_pct": -0.08
+   },
+   {
+    "annee": 2016,
+    "gwh_calcules": 383704.3,
+    "gwh_publies": 383976.0,
+    "ecart_pct": -0.07
+   },
+   {
+    "annee": 2017,
+    "gwh_calcules": 378886.3,
+    "gwh_publies": 379086.0,
+    "ecart_pct": -0.05
+   },
+   {
+    "annee": 2018,
+    "gwh_calcules": 392983.5,
+    "gwh_publies": 393193.0,
+    "ecart_pct": -0.05
+   },
+   {
+    "annee": 2019,
+    "gwh_calcules": 379229.8,
+    "gwh_publies": 379462.0,
+    "ecart_pct": -0.06
+   },
+   {
+    "annee": 2020,
+    "gwh_calcules": 335428.8,
+    "gwh_publies": 335404.0,
+    "ecart_pct": 0.01
+   },
+   {
+    "annee": 2021,
+    "gwh_calcules": 360530.8,
+    "gwh_publies": 360690.0,
+    "ecart_pct": -0.04
+   },
+   {
+    "annee": 2022,
+    "gwh_calcules": 278808.5,
+    "gwh_publies": 278957.0,
+    "ecart_pct": -0.05
+   },
+   {
+    "annee": 2023,
+    "gwh_calcules": 320359.6,
+    "gwh_publies": 320396.0,
+    "ecart_pct": -0.01
+   },
+   {
+    "annee": 2024,
+    "gwh_calcules": 361697.4,
+    "gwh_publies": 361710.0,
+    "ecart_pct": -0.0
+   },
+   {
+    "annee": 2025,
+    "gwh_calcules": 373058.2,
+    "gwh_publies": 373027.0,
+    "ecart_pct": 0.01
+   }
+  ],
+  "thermique": [
+   {
+    "annee": 2013,
+    "gwh_calcules": 43632.5,
+    "gwh_publies": 42747.0,
+    "ecart_pct": 2.07
+   },
+   {
+    "annee": 2014,
+    "gwh_calcules": 24962.2,
+    "gwh_publies": 23743.0,
+    "ecart_pct": 5.13
+   },
+   {
+    "annee": 2015,
+    "gwh_calcules": 33357.4,
+    "gwh_publies": 31948.0,
+    "ecart_pct": 4.41
+   },
+   {
+    "annee": 2016,
+    "gwh_calcules": 44393.9,
+    "gwh_publies": 44093.0,
+    "ecart_pct": 0.68
+   },
+   {
+    "annee": 2017,
+    "gwh_calcules": 52753.6,
+    "gwh_publies": 52298.0,
+    "ecart_pct": 0.87
+   },
+   {
+    "annee": 2018,
+    "gwh_calcules": 37993.1,
+    "gwh_publies": 37604.0,
+    "ecart_pct": 1.03
+   },
+   {
+    "annee": 2019,
+    "gwh_calcules": 41076.4,
+    "gwh_publies": 40705.0,
+    "ecart_pct": 0.91
+   },
+   {
+    "annee": 2020,
+    "gwh_calcules": 36572.3,
+    "gwh_publies": 36540.0,
+    "ecart_pct": 0.09
+   },
+   {
+    "annee": 2021,
+    "gwh_calcules": 37618.4,
+    "gwh_publies": 37644.0,
+    "ecart_pct": -0.07
+   },
+   {
+    "annee": 2022,
+    "gwh_calcules": 47939.0,
+    "gwh_publies": 47931.0,
+    "ecart_pct": 0.02
+   },
+   {
+    "annee": 2023,
+    "gwh_calcules": 30865.7,
+    "gwh_publies": 30910.0,
+    "ecart_pct": -0.14
+   },
+   {
+    "annee": 2024,
+    "gwh_calcules": 19137.4,
+    "gwh_publies": 19100.0,
+    "ecart_pct": 0.2
+   },
+   {
+    "annee": 2025,
+    "gwh_calcules": 17859.2,
+    "gwh_publies": 17833.0,
+    "ecart_pct": 0.15
+   }
+  ],
+  "hydraulique": [
+   {
+    "annee": 2013,
+    "gwh_calcules": 74564.6,
+    "gwh_publies": 74868.5,
+    "ecart_pct": -0.41
+   },
+   {
+    "annee": 2014,
+    "gwh_calcules": 67360.1,
+    "gwh_publies": 66955.0,
+    "ecart_pct": 0.61
+   },
+   {
+    "annee": 2015,
+    "gwh_calcules": 58519.8,
+    "gwh_publies": 58405.0,
+    "ecart_pct": 0.2
+   },
+   {
+    "annee": 2016,
+    "gwh_calcules": 63358.8,
+    "gwh_publies": 63163.0,
+    "ecart_pct": 0.31
+   },
+   {
+    "annee": 2017,
+    "gwh_calcules": 53013.2,
+    "gwh_publies": 52789.0,
+    "ecart_pct": 0.42
+   },
+   {
+    "annee": 2018,
+    "gwh_calcules": 67407.6,
+    "gwh_publies": 67163.0,
+    "ecart_pct": 0.36
+   },
+   {
+    "annee": 2019,
+    "gwh_calcules": 59501.1,
+    "gwh_publies": 59170.0,
+    "ecart_pct": 0.56
+   },
+   {
+    "annee": 2020,
+    "gwh_calcules": 64435.8,
+    "gwh_publies": 64431.0,
+    "ecart_pct": 0.01
+   },
+   {
+    "annee": 2021,
+    "gwh_calcules": 61312.3,
+    "gwh_publies": 61439.0,
+    "ecart_pct": -0.21
+   },
+   {
+    "annee": 2022,
+    "gwh_calcules": 49139.1,
+    "gwh_publies": 49282.0,
+    "ecart_pct": -0.29
+   },
+   {
+    "annee": 2023,
+    "gwh_calcules": 58108.2,
+    "gwh_publies": 58271.0,
+    "ecart_pct": -0.28
+   },
+   {
+    "annee": 2024,
+    "gwh_calcules": 74858.4,
+    "gwh_publies": 74856.0,
+    "ecart_pct": 0.0
+   },
+   {
+    "annee": 2025,
+    "gwh_calcules": 61935.5,
+    "gwh_publies": 61921.0,
+    "ecart_pct": 0.02
+   }
+  ],
+  "eolien": [
+   {
+    "annee": 2013,
+    "gwh_calcules": 15832.8,
+    "gwh_publies": 15920.5,
+    "ecart_pct": -0.55
+   },
+   {
+    "annee": 2014,
+    "gwh_calcules": 17058.5,
+    "gwh_publies": 16941.0,
+    "ecart_pct": 0.69
+   },
+   {
+    "annee": 2015,
+    "gwh_calcules": 21094.1,
+    "gwh_publies": 21088.0,
+    "ecart_pct": 0.03
+   },
+   {
+    "annee": 2016,
+    "gwh_calcules": 20917.7,
+    "gwh_publies": 20912.0,
+    "ecart_pct": 0.03
+   },
+   {
+    "annee": 2017,
+    "gwh_calcules": 24097.5,
+    "gwh_publies": 23957.0,
+    "ecart_pct": 0.59
+   },
+   {
+    "annee": 2018,
+    "gwh_calcules": 28130.8,
+    "gwh_publies": 28081.0,
+    "ecart_pct": 0.18
+   },
+   {
+    "annee": 2019,
+    "gwh_calcules": 33816.0,
+    "gwh_publies": 33767.0,
+    "ecart_pct": 0.14
+   },
+   {
+    "annee": 2020,
+    "gwh_calcules": 39675.0,
+    "gwh_publies": 39671.0,
+    "ecart_pct": 0.01
+   },
+   {
+    "annee": 2021,
+    "gwh_calcules": 36869.9,
+    "gwh_publies": 36896.0,
+    "ecart_pct": -0.07
+   },
+   {
+    "annee": 2022,
+    "gwh_calcules": 38635.3,
+    "gwh_publies": 38871.0,
+    "ecart_pct": -0.61
+   },
+   {
+    "annee": 2023,
+    "gwh_calcules": 50865.7,
+    "gwh_publies": 50878.0,
+    "ecart_pct": -0.02
+   },
+   {
+    "annee": 2024,
+    "gwh_calcules": 46825.6,
+    "gwh_publies": 46814.0,
+    "ecart_pct": 0.02
+   },
+   {
+    "annee": 2025,
+    "gwh_calcules": 49623.0,
+    "gwh_publies": 49613.0,
+    "ecart_pct": 0.02
+   }
+  ],
+  "solaire": [
+   {
+    "annee": 2013,
+    "gwh_calcules": 4504.4,
+    "gwh_publies": 4546.5,
+    "ecart_pct": -0.92
+   },
+   {
+    "annee": 2014,
+    "gwh_calcules": 5819.8,
+    "gwh_publies": 5810.0,
+    "ecart_pct": 0.17
+   },
+   {
+    "annee": 2015,
+    "gwh_calcules": 7286.4,
+    "gwh_publies": 7284.0,
+    "ecart_pct": 0.03
+   },
+   {
+    "annee": 2016,
+    "gwh_calcules": 8260.9,
+    "gwh_publies": 8253.0,
+    "ecart_pct": 0.1
+   },
+   {
+    "annee": 2017,
+    "gwh_calcules": 8994.0,
+    "gwh_publies": 8963.0,
+    "ecart_pct": 0.35
+   },
+   {
+    "annee": 2018,
+    "gwh_calcules": 10583.0,
+    "gwh_publies": 10258.0,
+    "ecart_pct": 3.17
+   },
+   {
+    "annee": 2019,
+    "gwh_calcules": 12102.2,
+    "gwh_publies": 11776.0,
+    "ecart_pct": 2.77
+   },
+   {
+    "annee": 2020,
+    "gwh_calcules": 12416.9,
+    "gwh_publies": 12417.0,
+    "ecart_pct": -0.0
+   },
+   {
+    "annee": 2021,
+    "gwh_calcules": 13974.0,
+    "gwh_publies": 13964.0,
+    "ecart_pct": 0.07
+   },
+   {
+    "annee": 2022,
+    "gwh_calcules": 18239.9,
+    "gwh_publies": 18909.0,
+    "ecart_pct": -3.54
+   },
+   {
+    "annee": 2023,
+    "gwh_calcules": 22205.5,
+    "gwh_publies": 22203.0,
+    "ecart_pct": 0.01
+   },
+   {
+    "annee": 2024,
+    "gwh_calcules": 24483.3,
+    "gwh_publies": 24482.0,
+    "ecart_pct": 0.01
+   },
+   {
+    "annee": 2025,
+    "gwh_calcules": 32508.6,
+    "gwh_publies": 32559.0,
+    "ecart_pct": -0.15
+   }
+  ],
+  "bioenergies": [
+   {
+    "annee": 2013,
+    "gwh_calcules": 6113.8,
+    "gwh_publies": 7088.4,
+    "ecart_pct": -13.75
+   },
+   {
+    "annee": 2014,
+    "gwh_calcules": 7510.4,
+    "gwh_publies": 7084.0,
+    "ecart_pct": 6.02
+   },
+   {
+    "annee": 2015,
+    "gwh_calcules": 7916.4,
+    "gwh_publies": 7715.0,
+    "ecart_pct": 2.61
+   },
+   {
+    "annee": 2016,
+    "gwh_calcules": 8711.5,
+    "gwh_publies": 8609.0,
+    "ecart_pct": 1.19
+   },
+   {
+    "annee": 2017,
+    "gwh_calcules": 9438.7,
+    "gwh_publies": 9251.0,
+    "ecart_pct": 2.03
+   },
+   {
+    "annee": 2018,
+    "gwh_calcules": 9546.1,
+    "gwh_publies": 9455.0,
+    "ecart_pct": 0.96
+   },
+   {
+    "annee": 2019,
+    "gwh_calcules": 9660.7,
+    "gwh_publies": 9462.0,
+    "ecart_pct": 2.1
+   },
+   {
+    "annee": 2020,
+    "gwh_calcules": 9681.6,
+    "gwh_publies": 9607.0,
+    "ecart_pct": 0.78
+   },
+   {
+    "annee": 2021,
+    "gwh_calcules": 10032.8,
+    "gwh_publies": 9959.0,
+    "ecart_pct": 0.74
+   },
+   {
+    "annee": 2022,
+    "gwh_calcules": 10613.1,
+    "gwh_publies": 10550.0,
+    "ecart_pct": 0.6
+   },
+   {
+    "annee": 2023,
+    "gwh_calcules": 10371.8,
+    "gwh_publies": 10282.0,
+    "ecart_pct": 0.87
+   },
+   {
+    "annee": 2024,
+    "gwh_calcules": 10716.0,
+    "gwh_publies": 10643.0,
+    "ecart_pct": 0.69
+   },
+   {
+    "annee": 2025,
+    "gwh_calcules": 10940.2,
+    "gwh_publies": 10855.0,
+    "ecart_pct": 0.79
+   }
+  ]
+ },
+ "bilan": [
+  {
+   "annee": "2013",
+   "lignes": 210228,
+   "ecart_au_plus_3_mw": 137578,
+   "ecart_min_mw": -700,
+   "ecart_max_mw": 582,
+   "ecart_moyen_absolu_mw": 3.38
+  },
+  {
+   "annee": "2014",
+   "lignes": 210240,
+   "ecart_au_plus_3_mw": 209924,
+   "ecart_min_mw": -5,
+   "ecart_max_mw": 8,
+   "ecart_moyen_absolu_mw": 0.72
+  },
+  {
+   "annee": "2015",
+   "lignes": 210240,
+   "ecart_au_plus_3_mw": 210240,
+   "ecart_min_mw": -3,
+   "ecart_max_mw": 3,
+   "ecart_moyen_absolu_mw": 0.54
+  },
+  {
+   "annee": "2016",
+   "lignes": 210816,
+   "ecart_au_plus_3_mw": 210816,
+   "ecart_min_mw": -3,
+   "ecart_max_mw": 3,
+   "ecart_moyen_absolu_mw": 0.54
+  },
+  {
+   "annee": "2017",
+   "lignes": 210240,
+   "ecart_au_plus_3_mw": 210240,
+   "ecart_min_mw": -3,
+   "ecart_max_mw": 3,
+   "ecart_moyen_absolu_mw": 0.54
+  },
+  {
+   "annee": "2018",
+   "lignes": 210240,
+   "ecart_au_plus_3_mw": 210240,
+   "ecart_min_mw": -3,
+   "ecart_max_mw": 3,
+   "ecart_moyen_absolu_mw": 0.54
+  },
+  {
+   "annee": "2019",
+   "lignes": 210240,
+   "ecart_au_plus_3_mw": 210240,
+   "ecart_min_mw": -3,
+   "ecart_max_mw": 3,
+   "ecart_moyen_absolu_mw": 0.55
+  },
+  {
+   "annee": "2020",
+   "lignes": 210816,
+   "ecart_au_plus_3_mw": 204627,
+   "ecart_min_mw": -113,
+   "ecart_max_mw": 3,
+   "ecart_moyen_absolu_mw": 0.99
+  },
+  {
+   "annee": "2021",
+   "lignes": 210240,
+   "ecart_au_plus_3_mw": 201019,
+   "ecart_min_mw": -107,
+   "ecart_max_mw": 35,
+   "ecart_moyen_absolu_mw": 1.14
+  },
+  {
+   "annee": "2022",
+   "lignes": 210240,
+   "ecart_au_plus_3_mw": 198189,
+   "ecart_min_mw": -73,
+   "ecart_max_mw": 26,
+   "ecart_moyen_absolu_mw": 1.08
+  },
+  {
+   "annee": "2023",
+   "lignes": 210240,
+   "ecart_au_plus_3_mw": 176070,
+   "ecart_min_mw": -128,
+   "ecart_max_mw": 104,
+   "ecart_moyen_absolu_mw": 3.17
+  },
+  {
+   "annee": "2024",
+   "lignes": 210816,
+   "ecart_au_plus_3_mw": 183634,
+   "ecart_min_mw": -105,
+   "ecart_max_mw": 105,
+   "ecart_moyen_absolu_mw": 1.61
+  },
+  {
+   "annee": "2025",
+   "lignes": 210240,
+   "ecart_au_plus_3_mw": 178872,
+   "ecart_min_mw": -152,
+   "ecart_max_mw": 97,
+   "ecart_moyen_absolu_mw": 2.15
+  },
+  {
+   "annee": "2026",
+   "lignes": 145812,
+   "ecart_au_plus_3_mw": 110460,
+   "ecart_min_mw": -334,
+   "ecart_max_mw": 5270,
+   "ecart_moyen_absolu_mw": 8.3
+  }
+ ],
+ "consommation_nulle_ou_aberrante": [
+  {
+   "region": "11",
+   "date": "2026-08-23",
+   "heure": "18:00",
+   "nature": "Données consolidées",
+   "consommation": 0,
+   "ech_physiques": -6722
+  }
+ ],
+ "parc": {
+  "lignes": 234,
+  "debut": 2008,
+  "fin": 2025,
+  "regions": 13,
+  "cles": 234,
+  "nucleaire_vide": 108,
+  "eolien_vide": 2,
+  "bioenergies_vide": 1
+ },
+ "mesures_suspectes": {
+  "seuils": {
+   "parc": {
+    "nucleaire": 1.5,
+    "thermique": 1.5,
+    "hydraulique": 1.5,
+    "bioenergies": 1.5,
+    "eolien": 1.2,
+    "solaire": 1.2
+   },
+   "saut": 0.25,
+   "solaire": {
+    "pic_mw": 25,
+    "pic_rapport": 3,
+    "nuit_mw": 15
+   },
+   "periodes": [
+    [
+     "76",
+     "thermique",
+     "2016-01-18 06:00",
+     "2016-01-26 14:30"
+    ],
+    [
+     "44",
+     "solaire",
+     "2018-01-01 00:00",
+     "2019-12-31 23:30"
+    ],
+    [
+     "44",
+     "solaire",
+     "2025-06-30 00:00",
+     "2025-06-30 23:30"
+    ],
+    [
+     "44",
+     "consommation",
+     "2025-06-30 08:00",
+     "2025-06-30 20:00"
+    ],
+    [
+     "11",
+     "consommation",
+     "2018-12-02 00:30",
+     "2018-12-03 00:00"
+    ],
+    [
+     "11",
+     "ech_physiques",
+     "2018-12-02 00:30",
+     "2018-12-03 00:00"
+    ],
+    [
+     "53",
+     "consommation",
+     "2018-12-02 06:30",
+     "2018-12-03 00:00"
+    ],
+    [
+     "53",
+     "ech_physiques",
+     "2018-12-02 06:30",
+     "2018-12-03 00:00"
+    ],
+    [
+     "52",
+     "consommation",
+     "2018-12-02 06:30",
+     "2018-12-02 17:30"
+    ],
+    [
+     "52",
+     "ech_physiques",
+     "2018-12-02 06:30",
+     "2018-12-02 17:30"
+    ],
+    [
+     "24",
+     "consommation",
+     "2018-12-02 10:30",
+     "2018-12-02 19:00"
+    ],
+    [
+     "24",
+     "ech_physiques",
+     "2018-12-02 10:30",
+     "2018-12-02 19:00"
+    ],
+    [
+     "75",
+     "consommation",
+     "2018-12-02 07:30",
+     "2018-12-02 17:00"
+    ],
+    [
+     "75",
+     "ech_physiques",
+     "2018-12-02 07:30",
+     "2018-12-02 17:00"
+    ],
+    [
+     "27",
+     "consommation",
+     "2019-08-01 23:30",
+     "2019-08-06 08:00"
+    ],
+    [
+     "27",
+     "ech_physiques",
+     "2019-08-01 23:30",
+     "2019-08-06 08:00"
+    ],
+    [
+     "24",
+     "consommation",
+     "2020-12-11 00:30",
+     "2020-12-14 00:00"
+    ],
+    [
+     "24",
+     "ech_physiques",
+     "2020-12-11 00:30",
+     "2020-12-14 00:00"
+    ],
+    [
+     "28",
+     "consommation",
+     "2022-07-03 00:30",
+     "2022-07-04 00:00"
+    ],
+    [
+     "28",
+     "ech_physiques",
+     "2022-07-03 00:30",
+     "2022-07-04 00:00"
+    ],
+    [
+     "27",
+     "consommation",
+     "2024-04-13 16:00",
+     "2024-04-13 18:30"
+    ],
+    [
+     "27",
+     "ech_physiques",
+     "2024-04-13 16:00",
+     "2024-04-13 18:30"
+    ],
+    [
+     "53",
+     "consommation",
+     "2024-04-13 16:00",
+     "2024-04-13 17:30"
+    ],
+    [
+     "53",
+     "ech_physiques",
+     "2024-04-13 16:00",
+     "2024-04-13 17:30"
+    ],
+    [
+     "24",
+     "consommation",
+     "2024-04-15 07:00",
+     "2024-04-15 12:00"
+    ],
+    [
+     "24",
+     "ech_physiques",
+     "2024-04-15 07:00",
+     "2024-04-15 12:00"
+    ],
+    [
+     "27",
+     "consommation",
+     "2024-04-15 10:30",
+     "2024-04-15 12:00"
+    ],
+    [
+     "27",
+     "ech_physiques",
+     "2024-04-15 10:30",
+     "2024-04-15 12:00"
+    ],
+    [
+     "24",
+     "consommation",
+     "2024-04-15 16:00",
+     "2024-04-16 00:00"
+    ],
+    [
+     "24",
+     "ech_physiques",
+     "2024-04-15 16:00",
+     "2024-04-16 00:00"
+    ],
+    [
+     "24",
+     "consommation",
+     "2025-10-20 11:00",
+     "2025-10-21 12:30"
+    ],
+    [
+     "24",
+     "ech_physiques",
+     "2025-10-20 11:00",
+     "2025-10-21 12:30"
+    ],
+    [
+     "24",
+     "consommation",
+     "2019-09-06 06:30",
+     "2019-09-07 00:30"
+    ],
+    [
+     "24",
+     "ech_physiques",
+     "2019-09-06 06:30",
+     "2019-09-07 00:30"
+    ],
+    [
+     "24",
+     "consommation",
+     "2020-04-29 04:30",
+     "2020-05-01 23:00"
+    ],
+    [
+     "24",
+     "ech_physiques",
+     "2020-04-29 04:30",
+     "2020-05-01 23:00"
+    ],
+    [
+     "24",
+     "consommation",
+     "2019-09-05 06:30",
+     "2019-09-06 01:00"
+    ],
+    [
+     "24",
+     "consommation",
+     "2023-03-26 05:30",
+     "2023-03-26 14:30"
+    ],
+    [
+     "24",
+     "consommation",
+     "2025-05-18 03:30",
+     "2025-05-19 03:30"
+    ],
+    [
+     "28",
+     "eolien",
+     "2019-05-01 00:30",
+     "2019-05-01 02:00"
+    ],
+    [
+     "28",
+     "consommation",
+     "2019-05-01 00:30",
+     "2019-05-01 02:00"
+    ],
+    [
+     "32",
+     "solaire",
+     "2025-01-03 12:30",
+     "2025-01-03 13:00"
+    ]
+   ]
+  },
+  "par_regle": [
+   {
+    "regle": "bloc_incoherent",
+    "champ": "consommation",
+    "mesures": 811,
+    "jours_region": 69,
+    "premiere": "2018-12-02",
+    "derniere": "2024-05-11"
+   },
+   {
+    "regle": "bloc_incoherent",
+    "champ": "ech_physiques",
+    "mesures": 718,
+    "jours_region": 61,
+    "premiere": "2018-12-02",
+    "derniere": "2024-04-16"
+   },
+   {
+    "regle": "consommation_nulle",
+    "champ": "consommation",
+    "mesures": 1,
+    "jours_region": 1,
+    "premiere": "2026-08-23",
+    "derniere": "2026-08-23"
+   },
+   {
+    "regle": "consommation_nulle",
+    "champ": "ech_physiques",
+    "mesures": 1,
+    "jours_region": 1,
+    "premiere": "2026-08-23",
+    "derniere": "2026-08-23"
+   },
+   {
+    "regle": "periode_incoherente",
+    "champ": "consommation",
+    "mesures": 947,
+    "jours_region": 37,
+    "premiere": "2018-12-02",
+    "derniere": "2025-10-21"
+   },
+   {
+    "regle": "periode_incoherente",
+    "champ": "ech_physiques",
+    "mesures": 812,
+    "jours_region": 31,
+    "premiere": "2018-12-02",
+    "derniere": "2025-10-21"
+   },
+   {
+    "regle": "periode_incoherente",
+    "champ": "eolien",
+    "mesures": 4,
+    "jours_region": 1,
+    "premiere": "2019-05-01",
+    "derniere": "2019-05-01"
+   },
+   {
+    "regle": "periode_incoherente",
+    "champ": "solaire",
+    "mesures": 35086,
+    "jours_region": 732,
+    "premiere": "2018-01-01",
+    "derniere": "2025-06-30"
+   },
+   {
+    "regle": "periode_incoherente",
+    "champ": "thermique",
+    "mesures": 402,
+    "jours_region": 9,
+    "premiere": "2016-01-18",
+    "derniere": "2016-01-26"
+   },
+   {
+    "regle": "saut_de_consommation",
+    "champ": "consommation",
+    "mesures": 194,
+    "jours_region": 164,
+    "premiere": "2019-06-29",
+    "derniere": "2026-08-23"
+   },
+   {
+    "regle": "saut_de_consommation",
+    "champ": "ech_physiques",
+    "mesures": 126,
+    "jours_region": 108,
+    "premiere": "2019-06-29",
+    "derniere": "2026-08-23"
+   },
+   {
+    "regle": "solaire_impossible",
+    "champ": "solaire",
+    "mesures": 55,
+    "jours_region": 38,
+    "premiere": "2018-02-18",
+    "derniere": "2021-12-24"
+   },
+   {
+    "regle": "superieure_au_parc",
+    "champ": "bioenergies",
+    "mesures": 27,
+    "jours_region": 13,
+    "premiere": "2018-07-10",
+    "derniere": "2021-04-17"
+   },
+   {
+    "regle": "superieure_au_parc",
+    "champ": "eolien",
+    "mesures": 6,
+    "jours_region": 1,
+    "premiere": "2013-12-01",
+    "derniere": "2013-12-01"
+   },
+   {
+    "regle": "superieure_au_parc",
+    "champ": "hydraulique",
+    "mesures": 76,
+    "jours_region": 72,
+    "premiere": "2018-01-03",
+    "derniere": "2021-12-02"
+   },
+   {
+    "regle": "superieure_au_parc",
+    "champ": "solaire",
+    "mesures": 238,
+    "jours_region": 47,
+    "premiere": "2018-02-13",
+    "derniere": "2025-06-30"
+   },
+   {
+    "regle": "superieure_au_parc",
+    "champ": "thermique",
+    "mesures": 286,
+    "jours_region": 9,
+    "premiere": "2016-01-18",
+    "derniere": "2016-01-26"
+   }
+  ],
+  "ensemble": {
+   "mesures": 38881,
+   "jours_region": 1116,
+   "jours_region_conso_ou_echanges": 254
+  },
+  "regle_1_5_seule": {
+   "mesures": 405
+  },
+  "sauts_par_annee_et_seuil": [
+   {
+    "annee": "2013",
+    "au_dela_de_10_pct": 853,
+    "au_dela_de_20_pct": 1,
+    "au_dela_de_25_pct": 0,
+    "au_dela_de_30_pct": 0
+   },
+   {
+    "annee": "2014",
+    "au_dela_de_10_pct": 1062,
+    "au_dela_de_20_pct": 0,
+    "au_dela_de_25_pct": 0,
+    "au_dela_de_30_pct": 0
+   },
+   {
+    "annee": "2015",
+    "au_dela_de_10_pct": 890,
+    "au_dela_de_20_pct": 5,
+    "au_dela_de_25_pct": 0,
+    "au_dela_de_30_pct": 0
+   },
+   {
+    "annee": "2016",
+    "au_dela_de_10_pct": 876,
+    "au_dela_de_20_pct": 1,
+    "au_dela_de_25_pct": 0,
+    "au_dela_de_30_pct": 0
+   },
+   {
+    "annee": "2017",
+    "au_dela_de_10_pct": 944,
+    "au_dela_de_20_pct": 0,
+    "au_dela_de_25_pct": 0,
+    "au_dela_de_30_pct": 0
+   },
+   {
+    "annee": "2018",
+    "au_dela_de_10_pct": 815,
+    "au_dela_de_20_pct": 0,
+    "au_dela_de_25_pct": 0,
+    "au_dela_de_30_pct": 0
+   },
+   {
+    "annee": "2019",
+    "au_dela_de_10_pct": 620,
+    "au_dela_de_20_pct": 3,
+    "au_dela_de_25_pct": 2,
+    "au_dela_de_30_pct": 1
+   },
+   {
+    "annee": "2020",
+    "au_dela_de_10_pct": 529,
+    "au_dela_de_20_pct": 5,
+    "au_dela_de_25_pct": 2,
+    "au_dela_de_30_pct": 0
+   },
+   {
+    "annee": "2021",
+    "au_dela_de_10_pct": 331,
+    "au_dela_de_20_pct": 11,
+    "au_dela_de_25_pct": 4,
+    "au_dela_de_30_pct": 3
+   },
+   {
+    "annee": "2022",
+    "au_dela_de_10_pct": 2683,
+    "au_dela_de_20_pct": 248,
+    "au_dela_de_25_pct": 97,
+    "au_dela_de_30_pct": 34
+   },
+   {
+    "annee": "2023",
+    "au_dela_de_10_pct": 3613,
+    "au_dela_de_20_pct": 264,
+    "au_dela_de_25_pct": 79,
+    "au_dela_de_30_pct": 39
+   },
+   {
+    "annee": "2024",
+    "au_dela_de_10_pct": 325,
+    "au_dela_de_20_pct": 12,
+    "au_dela_de_25_pct": 8,
+    "au_dela_de_30_pct": 6
+   },
+   {
+    "annee": "2025",
+    "au_dela_de_10_pct": 203,
+    "au_dela_de_20_pct": 2,
+    "au_dela_de_25_pct": 1,
+    "au_dela_de_30_pct": 0
+   },
+   {
+    "annee": "2026",
+    "au_dela_de_10_pct": 87,
+    "au_dela_de_20_pct": 2,
+    "au_dela_de_25_pct": 2,
+    "au_dela_de_30_pct": 2
+   }
+  ],
+  "extremes_du_jour_touches": {
+   "sauts": 194,
+   "pointe_ou_creux_du_jour": 153
+  },
+  "constats_2025_sans_elles": {
+   "part_solaire_annee_pct": 7.32,
+   "part_solaire_13h_15h_pct": 21.02,
+   "exportatrices": 101084,
+   "exportatrices_sans_elles": 101032
+  }
+ },
+ "blocs_incoherents": {
+  "seuils": {
+   "ecart": 0.2,
+   "marche": 0.15,
+   "compensation": 0.5,
+   "demi_heures": 3,
+   "jours": 21,
+   "extension": 0.12,
+   "marche_en_face": 0.667
+  },
+  "blocs": [
+   {
+    "region": "75",
+    "debut": "2018-12-02 07:00",
+    "fin": "2018-12-02 19:00",
+    "demi_heures": 25,
+    "dont_au_dela_de_20_pct": 11,
+    "en_face_de": null,
+    "ecart_moyen_pct": -22.3,
+    "ecart_moyen_mw": -1085,
+    "marche_echanges_sur_marche_conso": 1.03
+   },
+   {
+    "region": "24",
+    "debut": "2018-12-02 17:00",
+    "fin": "2018-12-02 19:00",
+    "demi_heures": 5,
+    "dont_au_dela_de_20_pct": 5,
+    "en_face_de": null,
+    "ecart_moyen_pct": 30.1,
+    "ecart_moyen_mw": 683,
+    "marche_echanges_sur_marche_conso": 1.01
+   },
+   {
+    "region": "27",
+    "debut": "2019-08-04 13:30",
+    "fin": "2019-08-06 08:00",
+    "demi_heures": 86,
+    "dont_au_dela_de_20_pct": 16,
+    "en_face_de": null,
+    "ecart_moyen_pct": -30.1,
+    "ecart_moyen_mw": -543,
+    "marche_echanges_sur_marche_conso": 0.97
+   },
+   {
+    "region": "11",
+    "debut": "2019-08-18 11:30",
+    "fin": "2019-08-18 14:00",
+    "demi_heures": 6,
+    "dont_au_dela_de_20_pct": 0,
+    "en_face_de": "24",
+    "ecart_moyen_pct": -13.1,
+    "ecart_moyen_mw": -772,
+    "marche_echanges_sur_marche_conso": 0.99
+   },
+   {
+    "region": "24",
+    "debut": "2019-08-18 11:30",
+    "fin": "2019-08-18 14:30",
+    "demi_heures": 7,
+    "dont_au_dela_de_20_pct": 3,
+    "en_face_de": null,
+    "ecart_moyen_pct": 20.8,
+    "ecart_moyen_mw": 302,
+    "marche_echanges_sur_marche_conso": 1.1
+   },
+   {
+    "region": "24",
+    "debut": "2019-09-07 11:30",
+    "fin": "2019-09-08 00:00",
+    "demi_heures": 26,
+    "dont_au_dela_de_20_pct": 24,
+    "en_face_de": null,
+    "ecart_moyen_pct": 28.2,
+    "ecart_moyen_mw": 454,
+    "marche_echanges_sur_marche_conso": 0.99
+   },
+   {
+    "region": "24",
+    "debut": "2019-09-09 06:30",
+    "fin": "2019-09-10 01:00",
+    "demi_heures": 38,
+    "dont_au_dela_de_20_pct": 37,
+    "en_face_de": null,
+    "ecart_moyen_pct": 33.1,
+    "ecart_moyen_mw": 639,
+    "marche_echanges_sur_marche_conso": 1.07
+   },
+   {
+    "region": "24",
+    "debut": "2019-09-22 02:30",
+    "fin": "2019-09-22 16:30",
+    "demi_heures": 29,
+    "dont_au_dela_de_20_pct": 3,
+    "en_face_de": null,
+    "ecart_moyen_pct": 21.8,
+    "ecart_moyen_mw": 295,
+    "marche_echanges_sur_marche_conso": 0.95
+   },
+   {
+    "region": "24",
+    "debut": "2020-04-19 04:30",
+    "fin": "2020-04-19 09:30",
+    "demi_heures": 11,
+    "dont_au_dela_de_20_pct": 6,
+    "en_face_de": null,
+    "ecart_moyen_pct": 20.8,
+    "ecart_moyen_mw": 255,
+    "marche_echanges_sur_marche_conso": -0.27
+   },
+   {
+    "region": "32",
+    "debut": "2020-11-23 11:00",
+    "fin": "2020-11-23 14:00",
+    "demi_heures": 7,
+    "dont_au_dela_de_20_pct": 0,
+    "en_face_de": "28",
+    "ecart_moyen_pct": -17.9,
+    "ecart_moyen_mw": -1246,
+    "marche_echanges_sur_marche_conso": 1.04
+   },
+   {
+    "region": "28",
+    "debut": "2020-11-23 11:30",
+    "fin": "2020-11-23 14:00",
+    "demi_heures": 6,
+    "dont_au_dela_de_20_pct": 4,
+    "en_face_de": null,
+    "ecart_moyen_pct": 20.1,
+    "ecart_moyen_mw": 787,
+    "marche_echanges_sur_marche_conso": 0.99
+   },
+   {
+    "region": "28",
+    "debut": "2020-11-23 15:00",
+    "fin": "2020-11-23 16:00",
+    "demi_heures": 3,
+    "dont_au_dela_de_20_pct": 3,
+    "en_face_de": null,
+    "ecart_moyen_pct": -30.0,
+    "ecart_moyen_mw": -1077,
+    "marche_echanges_sur_marche_conso": 0.99
+   },
+   {
+    "region": "28",
+    "debut": "2020-11-24 10:30",
+    "fin": "2020-11-24 18:00",
+    "demi_heures": 16,
+    "dont_au_dela_de_20_pct": 15,
+    "en_face_de": null,
+    "ecart_moyen_pct": 22.4,
+    "ecart_moyen_mw": 862,
+    "marche_echanges_sur_marche_conso": 1.0
+   },
+   {
+    "region": "32",
+    "debut": "2020-11-24 10:30",
+    "fin": "2020-11-24 18:00",
+    "demi_heures": 16,
+    "dont_au_dela_de_20_pct": 0,
+    "en_face_de": "28",
+    "ecart_moyen_pct": -20.7,
+    "ecart_moyen_mw": -1415,
+    "marche_echanges_sur_marche_conso": 1.02
+   },
+   {
+    "region": "28",
+    "debut": "2020-12-03 09:30",
+    "fin": "2020-12-03 12:00",
+    "demi_heures": 6,
+    "dont_au_dela_de_20_pct": 4,
+    "en_face_de": null,
+    "ecart_moyen_pct": -19.0,
+    "ecart_moyen_mw": -802,
+    "marche_echanges_sur_marche_conso": 0.98
+   },
+   {
+    "region": "28",
+    "debut": "2020-12-03 12:30",
+    "fin": "2020-12-03 15:30",
+    "demi_heures": 7,
+    "dont_au_dela_de_20_pct": 3,
+    "en_face_de": null,
+    "ecart_moyen_pct": 21.9,
+    "ecart_moyen_mw": 909,
+    "marche_echanges_sur_marche_conso": 0.98
+   },
+   {
+    "region": "32",
+    "debut": "2020-12-03 14:30",
+    "fin": "2020-12-03 15:30",
+    "demi_heures": 3,
+    "dont_au_dela_de_20_pct": 0,
+    "en_face_de": "28",
+    "ecart_moyen_pct": -13.7,
+    "ecart_moyen_mw": -979,
+    "marche_echanges_sur_marche_conso": 0.88
+   },
+   {
+    "region": "24",
+    "debut": "2020-12-11 00:30",
+    "fin": "2020-12-11 12:00",
+    "demi_heures": 24,
+    "dont_au_dela_de_20_pct": 15,
+    "en_face_de": null,
+    "ecart_moyen_pct": 36.4,
+    "ecart_moyen_mw": 959,
+    "marche_echanges_sur_marche_conso": 0.86
+   },
+   {
+    "region": "24",
+    "debut": "2020-12-13 14:00",
+    "fin": "2020-12-14 00:00",
+    "demi_heures": 21,
+    "dont_au_dela_de_20_pct": 19,
+    "en_face_de": null,
+    "ecart_moyen_pct": 31.0,
+    "ecart_moyen_mw": 737,
+    "marche_echanges_sur_marche_conso": 1.01
+   },
+   {
+    "region": "28",
+    "debut": "2021-01-20 13:30",
+    "fin": "2021-01-20 16:00",
+    "demi_heures": 6,
+    "dont_au_dela_de_20_pct": 6,
+    "en_face_de": null,
+    "ecart_moyen_pct": -27.7,
+    "ecart_moyen_mw": -1142,
+    "marche_echanges_sur_marche_conso": 1.0
+   },
+   {
+    "region": "32",
+    "debut": "2021-01-20 13:30",
+    "fin": "2021-01-20 16:00",
+    "demi_heures": 6,
+    "dont_au_dela_de_20_pct": 0,
+    "en_face_de": "28",
+    "ecart_moyen_pct": 15.2,
+    "ecart_moyen_mw": 1095,
+    "marche_echanges_sur_marche_conso": 0.91
+   },
+   {
+    "region": "28",
+    "debut": "2021-02-19 12:30",
+    "fin": "2021-02-19 23:00",
+    "demi_heures": 22,
+    "dont_au_dela_de_20_pct": 19,
+    "en_face_de": null,
+    "ecart_moyen_pct": 25.6,
+    "ecart_moyen_mw": 940,
+    "marche_echanges_sur_marche_conso": 0.97
+   },
+   {
+    "region": "93",
+    "debut": "2021-04-17 11:00",
+    "fin": "2021-04-17 12:30",
+    "demi_heures": 4,
+    "dont_au_dela_de_20_pct": 4,
+    "en_face_de": null,
+    "ecart_moyen_pct": 26.4,
+    "ecart_moyen_mw": 1312,
+    "marche_echanges_sur_marche_conso": 0.19
+   },
+   {
+    "region": "28",
+    "debut": "2021-06-08 00:30",
+    "fin": "2021-06-09 00:00",
+    "demi_heures": 48,
+    "dont_au_dela_de_20_pct": 46,
+    "en_face_de": null,
+    "ecart_moyen_pct": 25.3,
+    "ecart_moyen_mw": 671,
+    "marche_echanges_sur_marche_conso": 0.86
+   },
+   {
+    "region": "76",
+    "debut": "2021-08-04 12:00",
+    "fin": "2021-08-04 14:00",
+    "demi_heures": 5,
+    "dont_au_dela_de_20_pct": 0,
+    "en_face_de": "93",
+    "ecart_moyen_pct": 19.2,
+    "ecart_moyen_mw": 822,
+    "marche_echanges_sur_marche_conso": 1.04
+   },
+   {
+    "region": "93",
+    "debut": "2021-08-04 12:00",
+    "fin": "2021-08-04 14:00",
+    "demi_heures": 5,
+    "dont_au_dela_de_20_pct": 4,
+    "en_face_de": null,
+    "ecart_moyen_pct": -20.7,
+    "ecart_moyen_mw": -1009,
+    "marche_echanges_sur_marche_conso": 1.02
+   },
+   {
+    "region": "27",
+    "debut": "2022-01-18 07:30",
+    "fin": "2022-01-18 11:00",
+    "demi_heures": 8,
+    "dont_au_dela_de_20_pct": 8,
+    "en_face_de": null,
+    "ecart_moyen_pct": -30.8,
+    "ecart_moyen_mw": -1134,
+    "marche_echanges_sur_marche_conso": 0.88
+   },
+   {
+    "region": "24",
+    "debut": "2022-05-31 19:30",
+    "fin": "2022-06-01 00:00",
+    "demi_heures": 10,
+    "dont_au_dela_de_20_pct": 10,
+    "en_face_de": null,
+    "ecart_moyen_pct": 148.6,
+    "ecart_moyen_mw": 2608,
+    "marche_echanges_sur_marche_conso": 1.0
+   },
+   {
+    "region": "52",
+    "debut": "2022-05-31 19:30",
+    "fin": "2022-06-01 00:00",
+    "demi_heures": 10,
+    "dont_au_dela_de_20_pct": 10,
+    "en_face_de": null,
+    "ecart_moyen_pct": -68.4,
+    "ecart_moyen_mw": -1813,
+    "marche_echanges_sur_marche_conso": 1.0
+   },
+   {
+    "region": "53",
+    "debut": "2022-05-31 19:30",
+    "fin": "2022-06-01 00:00",
+    "demi_heures": 10,
+    "dont_au_dela_de_20_pct": 10,
+    "en_face_de": null,
+    "ecart_moyen_pct": -44.0,
+    "ecart_moyen_mw": -933,
+    "marche_echanges_sur_marche_conso": 1.12
+   },
+   {
+    "region": "28",
+    "debut": "2022-07-03 00:30",
+    "fin": "2022-07-04 00:00",
+    "demi_heures": 48,
+    "dont_au_dela_de_20_pct": 27,
+    "en_face_de": null,
+    "ecart_moyen_pct": -36.2,
+    "ecart_moyen_mw": -737,
+    "marche_echanges_sur_marche_conso": 0.73
+   },
+   {
+    "region": "24",
+    "debut": "2022-07-05 10:00",
+    "fin": "2022-07-05 11:00",
+    "demi_heures": 3,
+    "dont_au_dela_de_20_pct": 3,
+    "en_face_de": null,
+    "ecart_moyen_pct": 24.4,
+    "ecart_moyen_mw": 460,
+    "marche_echanges_sur_marche_conso": 1.06
+   },
+   {
+    "region": "27",
+    "debut": "2023-08-04 18:00",
+    "fin": "2023-08-04 20:30",
+    "demi_heures": 6,
+    "dont_au_dela_de_20_pct": 4,
+    "en_face_de": null,
+    "ecart_moyen_pct": -25.2,
+    "ecart_moyen_mw": -446,
+    "marche_echanges_sur_marche_conso": 0.97
+   },
+   {
+    "region": "52",
+    "debut": "2023-10-31 11:30",
+    "fin": "2023-11-01 05:30",
+    "demi_heures": 37,
+    "dont_au_dela_de_20_pct": 16,
+    "en_face_de": null,
+    "ecart_moyen_pct": 21.4,
+    "ecart_moyen_mw": 602,
+    "marche_echanges_sur_marche_conso": 0.88
+   },
+   {
+    "region": "75",
+    "debut": "2023-10-31 11:30",
+    "fin": "2023-11-01 01:00",
+    "demi_heures": 28,
+    "dont_au_dela_de_20_pct": 0,
+    "en_face_de": "52",
+    "ecart_moyen_pct": -16.1,
+    "ecart_moyen_mw": -735,
+    "marche_echanges_sur_marche_conso": 1.2
+   },
+   {
+    "region": "32",
+    "debut": "2024-04-10 03:00",
+    "fin": "2024-04-10 08:30",
+    "demi_heures": 12,
+    "dont_au_dela_de_20_pct": 11,
+    "en_face_de": null,
+    "ecart_moyen_pct": -46.1,
+    "ecart_moyen_mw": -2428,
+    "marche_echanges_sur_marche_conso": 1.02
+   },
+   {
+    "region": "84",
+    "debut": "2024-04-10 05:00",
+    "fin": "2024-04-10 08:30",
+    "demi_heures": 8,
+    "dont_au_dela_de_20_pct": 6,
+    "en_face_de": null,
+    "ecart_moyen_pct": 41.1,
+    "ecart_moyen_mw": 3064,
+    "marche_echanges_sur_marche_conso": 0.97
+   },
+   {
+    "region": "27",
+    "debut": "2024-04-10 05:30",
+    "fin": "2024-04-10 08:30",
+    "demi_heures": 7,
+    "dont_au_dela_de_20_pct": 5,
+    "en_face_de": null,
+    "ecart_moyen_pct": -28.9,
+    "ecart_moyen_mw": -701,
+    "marche_echanges_sur_marche_conso": 0.95
+   },
+   {
+    "region": "76",
+    "debut": "2024-04-10 05:30",
+    "fin": "2024-04-10 08:30",
+    "demi_heures": 7,
+    "dont_au_dela_de_20_pct": 7,
+    "en_face_de": null,
+    "ecart_moyen_pct": 27.1,
+    "ecart_moyen_mw": 1040,
+    "marche_echanges_sur_marche_conso": 1.15
+   },
+   {
+    "region": "28",
+    "debut": "2024-04-13 11:00",
+    "fin": "2024-04-13 17:00",
+    "demi_heures": 13,
+    "dont_au_dela_de_20_pct": 11,
+    "en_face_de": null,
+    "ecart_moyen_pct": -45.9,
+    "ecart_moyen_mw": -1122,
+    "marche_echanges_sur_marche_conso": 0.68
+   },
+   {
+    "region": "32",
+    "debut": "2024-04-13 11:30",
+    "fin": "2024-04-14 00:00",
+    "demi_heures": 26,
+    "dont_au_dela_de_20_pct": 26,
+    "en_face_de": null,
+    "ecart_moyen_pct": 59.5,
+    "ecart_moyen_mw": 2636,
+    "marche_echanges_sur_marche_conso": 0.8
+   },
+   {
+    "region": "76",
+    "debut": "2024-04-13 11:30",
+    "fin": "2024-04-13 17:00",
+    "demi_heures": 12,
+    "dont_au_dela_de_20_pct": 9,
+    "en_face_de": null,
+    "ecart_moyen_pct": -25.1,
+    "ecart_moyen_mw": -827,
+    "marche_echanges_sur_marche_conso": 1.12
+   },
+   {
+    "region": "44",
+    "debut": "2024-04-13 12:30",
+    "fin": "2024-04-13 15:00",
+    "demi_heures": 6,
+    "dont_au_dela_de_20_pct": 5,
+    "en_face_de": null,
+    "ecart_moyen_pct": 25.9,
+    "ecart_moyen_mw": 1064,
+    "marche_echanges_sur_marche_conso": 0.91
+   },
+   {
+    "region": "27",
+    "debut": "2024-04-13 15:30",
+    "fin": "2024-04-14 00:00",
+    "demi_heures": 18,
+    "dont_au_dela_de_20_pct": 5,
+    "en_face_de": null,
+    "ecart_moyen_pct": 24.8,
+    "ecart_moyen_mw": 430,
+    "marche_echanges_sur_marche_conso": 0.97
+   },
+   {
+    "region": "44",
+    "debut": "2024-04-13 16:00",
+    "fin": "2024-04-13 22:00",
+    "demi_heures": 13,
+    "dont_au_dela_de_20_pct": 11,
+    "en_face_de": null,
+    "ecart_moyen_pct": -37.0,
+    "ecart_moyen_mw": -1389,
+    "marche_echanges_sur_marche_conso": 1.0
+   },
+   {
+    "region": "84",
+    "debut": "2024-04-13 16:00",
+    "fin": "2024-04-14 00:00",
+    "demi_heures": 17,
+    "dont_au_dela_de_20_pct": 15,
+    "en_face_de": null,
+    "ecart_moyen_pct": -36.9,
+    "ecart_moyen_mw": -2074,
+    "marche_echanges_sur_marche_conso": 1.43
+   },
+   {
+    "region": "75",
+    "debut": "2024-04-13 17:30",
+    "fin": "2024-04-13 20:00",
+    "demi_heures": 6,
+    "dont_au_dela_de_20_pct": 5,
+    "en_face_de": null,
+    "ecart_moyen_pct": 27.4,
+    "ecart_moyen_mw": 961,
+    "marche_echanges_sur_marche_conso": 0.85
+   },
+   {
+    "region": "76",
+    "debut": "2024-04-13 17:30",
+    "fin": "2024-04-13 21:00",
+    "demi_heures": 8,
+    "dont_au_dela_de_20_pct": 8,
+    "en_face_de": null,
+    "ecart_moyen_pct": 47.8,
+    "ecart_moyen_mw": 1507,
+    "marche_echanges_sur_marche_conso": 1.12
+   },
+   {
+    "region": "24",
+    "debut": "2024-04-13 18:30",
+    "fin": "2024-04-14 00:00",
+    "demi_heures": 12,
+    "dont_au_dela_de_20_pct": 12,
+    "en_face_de": null,
+    "ecart_moyen_pct": 49.1,
+    "ecart_moyen_mw": 814,
+    "marche_echanges_sur_marche_conso": 1.03
+   },
+   {
+    "region": "52",
+    "debut": "2024-04-13 20:00",
+    "fin": "2024-04-14 00:00",
+    "demi_heures": 9,
+    "dont_au_dela_de_20_pct": 8,
+    "en_face_de": null,
+    "ecart_moyen_pct": -38.5,
+    "ecart_moyen_mw": -911,
+    "marche_echanges_sur_marche_conso": 1.0
+   },
+   {
+    "region": "75",
+    "debut": "2024-04-13 21:30",
+    "fin": "2024-04-14 00:00",
+    "demi_heures": 6,
+    "dont_au_dela_de_20_pct": 5,
+    "en_face_de": null,
+    "ecart_moyen_pct": -21.0,
+    "ecart_moyen_mw": -789,
+    "marche_echanges_sur_marche_conso": 1.0
+   },
+   {
+    "region": "24",
+    "debut": "2024-04-15 15:00",
+    "fin": "2024-04-15 17:00",
+    "demi_heures": 5,
+    "dont_au_dela_de_20_pct": 3,
+    "en_face_de": null,
+    "ecart_moyen_pct": -21.3,
+    "ecart_moyen_mw": -405,
+    "marche_echanges_sur_marche_conso": 1.01
+   },
+   {
+    "region": "32",
+    "debut": "2024-04-15 15:30",
+    "fin": "2024-04-16 00:00",
+    "demi_heures": 18,
+    "dont_au_dela_de_20_pct": 12,
+    "en_face_de": null,
+    "ecart_moyen_pct": 27.0,
+    "ecart_moyen_mw": 1343,
+    "marche_echanges_sur_marche_conso": 0.96
+   },
+   {
+    "region": "76",
+    "debut": "2024-04-15 18:30",
+    "fin": "2024-04-15 21:30",
+    "demi_heures": 7,
+    "dont_au_dela_de_20_pct": 6,
+    "en_face_de": null,
+    "ecart_moyen_pct": -30.5,
+    "ecart_moyen_mw": -1178,
+    "marche_echanges_sur_marche_conso": 1.33
+   },
+   {
+    "region": "24",
+    "debut": "2024-05-11 17:30",
+    "fin": "2024-05-11 18:30",
+    "demi_heures": 3,
+    "dont_au_dela_de_20_pct": 3,
+    "en_face_de": null,
+    "ecart_moyen_pct": 24.0,
+    "ecart_moyen_mw": 340,
+    "marche_echanges_sur_marche_conso": 7.57
+   }
+  ],
+  "blocs_par_annee": [
+   {
+    "annee": "2018",
+    "blocs": 2,
+    "en_face": 0,
+    "demi_heures": 30
+   },
+   {
+    "annee": "2019",
+    "blocs": 5,
+    "en_face": 1,
+    "demi_heures": 192
+   },
+   {
+    "annee": "2020",
+    "blocs": 8,
+    "en_face": 3,
+    "demi_heures": 120
+   },
+   {
+    "annee": "2021",
+    "blocs": 5,
+    "en_face": 2,
+    "demi_heures": 96
+   },
+   {
+    "annee": "2022",
+    "blocs": 6,
+    "en_face": 0,
+    "demi_heures": 89
+   },
+   {
+    "annee": "2023",
+    "blocs": 2,
+    "en_face": 1,
+    "demi_heures": 71
+   },
+   {
+    "annee": "2024",
+    "blocs": 20,
+    "en_face": 0,
+    "demi_heures": 213
+   }
+  ],
+  "longs_ecarts_non_designes": [
+   {
+    "region": "93",
+    "debut": "2013-01-01 09:00",
+    "fin": "2013-01-01 18:00",
+    "demi_heures": 19,
+    "ecart_moyen_pct": 24.4,
+    "ecart_moyen_mw": 1055
+   },
+   {
+    "region": "53",
+    "debut": "2013-03-03 11:30",
+    "fin": "2013-03-03 18:00",
+    "demi_heures": 14,
+    "ecart_moyen_pct": 22.6,
+    "ecart_moyen_mw": 592
+   },
+   {
+    "region": "53",
+    "debut": "2013-03-30 10:00",
+    "fin": "2013-03-30 19:30",
+    "demi_heures": 20,
+    "ecart_moyen_pct": 25.6,
+    "ecart_moyen_mw": 734
+   },
+   {
+    "region": "52",
+    "debut": "2013-03-30 15:00",
+    "fin": "2013-03-30 19:00",
+    "demi_heures": 9,
+    "ecart_moyen_pct": 24.2,
+    "ecart_moyen_mw": 764
+   },
+   {
+    "region": "53",
+    "debut": "2013-04-05 14:00",
+    "fin": "2013-04-05 19:30",
+    "demi_heures": 12,
+    "ecart_moyen_pct": 23.3,
+    "ecart_moyen_mw": 781
+   },
+   {
+    "region": "53",
+    "debut": "2013-04-07 15:00",
+    "fin": "2013-04-07 19:30",
+    "demi_heures": 10,
+    "ecart_moyen_pct": 23.5,
+    "ecart_moyen_mw": 528
+   },
+   {
+    "region": "53",
+    "debut": "2013-04-13 15:30",
+    "fin": "2013-04-13 20:00",
+    "demi_heures": 10,
+    "ecart_moyen_pct": 24.4,
+    "ecart_moyen_mw": 521
+   },
+   {
+    "region": "76",
+    "debut": "2013-04-29 13:30",
+    "fin": "2013-04-29 22:30",
+    "demi_heures": 19,
+    "ecart_moyen_pct": 26.2,
+    "ecart_moyen_mw": 1093
+   },
+   {
+    "region": "76",
+    "debut": "2013-11-29 04:00",
+    "fin": "2013-11-29 07:30",
+    "demi_heures": 8,
+    "ecart_moyen_pct": 21.3,
+    "ecart_moyen_mw": 1128
+   },
+   {
+    "region": "27",
+    "debut": "2014-12-19 02:00",
+    "fin": "2014-12-19 06:00",
+    "demi_heures": 9,
+    "ecart_moyen_pct": -21.0,
+    "ecart_moyen_mw": -490
+   },
+   {
+    "region": "27",
+    "debut": "2014-12-25 01:30",
+    "fin": "2014-12-25 10:00",
+    "demi_heures": 18,
+    "ecart_moyen_pct": -25.2,
+    "ecart_moyen_mw": -582
+   },
+   {
+    "region": "27",
+    "debut": "2014-12-27 03:00",
+    "fin": "2014-12-27 07:30",
+    "demi_heures": 10,
+    "ecart_moyen_pct": -22.6,
+    "ecart_moyen_mw": -544
+   },
+   {
+    "region": "93",
+    "debut": "2015-05-14 06:30",
+    "fin": "2015-05-14 10:30",
+    "demi_heures": 9,
+    "ecart_moyen_pct": 22.3,
+    "ecart_moyen_mw": 671
+   },
+   {
+    "region": "76",
+    "debut": "2016-03-17 14:30",
+    "fin": "2016-03-17 18:30",
+    "demi_heures": 9,
+    "ecart_moyen_pct": 22.2,
+    "ecart_moyen_mw": 1047
+   },
+   {
+    "region": "53",
+    "debut": "2017-02-12 14:30",
+    "fin": "2017-02-12 19:00",
+    "demi_heures": 10,
+    "ecart_moyen_pct": 22.7,
+    "ecart_moyen_mw": 645
+   },
+   {
+    "region": "75",
+    "debut": "2019-01-06 03:30",
+    "fin": "2019-01-06 08:30",
+    "demi_heures": 11,
+    "ecart_moyen_pct": 22.2,
+    "ecart_moyen_mw": 1226
+   },
+   {
+    "region": "24",
+    "debut": "2019-08-21 03:00",
+    "fin": "2019-08-21 08:00",
+    "demi_heures": 11,
+    "ecart_moyen_pct": 25.5,
+    "ecart_moyen_mw": 359
+   },
+   {
+    "region": "24",
+    "debut": "2019-08-21 12:30",
+    "fin": "2019-08-21 17:00",
+    "demi_heures": 10,
+    "ecart_moyen_pct": 23.1,
+    "ecart_moyen_mw": 427
+   },
+   {
+    "region": "24",
+    "debut": "2019-09-29 04:30",
+    "fin": "2019-09-29 08:30",
+    "demi_heures": 9,
+    "ecart_moyen_pct": 23.1,
+    "ecart_moyen_mw": 290
+   },
+   {
+    "region": "53",
+    "debut": "2020-03-22 15:00",
+    "fin": "2020-03-22 19:00",
+    "demi_heures": 9,
+    "ecart_moyen_pct": 24.8,
+    "ecart_moyen_mw": 496
+   },
+   {
+    "region": "53",
+    "debut": "2020-03-28 15:30",
+    "fin": "2020-03-28 19:00",
+    "demi_heures": 8,
+    "ecart_moyen_pct": 23.1,
+    "ecart_moyen_mw": 445
+   },
+   {
+    "region": "27",
+    "debut": "2020-04-19 12:00",
+    "fin": "2020-04-19 17:30",
+    "demi_heures": 12,
+    "ecart_moyen_pct": -22.6,
+    "ecart_moyen_mw": -375
+   },
+   {
+    "region": "24",
+    "debut": "2020-05-02 17:00",
+    "fin": "2020-05-02 21:00",
+    "demi_heures": 9,
+    "ecart_moyen_pct": 23.1,
+    "ecart_moyen_mw": 349
+   },
+   {
+    "region": "27",
+    "debut": "2020-06-01 13:00",
+    "fin": "2020-06-01 17:00",
+    "demi_heures": 9,
+    "ecart_moyen_pct": -22.2,
+    "ecart_moyen_mw": -428
+   },
+   {
+    "region": "24",
+    "debut": "2020-09-27 02:30",
+    "fin": "2020-09-27 10:30",
+    "demi_heures": 17,
+    "ecart_moyen_pct": 24.8,
+    "ecart_moyen_mw": 340
+   },
+   {
+    "region": "93",
+    "debut": "2021-02-11 02:00",
+    "fin": "2021-02-11 06:00",
+    "demi_heures": 9,
+    "ecart_moyen_pct": -20.7,
+    "ecart_moyen_mw": -1303
+   },
+   {
+    "region": "53",
+    "debut": "2021-02-11 12:30",
+    "fin": "2021-02-11 18:30",
+    "demi_heures": 13,
+    "ecart_moyen_pct": 25.1,
+    "ecart_moyen_mw": 1002
+   },
+   {
+    "region": "76",
+    "debut": "2021-02-11 13:30",
+    "fin": "2021-02-11 17:00",
+    "demi_heures": 8,
+    "ecart_moyen_pct": -20.3,
+    "ecart_moyen_mw": -1240
+   },
+   {
+    "region": "53",
+    "debut": "2021-02-13 13:30",
+    "fin": "2021-02-13 17:30",
+    "demi_heures": 9,
+    "ecart_moyen_pct": 22.6,
+    "ecart_moyen_mw": 777
+   },
+   {
+    "region": "28",
+    "debut": "2021-04-03 10:30",
+    "fin": "2021-04-03 19:30",
+    "demi_heures": 19,
+    "ecart_moyen_pct": 21.7,
+    "ecart_moyen_mw": 598
+   },
+   {
+    "region": "24",
+    "debut": "2021-07-06 01:00",
+    "fin": "2021-07-06 04:30",
+    "demi_heures": 8,
+    "ecart_moyen_pct": 23.7,
+    "ecart_moyen_mw": 321
+   },
+   {
+    "region": "24",
+    "debut": "2023-08-16 15:30",
+    "fin": "2023-08-16 20:30",
+    "demi_heures": 11,
+    "ecart_moyen_pct": 25.6,
+    "ecart_moyen_mw": 413
+   },
+   {
+    "region": "53",
+    "debut": "2023-11-02 03:30",
+    "fin": "2023-11-02 12:00",
+    "demi_heures": 18,
+    "ecart_moyen_pct": -25.4,
+    "ecart_moyen_mw": -601
+   },
+   {
+    "region": "93",
+    "debut": "2024-12-25 01:00",
+    "fin": "2024-12-25 12:00",
+    "demi_heures": 23,
+    "ecart_moyen_pct": 25.1,
+    "ecart_moyen_mw": 1051
+   },
+   {
+    "region": "93",
+    "debut": "2024-12-26 01:00",
+    "fin": "2024-12-26 06:30",
+    "demi_heures": 12,
+    "ecart_moyen_pct": 21.6,
+    "ecart_moyen_mw": 919
+   },
+   {
+    "region": "76",
+    "debut": "2025-01-11 05:30",
+    "fin": "2025-01-11 09:00",
+    "demi_heures": 8,
+    "ecart_moyen_pct": -21.6,
+    "ecart_moyen_mw": -1087
+   },
+   {
+    "region": "24",
+    "debut": "2025-10-10 07:00",
+    "fin": "2025-10-10 21:30",
+    "demi_heures": 30,
+    "ecart_moyen_pct": -26.5,
+    "ecart_moyen_mw": -522
+   },
+   {
+    "region": "24",
+    "debut": "2025-12-27 13:30",
+    "fin": "2025-12-27 18:00",
+    "demi_heures": 10,
+    "ecart_moyen_pct": 23.2,
+    "ecart_moyen_mw": 584
+   },
+   {
+    "region": "93",
+    "debut": "2026-03-22 15:30",
+    "fin": "2026-03-22 19:00",
+    "demi_heures": 8,
+    "ecart_moyen_pct": 21.6,
+    "ecart_moyen_mw": 894
+   }
+  ],
+  "somme_france_31_mai_2022": [
+   {
+    "heure": "18:00",
+    "mw": 47241
+   },
+   {
+    "heure": "18:30",
+    "mw": 47741
+   },
+   {
+    "heure": "19:00",
+    "mw": 48875
+   },
+   {
+    "heure": "19:30",
+    "mw": 48847
+   },
+   {
+    "heure": "20:00",
+    "mw": 48025
+   },
+   {
+    "heure": "20:30",
+    "mw": 46587
+   },
+   {
+    "heure": "21:00",
+    "mw": 45356
+   }
+  ]
+ },
+ "consommations_atypiques": {
+  "ensemble": [
+   {
+    "regles": "aucune",
+    "mesures": 128,
+    "dont_dimanche": 127,
+    "ecart_min_pct": -29.7,
+    "ecart_max_pct": 3.4,
+    "proches_de_la_part_habituelle": 123
+   },
+   {
+    "regles": "bloc_incoherent",
+    "mesures": 77,
+    "dont_dimanche": 3,
+    "ecart_min_pct": -75.8,
+    "ecart_max_pct": 190.5,
+    "proches_de_la_part_habituelle": 0
+   },
+   {
+    "regles": "bloc_incoherent+periode_incoherente",
+    "mesures": 52,
+    "dont_dimanche": 45,
+    "ecart_min_pct": -55.4,
+    "ecart_max_pct": 63.0,
+    "proches_de_la_part_habituelle": 0
+   },
+   {
+    "regles": "saut_de_consommation",
+    "mesures": 21,
+    "dont_dimanche": 15,
+    "ecart_min_pct": -45.7,
+    "ecart_max_pct": 607.1,
+    "proches_de_la_part_habituelle": 1
+   },
+   {
+    "regles": "periode_incoherente",
+    "mesures": 15,
+    "dont_dimanche": 3,
+    "ecart_min_pct": -47.5,
+    "ecart_max_pct": -27.7,
+    "proches_de_la_part_habituelle": 0
+   },
+   {
+    "regles": "bloc_incoherent+saut_de_consommation",
+    "mesures": 4,
+    "dont_dimanche": 0,
+    "ecart_min_pct": -83.9,
+    "ecart_max_pct": -68.6,
+    "proches_de_la_part_habituelle": 0
+   },
+   {
+    "regles": "consommation_nulle",
+    "mesures": 1,
+    "dont_dimanche": 1,
+    "ecart_min_pct": -100.0,
+    "ecart_max_pct": -100.0,
+    "proches_de_la_part_habituelle": 0
+   }
+  ],
+  "non_designees": [
+   {
+    "region": "24",
+    "date": "2013-03-24",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "07:30",
+    "mesures": 1,
+    "ecart_part_pct": -13.5,
+    "ecart_france_pct": -10.4
+   },
+   {
+    "region": "52",
+    "date": "2013-06-09",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "08:30",
+    "mesures": 3,
+    "ecart_part_pct": -2.0,
+    "ecart_france_pct": -5.8
+   },
+   {
+    "region": "52",
+    "date": "2013-06-16",
+    "jour": "Sunday",
+    "debut": "08:00",
+    "fin": "08:00",
+    "mesures": 1,
+    "ecart_part_pct": -1.8,
+    "ecart_france_pct": -0.5
+   },
+   {
+    "region": "52",
+    "date": "2013-06-23",
+    "jour": "Sunday",
+    "debut": "08:30",
+    "fin": "08:30",
+    "mesures": 1,
+    "ecart_part_pct": -0.8,
+    "ecart_france_pct": -0.3
+   },
+   {
+    "region": "52",
+    "date": "2013-06-30",
+    "jour": "Sunday",
+    "debut": "08:30",
+    "fin": "08:30",
+    "mesures": 1,
+    "ecart_part_pct": -1.5,
+    "ecart_france_pct": -0.2
+   },
+   {
+    "region": "52",
+    "date": "2013-07-07",
+    "jour": "Sunday",
+    "debut": "08:30",
+    "fin": "08:30",
+    "mesures": 1,
+    "ecart_part_pct": -2.2,
+    "ecart_france_pct": 0.4
+   },
+   {
+    "region": "52",
+    "date": "2013-09-08",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "08:30",
+    "mesures": 3,
+    "ecart_part_pct": -2.1,
+    "ecart_france_pct": -0.6
+   },
+   {
+    "region": "52",
+    "date": "2013-09-15",
+    "jour": "Sunday",
+    "debut": "08:00",
+    "fin": "08:00",
+    "mesures": 1,
+    "ecart_part_pct": -3.6,
+    "ecart_france_pct": 2.3
+   },
+   {
+    "region": "52",
+    "date": "2013-09-22",
+    "jour": "Sunday",
+    "debut": "08:00",
+    "fin": "08:00",
+    "mesures": 1,
+    "ecart_part_pct": -3.1,
+    "ecart_france_pct": 0.5
+   },
+   {
+    "region": "24",
+    "date": "2013-09-29",
+    "jour": "Sunday",
+    "debut": "08:30",
+    "fin": "08:30",
+    "mesures": 1,
+    "ecart_part_pct": -12.0,
+    "ecart_france_pct": -2.1
+   },
+   {
+    "region": "52",
+    "date": "2013-09-29",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "08:00",
+    "mesures": 2,
+    "ecart_part_pct": 1.9,
+    "ecart_france_pct": -2.0
+   },
+   {
+    "region": "52",
+    "date": "2013-10-06",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "09:00",
+    "mesures": 4,
+    "ecart_part_pct": -3.0,
+    "ecart_france_pct": -2.7
+   },
+   {
+    "region": "53",
+    "date": "2013-10-06",
+    "jour": "Sunday",
+    "debut": "08:00",
+    "fin": "08:00",
+    "mesures": 1,
+    "ecart_part_pct": -2.1,
+    "ecart_france_pct": -2.0
+   },
+   {
+    "region": "52",
+    "date": "2013-10-20",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "08:00",
+    "mesures": 2,
+    "ecart_part_pct": -10.4,
+    "ecart_france_pct": -3.4
+   },
+   {
+    "region": "53",
+    "date": "2014-05-18",
+    "jour": "Sunday",
+    "debut": "08:30",
+    "fin": "08:30",
+    "mesures": 1,
+    "ecart_part_pct": -10.5,
+    "ecart_france_pct": -2.5
+   },
+   {
+    "region": "52",
+    "date": "2014-06-08",
+    "jour": "Sunday",
+    "debut": "08:00",
+    "fin": "08:00",
+    "mesures": 1,
+    "ecart_part_pct": -1.2,
+    "ecart_france_pct": -0.8
+   },
+   {
+    "region": "52",
+    "date": "2014-06-29",
+    "jour": "Sunday",
+    "debut": "08:00",
+    "fin": "08:30",
+    "mesures": 2,
+    "ecart_part_pct": -4.4,
+    "ecart_france_pct": -0.6
+   },
+   {
+    "region": "24",
+    "date": "2014-08-31",
+    "jour": "Sunday",
+    "debut": "08:30",
+    "fin": "08:30",
+    "mesures": 1,
+    "ecart_part_pct": -12.7,
+    "ecart_france_pct": -0.4
+   },
+   {
+    "region": "27",
+    "date": "2014-09-07",
+    "jour": "Sunday",
+    "debut": "08:00",
+    "fin": "08:00",
+    "mesures": 1,
+    "ecart_part_pct": -4.1,
+    "ecart_france_pct": 1.1
+   },
+   {
+    "region": "52",
+    "date": "2014-09-14",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "08:00",
+    "mesures": 2,
+    "ecart_part_pct": -2.4,
+    "ecart_france_pct": -0.2
+   },
+   {
+    "region": "53",
+    "date": "2014-09-14",
+    "jour": "Sunday",
+    "debut": "08:30",
+    "fin": "08:30",
+    "mesures": 1,
+    "ecart_part_pct": -1.4,
+    "ecart_france_pct": -0.2
+   },
+   {
+    "region": "52",
+    "date": "2014-09-21",
+    "jour": "Sunday",
+    "debut": "08:00",
+    "fin": "08:00",
+    "mesures": 1,
+    "ecart_part_pct": 2.5,
+    "ecart_france_pct": -0.5
+   },
+   {
+    "region": "53",
+    "date": "2014-09-21",
+    "jour": "Sunday",
+    "debut": "08:30",
+    "fin": "08:30",
+    "mesures": 1,
+    "ecart_part_pct": -2.4,
+    "ecart_france_pct": -0.7
+   },
+   {
+    "region": "52",
+    "date": "2014-09-28",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "09:00",
+    "mesures": 4,
+    "ecart_part_pct": -3.2,
+    "ecart_france_pct": 0.1
+   },
+   {
+    "region": "53",
+    "date": "2014-09-28",
+    "jour": "Sunday",
+    "debut": "08:30",
+    "fin": "08:30",
+    "mesures": 1,
+    "ecart_part_pct": -2.5,
+    "ecart_france_pct": 0.2
+   },
+   {
+    "region": "52",
+    "date": "2014-10-05",
+    "jour": "Sunday",
+    "debut": "08:00",
+    "fin": "08:30",
+    "mesures": 2,
+    "ecart_part_pct": -4.8,
+    "ecart_france_pct": -0.2
+   },
+   {
+    "region": "52",
+    "date": "2014-10-19",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "08:30",
+    "mesures": 3,
+    "ecart_part_pct": -0.0,
+    "ecart_france_pct": -5.2
+   },
+   {
+    "region": "52",
+    "date": "2015-05-31",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "08:00",
+    "mesures": 2,
+    "ecart_part_pct": -2.6,
+    "ecart_france_pct": -0.7
+   },
+   {
+    "region": "52",
+    "date": "2015-06-07",
+    "jour": "Sunday",
+    "debut": "08:00",
+    "fin": "08:30",
+    "mesures": 2,
+    "ecart_part_pct": -1.9,
+    "ecart_france_pct": -1.1
+   },
+   {
+    "region": "52",
+    "date": "2015-06-14",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "08:30",
+    "mesures": 3,
+    "ecart_part_pct": -1.7,
+    "ecart_france_pct": -2.7
+   },
+   {
+    "region": "52",
+    "date": "2015-06-21",
+    "jour": "Sunday",
+    "debut": "08:30",
+    "fin": "08:30",
+    "mesures": 1,
+    "ecart_part_pct": -0.4,
+    "ecart_france_pct": -2.6
+   },
+   {
+    "region": "52",
+    "date": "2015-09-06",
+    "jour": "Sunday",
+    "debut": "08:00",
+    "fin": "08:00",
+    "mesures": 1,
+    "ecart_part_pct": -3.1,
+    "ecart_france_pct": 1.2
+   },
+   {
+    "region": "52",
+    "date": "2015-09-13",
+    "jour": "Sunday",
+    "debut": "08:30",
+    "fin": "08:30",
+    "mesures": 1,
+    "ecart_part_pct": 1.7,
+    "ecart_france_pct": -2.7
+   },
+   {
+    "region": "52",
+    "date": "2015-09-20",
+    "jour": "Sunday",
+    "debut": "08:00",
+    "fin": "08:00",
+    "mesures": 1,
+    "ecart_part_pct": -2.0,
+    "ecart_france_pct": -0.0
+   },
+   {
+    "region": "52",
+    "date": "2015-10-04",
+    "jour": "Sunday",
+    "debut": "08:00",
+    "fin": "08:00",
+    "mesures": 1,
+    "ecart_part_pct": -3.1,
+    "ecart_france_pct": -0.1
+   },
+   {
+    "region": "52",
+    "date": "2015-11-08",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "08:30",
+    "mesures": 3,
+    "ecart_part_pct": -6.7,
+    "ecart_france_pct": -13.3
+   },
+   {
+    "region": "27",
+    "date": "2016-05-29",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "08:00",
+    "mesures": 2,
+    "ecart_part_pct": -5.4,
+    "ecart_france_pct": -3.0
+   },
+   {
+    "region": "52",
+    "date": "2016-05-29",
+    "jour": "Sunday",
+    "debut": "07:00",
+    "fin": "08:30",
+    "mesures": 4,
+    "ecart_part_pct": -3.1,
+    "ecart_france_pct": -2.9
+   },
+   {
+    "region": "52",
+    "date": "2016-06-12",
+    "jour": "Sunday",
+    "debut": "08:00",
+    "fin": "08:30",
+    "mesures": 2,
+    "ecart_part_pct": -1.8,
+    "ecart_france_pct": -2.5
+   },
+   {
+    "region": "52",
+    "date": "2016-09-18",
+    "jour": "Sunday",
+    "debut": "08:00",
+    "fin": "08:00",
+    "mesures": 1,
+    "ecart_part_pct": -3.9,
+    "ecart_france_pct": -1.1
+   },
+   {
+    "region": "52",
+    "date": "2016-09-25",
+    "jour": "Sunday",
+    "debut": "08:00",
+    "fin": "08:30",
+    "mesures": 2,
+    "ecart_part_pct": 1.7,
+    "ecart_france_pct": -3.7
+   },
+   {
+    "region": "52",
+    "date": "2017-09-03",
+    "jour": "Sunday",
+    "debut": "08:00",
+    "fin": "08:00",
+    "mesures": 1,
+    "ecart_part_pct": -3.7,
+    "ecart_france_pct": -0.6
+   },
+   {
+    "region": "27",
+    "date": "2017-09-10",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "08:30",
+    "mesures": 3,
+    "ecart_part_pct": -7.2,
+    "ecart_france_pct": -2.3
+   },
+   {
+    "region": "52",
+    "date": "2017-09-24",
+    "jour": "Sunday",
+    "debut": "08:00",
+    "fin": "08:00",
+    "mesures": 1,
+    "ecart_part_pct": -3.8,
+    "ecart_france_pct": -0.9
+   },
+   {
+    "region": "52",
+    "date": "2017-10-01",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "07:30",
+    "mesures": 1,
+    "ecart_part_pct": -5.0,
+    "ecart_france_pct": -1.4
+   },
+   {
+    "region": "52",
+    "date": "2017-10-15",
+    "jour": "Sunday",
+    "debut": "08:30",
+    "fin": "08:30",
+    "mesures": 1,
+    "ecart_part_pct": 0.1,
+    "ecart_france_pct": -5.8
+   },
+   {
+    "region": "52",
+    "date": "2017-11-12",
+    "jour": "Sunday",
+    "debut": "07:00",
+    "fin": "09:00",
+    "mesures": 5,
+    "ecart_part_pct": -7.3,
+    "ecart_france_pct": -6.0
+   },
+   {
+    "region": "52",
+    "date": "2018-04-22",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "08:30",
+    "mesures": 3,
+    "ecart_part_pct": -7.8,
+    "ecart_france_pct": -13.1
+   },
+   {
+    "region": "53",
+    "date": "2018-04-22",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "08:00",
+    "mesures": 2,
+    "ecart_part_pct": -14.5,
+    "ecart_france_pct": -13.3
+   },
+   {
+    "region": "52",
+    "date": "2018-09-09",
+    "jour": "Sunday",
+    "debut": "08:00",
+    "fin": "08:00",
+    "mesures": 1,
+    "ecart_part_pct": -1.4,
+    "ecart_france_pct": -0.3
+   },
+   {
+    "region": "52",
+    "date": "2018-10-14",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "08:30",
+    "mesures": 3,
+    "ecart_part_pct": -2.0,
+    "ecart_france_pct": -7.3
+   },
+   {
+    "region": "53",
+    "date": "2018-10-14",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "08:00",
+    "mesures": 2,
+    "ecart_part_pct": -6.0,
+    "ecart_france_pct": -7.0
+   },
+   {
+    "region": "24",
+    "date": "2019-08-25",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "08:30",
+    "mesures": 3,
+    "ecart_part_pct": -4.2,
+    "ecart_france_pct": -2.0
+   },
+   {
+    "region": "24",
+    "date": "2019-09-01",
+    "jour": "Sunday",
+    "debut": "08:30",
+    "fin": "08:30",
+    "mesures": 1,
+    "ecart_part_pct": 3.4,
+    "ecart_france_pct": 2.5
+   },
+   {
+    "region": "52",
+    "date": "2019-10-13",
+    "jour": "Sunday",
+    "debut": "08:30",
+    "fin": "08:30",
+    "mesures": 1,
+    "ecart_part_pct": -1.9,
+    "ecart_france_pct": -4.4
+   },
+   {
+    "region": "53",
+    "date": "2021-09-05",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "08:30",
+    "mesures": 3,
+    "ecart_part_pct": -12.3,
+    "ecart_france_pct": 0.9
+   },
+   {
+    "region": "53",
+    "date": "2021-09-12",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "08:00",
+    "mesures": 2,
+    "ecart_part_pct": -13.0,
+    "ecart_france_pct": -0.1
+   },
+   {
+    "region": "53",
+    "date": "2021-09-26",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "07:30",
+    "mesures": 1,
+    "ecart_part_pct": -0.2,
+    "ecart_france_pct": -3.1
+   },
+   {
+    "region": "53",
+    "date": "2021-10-10",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "09:00",
+    "mesures": 4,
+    "ecart_part_pct": -14.7,
+    "ecart_france_pct": 1.7
+   },
+   {
+    "region": "53",
+    "date": "2022-06-26",
+    "jour": "Sunday",
+    "debut": "08:30",
+    "fin": "08:30",
+    "mesures": 1,
+    "ecart_part_pct": -4.1,
+    "ecart_france_pct": -1.5
+   },
+   {
+    "region": "52",
+    "date": "2022-09-18",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "08:00",
+    "mesures": 2,
+    "ecart_part_pct": -8.7,
+    "ecart_france_pct": -0.2
+   },
+   {
+    "region": "44",
+    "date": "2022-10-02",
+    "jour": "Sunday",
+    "debut": "08:00",
+    "fin": "08:00",
+    "mesures": 1,
+    "ecart_part_pct": -16.4,
+    "ecart_france_pct": 0.7
+   },
+   {
+    "region": "53",
+    "date": "2022-10-02",
+    "jour": "Sunday",
+    "debut": "08:00",
+    "fin": "08:00",
+    "mesures": 1,
+    "ecart_part_pct": -7.9,
+    "ecart_france_pct": 0.7
+   },
+   {
+    "region": "52",
+    "date": "2022-10-23",
+    "jour": "Sunday",
+    "debut": "09:00",
+    "fin": "09:00",
+    "mesures": 1,
+    "ecart_part_pct": -13.2,
+    "ecart_france_pct": -5.4
+   },
+   {
+    "region": "24",
+    "date": "2023-01-15",
+    "jour": "Sunday",
+    "debut": "10:30",
+    "fin": "10:30",
+    "mesures": 1,
+    "ecart_part_pct": -22.9,
+    "ecart_france_pct": 2.1
+   },
+   {
+    "region": "76",
+    "date": "2023-03-26",
+    "jour": "Sunday",
+    "debut": "07:00",
+    "fin": "07:00",
+    "mesures": 1,
+    "ecart_part_pct": -27.0,
+    "ecart_france_pct": -4.6
+   },
+   {
+    "region": "52",
+    "date": "2023-04-10",
+    "jour": "Monday",
+    "debut": "07:30",
+    "fin": "07:30",
+    "mesures": 1,
+    "ecart_part_pct": -20.4,
+    "ecart_france_pct": -24.0
+   },
+   {
+    "region": "24",
+    "date": "2023-06-25",
+    "jour": "Sunday",
+    "debut": "07:00",
+    "fin": "07:00",
+    "mesures": 1,
+    "ecart_part_pct": -28.8,
+    "ecart_france_pct": -0.2
+   },
+   {
+    "region": "44",
+    "date": "2023-07-23",
+    "jour": "Sunday",
+    "debut": "12:00",
+    "fin": "12:00",
+    "mesures": 1,
+    "ecart_part_pct": -29.7,
+    "ecart_france_pct": 2.7
+   },
+   {
+    "region": "52",
+    "date": "2023-09-03",
+    "jour": "Sunday",
+    "debut": "08:00",
+    "fin": "08:00",
+    "mesures": 1,
+    "ecart_part_pct": -5.8,
+    "ecart_france_pct": -1.4
+   },
+   {
+    "region": "52",
+    "date": "2023-10-01",
+    "jour": "Sunday",
+    "debut": "09:00",
+    "fin": "09:00",
+    "mesures": 1,
+    "ecart_part_pct": -8.3,
+    "ecart_france_pct": -1.6
+   },
+   {
+    "region": "52",
+    "date": "2023-11-19",
+    "jour": "Sunday",
+    "debut": "08:00",
+    "fin": "08:00",
+    "mesures": 1,
+    "ecart_part_pct": -15.7,
+    "ecart_france_pct": -10.5
+   },
+   {
+    "region": "52",
+    "date": "2024-04-14",
+    "jour": "Sunday",
+    "debut": "07:00",
+    "fin": "08:30",
+    "mesures": 4,
+    "ecart_part_pct": -7.6,
+    "ecart_france_pct": -19.4
+   },
+   {
+    "region": "53",
+    "date": "2024-04-14",
+    "jour": "Sunday",
+    "debut": "07:30",
+    "fin": "08:00",
+    "mesures": 2,
+    "ecart_part_pct": -6.9,
+    "ecart_france_pct": -19.8
+   }
+  ]
+ },
+ "sommes_masquees": {
+  "seuils": {
+   "poids": 0.005,
+   "marche": 0.3,
+   "jours": 7
+  },
+  "a_la_main": [
+   [
+    "2022-07-03 00:30",
+    "2022-07-04 00:00",
+    "consommation_incomplete"
+   ]
+  ],
+  "par_raison": [
+   {
+    "raison": "consommation_incomplete",
+    "detail": null,
+    "avant_le_front_commun": true,
+    "instants": 48,
+    "premier": "2022-07-03 00:30",
+    "dernier": "2022-07-04 00:00"
+   },
+   {
+    "raison": "consommation_manquante",
+    "detail": "12 consommations vides",
+    "avant_le_front_commun": true,
+    "instants": 2,
+    "premier": "2013-01-01 00:00",
+    "dernier": "2026-01-01 00:00"
+   },
+   {
+    "raison": "consommation_manquante",
+    "detail": "aucune ligne publiée",
+    "avant_le_front_commun": true,
+    "instants": 26,
+    "premier": "2013-10-27 02:00",
+    "dernier": "2025-10-26 02:30"
+   },
+   {
+    "raison": "consommation_manquante",
+    "detail": "régions absentes",
+    "avant_le_front_commun": false,
+    "instants": 2928,
+    "premier": "2026-09-01 00:00",
+    "dernier": "2026-10-31 23:30"
+   },
+   {
+    "raison": "consommation_manquante",
+    "detail": "aucune ligne publiée",
+    "avant_le_front_commun": false,
+    "instants": 2,
+    "premier": "2026-10-25 02:00",
+    "dernier": "2026-10-25 02:30"
+   },
+   {
+    "raison": "consommation_nulle",
+    "detail": null,
+    "avant_le_front_commun": true,
+    "instants": 1,
+    "premier": "2026-08-23 18:00",
+    "dernier": "2026-08-23 18:00"
+   },
+   {
+    "raison": "production_fictive",
+    "detail": null,
+    "avant_le_front_commun": true,
+    "instants": 52,
+    "premier": "2019-05-01 00:30",
+    "dernier": "2025-06-30 20:30"
+   }
+  ],
+  "productions": [
+   {
+    "region": "24",
+    "champ": "eolien",
+    "debut": "2013-12-01 20:00",
+    "fin": "2013-12-01 22:30",
+    "exces_moyen_mw": 838,
+    "exces_moyen_conso_mw": -79,
+    "poids_max_pct": 1.29,
+    "marche_conso_sur_filiere": -2.29,
+    "masquee": false
+   },
+   {
+    "region": "76",
+    "champ": "thermique",
+    "debut": "2016-01-18 10:00",
+    "fin": "2016-01-26 13:30",
+    "exces_moyen_mw": 520,
+    "exces_moyen_conso_mw": -40,
+    "poids_max_pct": 0.94,
+    "marche_conso_sur_filiere": -0.21,
+    "masquee": false
+   },
+   {
+    "region": "28",
+    "champ": "eolien",
+    "debut": "2019-05-01 00:30",
+    "fin": "2019-05-01 02:00",
+    "exces_moyen_mw": 579,
+    "exces_moyen_conso_mw": 635,
+    "poids_max_pct": 1.31,
+    "marche_conso_sur_filiere": 1.05,
+    "masquee": true
+   },
+   {
+    "region": "44",
+    "champ": "bioenergies",
+    "debut": "2020-10-07 13:00",
+    "fin": "2020-10-07 15:00",
+    "exces_moyen_mw": 402,
+    "exces_moyen_conso_mw": 491,
+    "poids_max_pct": 0.76,
+    "marche_conso_sur_filiere": 1.18,
+    "masquee": true
+   },
+   {
+    "region": "44",
+    "champ": "bioenergies",
+    "debut": "2020-10-07 22:00",
+    "fin": "2020-10-07 22:00",
+    "exces_moyen_mw": 383,
+    "exces_moyen_conso_mw": 366,
+    "poids_max_pct": 0.76,
+    "marche_conso_sur_filiere": 0.97,
+    "masquee": true
+   },
+   {
+    "region": "44",
+    "champ": "bioenergies",
+    "debut": "2020-10-08 02:30",
+    "fin": "2020-10-08 02:30",
+    "exces_moyen_mw": 347,
+    "exces_moyen_conso_mw": 397,
+    "poids_max_pct": 0.77,
+    "marche_conso_sur_filiere": 1.26,
+    "masquee": true
+   },
+   {
+    "region": "44",
+    "champ": "bioenergies",
+    "debut": "2020-10-08 16:00",
+    "fin": "2020-10-08 16:00",
+    "exces_moyen_mw": 345,
+    "exces_moyen_conso_mw": 598,
+    "poids_max_pct": 0.67,
+    "marche_conso_sur_filiere": 1.18,
+    "masquee": true
+   },
+   {
+    "region": "44",
+    "champ": "bioenergies",
+    "debut": "2020-10-20 03:30",
+    "fin": "2020-10-20 03:30",
+    "exces_moyen_mw": 247,
+    "exces_moyen_conso_mw": 411,
+    "poids_max_pct": 0.54,
+    "marche_conso_sur_filiere": 1.07,
+    "masquee": true
+   },
+   {
+    "region": "44",
+    "champ": "bioenergies",
+    "debut": "2020-10-28 03:30",
+    "fin": "2020-10-28 03:30",
+    "exces_moyen_mw": 329,
+    "exces_moyen_conso_mw": 295,
+    "poids_max_pct": 0.71,
+    "marche_conso_sur_filiere": 1.19,
+    "masquee": true
+   },
+   {
+    "region": "44",
+    "champ": "bioenergies",
+    "debut": "2020-10-28 11:30",
+    "fin": "2020-10-28 13:00",
+    "exces_moyen_mw": 358,
+    "exces_moyen_conso_mw": 311,
+    "poids_max_pct": 0.62,
+    "marche_conso_sur_filiere": 0.94,
+    "masquee": true
+   },
+   {
+    "region": "11",
+    "champ": "bioenergies",
+    "debut": "2021-03-25 15:30",
+    "fin": "2021-03-25 15:30",
+    "exces_moyen_mw": 2163,
+    "exces_moyen_conso_mw": 1962,
+    "poids_max_pct": 3.81,
+    "marche_conso_sur_filiere": 1.02,
+    "masquee": true
+   },
+   {
+    "region": "93",
+    "champ": "bioenergies",
+    "debut": "2021-04-17 11:00",
+    "fin": "2021-04-17 12:30",
+    "exces_moyen_mw": 875,
+    "exces_moyen_conso_mw": 1312,
+    "poids_max_pct": 1.58,
+    "marche_conso_sur_filiere": 1.01,
+    "masquee": true
+   },
+   {
+    "region": "32",
+    "champ": "solaire",
+    "debut": "2025-01-03 12:30",
+    "fin": "2025-01-03 13:00",
+    "exces_moyen_mw": 1053,
+    "exces_moyen_conso_mw": 874,
+    "poids_max_pct": 1.62,
+    "marche_conso_sur_filiere": 1.02,
+    "masquee": true
+   },
+   {
+    "region": "44",
+    "champ": "solaire",
+    "debut": "2025-06-30 07:30",
+    "fin": "2025-06-30 20:30",
+    "exces_moyen_mw": 1515,
+    "exces_moyen_conso_mw": 1041,
+    "poids_max_pct": 4.15,
+    "marche_conso_sur_filiere": 1.0,
+    "masquee": true
+   }
+  ],
+  "solaire_grand_est_2018_2019": [
+   {
+    "annee": 2018,
+    "exces_max_mw": 234,
+    "exces_max_pct_somme": 0.44
+   },
+   {
+    "annee": 2019,
+    "exces_max_mw": 266,
+    "exces_max_pct_somme": 0.49
+   }
+  ],
+  "ensemble": {
+   "instants": 239566,
+   "affiches": 239437,
+   "masques": 129,
+   "affiches_avec_mesure_designee": 1268
+  },
+  "affichees_avec_mesure_designee": [
+   {
+    "regles": "bloc_incoherent",
+    "instants": 327,
+    "ecart_median_pct": 0.39,
+    "ecart_max_pct": 3.65
+   },
+   {
+    "regles": "bloc_incoherent+periode_incoherente",
+    "instants": 177,
+    "ecart_median_pct": 0.43,
+    "ecart_max_pct": 3.57
+   },
+   {
+    "regles": "bloc_incoherent+periode_incoherente+saut_de_consommation",
+    "instants": 2,
+    "ecart_median_pct": 0.25,
+    "ecart_max_pct": 0.43
+   },
+   {
+    "regles": "bloc_incoherent+saut_de_consommation",
+    "instants": 6,
+    "ecart_median_pct": 0.34,
+    "ecart_max_pct": 0.75
+   },
+   {
+    "regles": "periode_incoherente",
+    "instants": 586,
+    "ecart_median_pct": 0.41,
+    "ecart_max_pct": 3.59
+   },
+   {
+    "regles": "saut_de_consommation",
+    "instants": 170,
+    "ecart_median_pct": 0.85,
+    "ecart_max_pct": 4.88
+   }
+  ],
+  "sans_mesure_designee": {
+   "ecart_median_pct": 0.44
+  },
+  "controles": [
+   {
+    "instant": "2019-05-01 01:00",
+    "regles": "periode_incoherente",
+    "raison": "production_fictive",
+    "mw": null
+   },
+   {
+    "instant": "2021-03-25 15:30",
+    "regles": null,
+    "raison": "production_fictive",
+    "mw": null
+   },
+   {
+    "instant": "2021-04-17 11:00",
+    "regles": "bloc_incoherent",
+    "raison": "production_fictive",
+    "mw": null
+   },
+   {
+    "instant": "2022-05-31 19:00",
+    "regles": null,
+    "raison": null,
+    "mw": 48875
+   },
+   {
+    "instant": "2022-05-31 19:30",
+    "regles": "bloc_incoherent",
+    "raison": null,
+    "mw": 48847
+   },
+   {
+    "instant": "2022-07-03 12:00",
+    "regles": "bloc_incoherent+periode_incoherente",
+    "raison": "consommation_incomplete",
+    "mw": null
+   },
+   {
+    "instant": "2025-01-03 13:00",
+    "regles": null,
+    "raison": "production_fictive",
+    "mw": null
+   },
+   {
+    "instant": "2025-06-30 13:00",
+    "regles": "periode_incoherente",
+    "raison": "production_fictive",
+    "mw": null
+   },
+   {
+    "instant": "2026-01-01 00:00",
+    "regles": null,
+    "raison": "consommation_manquante",
+    "mw": null
+   },
+   {
+    "instant": "2026-08-23 17:30",
+    "regles": null,
+    "raison": null,
+    "mw": 39017
+   },
+   {
+    "instant": "2026-08-23 18:00",
+    "regles": "consommation_nulle+saut_de_consommation",
+    "raison": "consommation_nulle",
+    "mw": null
+   },
+   {
+    "instant": "2026-08-23 18:30",
+    "regles": null,
+    "raison": null,
+    "mw": 40017
+   },
+   {
+    "instant": "2026-09-01 00:00",
+    "regles": null,
+    "raison": "consommation_manquante",
+    "mw": null
+   }
+  ]
+ },
+ "journees_proposees": [
+  {
+   "date": "2025-03-30",
+   "lignes": 552,
+   "regions": 12,
+   "mesures_suspectes": 0,
+   "plus_grand_ecart_de_part_pct": 13.2
+  },
+  {
+   "date": "2025-04-10",
+   "lignes": 576,
+   "regions": 12,
+   "mesures_suspectes": 0,
+   "plus_grand_ecart_de_part_pct": 14.8
+  },
+  {
+   "date": "2025-06-15",
+   "lignes": 576,
+   "regions": 12,
+   "mesures_suspectes": 0,
+   "plus_grand_ecart_de_part_pct": 15.6
+  },
+  {
+   "date": "2025-10-26",
+   "lignes": 576,
+   "regions": 12,
+   "mesures_suspectes": 0,
+   "plus_grand_ecart_de_part_pct": 14.8
+  }
+ ],
+ "occitanie_une_bascule_2025": [
+  {
+   "date": "2025-01-05",
+   "exportatrices": 6
+  },
+  {
+   "date": "2025-01-09",
+   "exportatrices": 28
+  },
+  {
+   "date": "2025-01-25",
+   "exportatrices": 11
+  },
+  {
+   "date": "2025-01-26",
+   "exportatrices": 1
+  },
+  {
+   "date": "2025-04-10",
+   "exportatrices": 31
+  },
+  {
+   "date": "2025-04-30",
+   "exportatrices": 46
+  },
+  {
+   "date": "2025-11-08",
+   "exportatrices": 13
+  }
+ ],
+ "journee_occitanie": {
+  "requete": "with d as (\n  select date, ech_physiques < 0 as exporte, lag(ech_physiques < 0) over (partition by date order by date_heure) as avant,\n         consommation - (thermique + nucleaire + eolien + solaire + hydraulique + pompage + bioenergies + ech_physiques) as ecart\n  from mesures where region = '76' and not fantome and left(date, 4) = '2025'\n)\nselect date, count(ecart) as demi_heures, count(*) filter (where exporte) as exportatrices, count(*) filter (where exporte <> avant) as bascules, max(abs(ecart)) as ecart_bilan_max_mw\nfrom d where date not in (select date from suspectes)  -- aucune région suspecte ce jour-là\ngroup by date having count(*) = 48 and demi_heures = 48 and exportatrices between 12 and 36 and ecart_bilan_max_mw <= 5\norder by bascules, abs(exportatrices - 24), date",
+  "candidates": 102,
+  "premieres": [
+   {
+    "date": "2025-01-09",
+    "demi_heures": 48,
+    "exportatrices": 28,
+    "bascules": 1,
+    "ecart_bilan_max_mw": 3
+   },
+   {
+    "date": "2025-04-10",
+    "demi_heures": 48,
+    "exportatrices": 31,
+    "bascules": 1,
+    "ecart_bilan_max_mw": 3
+   },
+   {
+    "date": "2025-11-08",
+    "demi_heures": 48,
+    "exportatrices": 13,
+    "bascules": 1,
+    "ecart_bilan_max_mw": 2
+   },
+   {
+    "date": "2025-01-15",
+    "demi_heures": 48,
+    "exportatrices": 23,
+    "bascules": 2,
+    "ecart_bilan_max_mw": 2
+   },
+   {
+    "date": "2025-02-04",
+    "demi_heures": 48,
+    "exportatrices": 23,
+    "bascules": 2,
+    "ecart_bilan_max_mw": 3
+   }
+  ]
+ },
+ "export_par_annee_pct": [
+  {
+   "region": "11",
+   "a2013": 0.0,
+   "a2014": 0.0,
+   "a2015": 0.0,
+   "a2016": 0.0,
+   "a2017": 0.0,
+   "a2018": 0.0,
+   "a2019": 0.0,
+   "a2020": 0.0,
+   "a2021": 0.0,
+   "a2022": 0.0,
+   "a2023": 0.0,
+   "a2024": 0.0,
+   "a2025": 0.0,
+   "a2026": 0.0
+  },
+  {
+   "region": "24",
+   "a2013": 100.0,
+   "a2014": 100.0,
+   "a2015": 100.0,
+   "a2016": 100.0,
+   "a2017": 100.0,
+   "a2018": 100.0,
+   "a2019": 100.0,
+   "a2020": 100.0,
+   "a2021": 100.0,
+   "a2022": 100.0,
+   "a2023": 100.0,
+   "a2024": 100.0,
+   "a2025": 100.0,
+   "a2026": 100.0
+  },
+  {
+   "region": "27",
+   "a2013": 0.0,
+   "a2014": 0.0,
+   "a2015": 0.0,
+   "a2016": 0.0,
+   "a2017": 0.0,
+   "a2018": 0.0,
+   "a2019": 0.0,
+   "a2020": 0.0,
+   "a2021": 0.0,
+   "a2022": 0.0,
+   "a2023": 0.0,
+   "a2024": 0.0,
+   "a2025": 0.0,
+   "a2026": 0.0
+  },
+  {
+   "region": "28",
+   "a2013": 100.0,
+   "a2014": 100.0,
+   "a2015": 100.0,
+   "a2016": 100.0,
+   "a2017": 100.0,
+   "a2018": 100.0,
+   "a2019": 98.6,
+   "a2020": 99.9,
+   "a2021": 100.0,
+   "a2022": 99.1,
+   "a2023": 99.6,
+   "a2024": 100.0,
+   "a2025": 100.0,
+   "a2026": 100.0
+  },
+  {
+   "region": "32",
+   "a2013": 17.8,
+   "a2014": 19.5,
+   "a2015": 38.6,
+   "a2016": 23.8,
+   "a2017": 39.4,
+   "a2018": 50.6,
+   "a2019": 57.8,
+   "a2020": 78.0,
+   "a2021": 52.0,
+   "a2022": 63.5,
+   "a2023": 58.5,
+   "a2024": 61.2,
+   "a2025": 58.4,
+   "a2026": 70.3
+  },
+  {
+   "region": "44",
+   "a2013": 100.0,
+   "a2014": 100.0,
+   "a2015": 100.0,
+   "a2016": 100.0,
+   "a2017": 100.0,
+   "a2018": 100.0,
+   "a2019": 100.0,
+   "a2020": 99.2,
+   "a2021": 100.0,
+   "a2022": 91.9,
+   "a2023": 99.7,
+   "a2024": 99.5,
+   "a2025": 99.7,
+   "a2026": 98.2
+  },
+  {
+   "region": "52",
+   "a2013": 0.0,
+   "a2014": 0.0,
+   "a2015": 0.0,
+   "a2016": 0.0,
+   "a2017": 0.0,
+   "a2018": 0.0,
+   "a2019": 0.0,
+   "a2020": 0.0,
+   "a2021": 0.0,
+   "a2022": 0.0,
+   "a2023": 0.0,
+   "a2024": 0.0,
+   "a2025": 0.2,
+   "a2026": 0.5
+  },
+  {
+   "region": "53",
+   "a2013": 0.0,
+   "a2014": 0.0,
+   "a2015": 0.0,
+   "a2016": 0.0,
+   "a2017": 0.0,
+   "a2018": 0.0,
+   "a2019": 0.0,
+   "a2020": 0.0,
+   "a2021": 0.0,
+   "a2022": 0.0,
+   "a2023": 0.0,
+   "a2024": 0.0,
+   "a2025": 0.0,
+   "a2026": 0.1
+  },
+  {
+   "region": "75",
+   "a2013": 70.5,
+   "a2014": 82.3,
+   "a2015": 66.4,
+   "a2016": 86.6,
+   "a2017": 82.1,
+   "a2018": 95.1,
+   "a2019": 93.9,
+   "a2020": 75.2,
+   "a2021": 80.6,
+   "a2022": 21.7,
+   "a2023": 79.6,
+   "a2024": 91.4,
+   "a2025": 96.1,
+   "a2026": 95.8
+  },
+  {
+   "region": "76",
+   "a2013": 37.4,
+   "a2014": 26.9,
+   "a2015": 32.5,
+   "a2016": 36.4,
+   "a2017": 22.3,
+   "a2018": 36.9,
+   "a2019": 28.2,
+   "a2020": 38.0,
+   "a2021": 24.7,
+   "a2022": 11.1,
+   "a2023": 5.0,
+   "a2024": 54.7,
+   "a2025": 22.7,
+   "a2026": 41.5
+  },
+  {
+   "region": "84",
+   "a2013": 100.0,
+   "a2014": 100.0,
+   "a2015": 99.8,
+   "a2016": 98.0,
+   "a2017": 94.1,
+   "a2018": 99.2,
+   "a2019": 99.7,
+   "a2020": 99.9,
+   "a2021": 99.9,
+   "a2022": 99.2,
+   "a2023": 100.0,
+   "a2024": 99.8,
+   "a2025": 99.9,
+   "a2026": 99.7
+  },
+  {
+   "region": "93",
+   "a2013": 0.0,
+   "a2014": 0.0,
+   "a2015": 0.0,
+   "a2016": 0.0,
+   "a2017": 0.1,
+   "a2018": 0.0,
+   "a2019": 0.0,
+   "a2020": 1.2,
+   "a2021": 0.0,
+   "a2022": 0.0,
+   "a2023": 0.0,
+   "a2024": 0.0,
+   "a2025": 0.0,
+   "a2026": 0.0
+  }
+ ],
+ "export_exceptions": [
+  {
+   "region": "24",
+   "date": "2026-08-23",
+   "heure": "18:00",
+   "consommation": 12354,
+   "ech_physiques": 5285
+  },
+  {
+   "region": "11",
+   "date": "2026-08-23",
+   "heure": "18:00",
+   "consommation": 0,
+   "ech_physiques": -6722
+  }
+ ],
+ "eolien_absent_seul": [
+  {
+   "region": "11",
+   "date": "2013-05-08",
+   "demi_heures": 47,
+   "debut": "00:30",
+   "fin": "23:30"
+  },
+  {
+   "region": "11",
+   "date": "2013-05-09",
+   "demi_heures": 1,
+   "debut": "00:00",
+   "fin": "00:00"
+  },
+  {
+   "region": "24",
+   "date": "2013-12-27",
+   "demi_heures": 47,
+   "debut": "00:30",
+   "fin": "23:30"
+  },
+  {
+   "region": "24",
+   "date": "2013-12-28",
+   "demi_heures": 1,
+   "debut": "00:00",
+   "fin": "00:00"
+  }
+ ],
+ "solaire_grand_est": [
+  {
+   "annee": 2013,
+   "gwh": 404.3,
+   "parc_mw": 398.0,
+   "taux_de_charge_pct": 11.6,
+   "demi_heures_au_dessus_du_parc": 0
+  },
+  {
+   "annee": 2014,
+   "gwh": 458.8,
+   "parc_mw": 427.0,
+   "taux_de_charge_pct": 12.3,
+   "demi_heures_au_dessus_du_parc": 0
+  },
+  {
+   "annee": 2015,
+   "gwh": 492.5,
+   "parc_mw": 439.0,
+   "taux_de_charge_pct": 12.8,
+   "demi_heures_au_dessus_du_parc": 0
+  },
+  {
+   "annee": 2016,
+   "gwh": 486.2,
+   "parc_mw": 446.0,
+   "taux_de_charge_pct": 12.4,
+   "demi_heures_au_dessus_du_parc": 0
+  },
+  {
+   "annee": 2017,
+   "gwh": 506.0,
+   "parc_mw": 469.0,
+   "taux_de_charge_pct": 12.3,
+   "demi_heures_au_dessus_du_parc": 0
+  },
+  {
+   "annee": 2018,
+   "gwh": 964.5,
+   "parc_mw": 493.0,
+   "taux_de_charge_pct": 22.3,
+   "demi_heures_au_dessus_du_parc": 800
+  },
+  {
+   "annee": 2019,
+   "gwh": 998.3,
+   "parc_mw": 551.0,
+   "taux_de_charge_pct": 20.7,
+   "demi_heures_au_dessus_du_parc": 419
+  },
+  {
+   "annee": 2020,
+   "gwh": 655.1,
+   "parc_mw": 618.0,
+   "taux_de_charge_pct": 12.1,
+   "demi_heures_au_dessus_du_parc": 0
+  },
+  {
+   "annee": 2021,
+   "gwh": 841.2,
+   "parc_mw": 928.0,
+   "taux_de_charge_pct": 10.3,
+   "demi_heures_au_dessus_du_parc": 0
+  },
+  {
+   "annee": 2022,
+   "gwh": 1231.6,
+   "parc_mw": 1174.0,
+   "taux_de_charge_pct": 12.0,
+   "demi_heures_au_dessus_du_parc": 0
+  },
+  {
+   "annee": 2023,
+   "gwh": 1439.4,
+   "parc_mw": 1494.0,
+   "taux_de_charge_pct": 11.0,
+   "demi_heures_au_dessus_du_parc": 0
+  },
+  {
+   "annee": 2024,
+   "gwh": 1686.1,
+   "parc_mw": 1969.0,
+   "taux_de_charge_pct": 9.7,
+   "demi_heures_au_dessus_du_parc": 0
+  },
+  {
+   "annee": 2025,
+   "gwh": 2779.8,
+   "parc_mw": 2602.0,
+   "taux_de_charge_pct": 12.2,
+   "demi_heures_au_dessus_du_parc": 14
+  }
+ ],
+ "part_solaire_corrigee_grand_est": [
+  {
+   "annee": 2018,
+   "telle_que_publiee_pct": 2.23,
+   "avec_total_annuel_publie_pct": 2.17
+  },
+  {
+   "annee": 2019,
+   "telle_que_publiee_pct": 2.57,
+   "avec_total_annuel_publie_pct": 2.51
+  }
+ ],
+ "automne_ecart_au_dimanche_precedent_mw": [
+  {
+   "date": "2013-10-27",
+   "h0100": -1320,
+   "h0130": -1357,
+   "h0200": -1182,
+   "h0230": -1244,
+   "h0300": -1195,
+   "h0330": -2843,
+   "h0400": -2217
+  },
+  {
+   "date": "2014-10-26",
+   "h0100": 3722,
+   "h0130": 3912,
+   "h0200": 3910,
+   "h0230": 3844,
+   "h0300": 3874,
+   "h0330": 2092,
+   "h0400": 2331
+  },
+  {
+   "date": "2015-10-25",
+   "h0100": -2815,
+   "h0130": -2878,
+   "h0200": -2711,
+   "h0230": -6470,
+   "h0300": -5518,
+   "h0330": -4419,
+   "h0400": -4185
+  },
+  {
+   "date": "2016-10-30",
+   "h0100": -1015,
+   "h0130": -1217,
+   "h0200": -1234,
+   "h0230": -4918,
+   "h0300": -3890,
+   "h0330": -2811,
+   "h0400": -2255
+  },
+  {
+   "date": "2017-10-29",
+   "h0100": 2974,
+   "h0130": 2999,
+   "h0200": 2873,
+   "h0230": -38,
+   "h0300": 1021,
+   "h0330": 900,
+   "h0400": 1920
+  },
+  {
+   "date": "2018-10-28",
+   "h0100": 8680,
+   "h0130": 8782,
+   "h0200": 8592,
+   "h0230": 7086,
+   "h0300": 7549,
+   "h0330": 6753,
+   "h0400": 7075
+  },
+  {
+   "date": "2019-10-27",
+   "h0100": -3,
+   "h0130": 94,
+   "h0200": 85,
+   "h0230": -3244,
+   "h0300": -2147,
+   "h0330": -1205,
+   "h0400": -610
+  },
+  {
+   "date": "2020-10-25",
+   "h0100": -4860,
+   "h0130": -4920,
+   "h0200": -4947,
+   "h0230": -4787,
+   "h0300": -7492,
+   "h0330": -6528,
+   "h0400": -5988
+  },
+  {
+   "date": "2021-10-31",
+   "h0100": -2842,
+   "h0130": -3027,
+   "h0200": -3117,
+   "h0230": -3343,
+   "h0300": -5911,
+   "h0330": -5079,
+   "h0400": -4796
+  },
+  {
+   "date": "2022-10-30",
+   "h0100": 15,
+   "h0130": -41,
+   "h0200": 28,
+   "h0230": -115,
+   "h0300": -2400,
+   "h0330": -1689,
+   "h0400": -1030
+  },
+  {
+   "date": "2023-10-29",
+   "h0100": 1927,
+   "h0130": 1859,
+   "h0200": 2552,
+   "h0230": 1552,
+   "h0300": -689,
+   "h0330": -121,
+   "h0400": 352
+  },
+  {
+   "date": "2024-10-27",
+   "h0100": 499,
+   "h0130": 393,
+   "h0200": 350,
+   "h0230": 166,
+   "h0300": -2197,
+   "h0330": -1526,
+   "h0400": -875
+  },
+  {
+   "date": "2025-10-26",
+   "h0100": 2280,
+   "h0130": 2494,
+   "h0200": 2570,
+   "h0230": 2417,
+   "h0300": 2354,
+   "h0330": 728,
+   "h0400": 1477
+  }
+ ],
+ "jointure_parc": [
+  {
+   "cas": "apparié",
+   "couples_region_annee": 156,
+   "debut": 2013,
+   "fin": 2025,
+   "regions": "11,24,27,28,32,44,52,53,75,76,84,93"
+  },
+  {
+   "cas": "mesures sans parc",
+   "couples_region_annee": 12,
+   "debut": 2026,
+   "fin": 2026,
+   "regions": "11,24,27,28,32,44,52,53,75,76,84,93"
+  },
+  {
+   "cas": "parc sans mesures",
+   "couples_region_annee": 78,
+   "debut": 2008,
+   "fin": 2025,
+   "regions": "11,24,27,28,32,44,52,53,75,76,84,93,94"
+  }
+ ],
+ "production_superieure_au_parc": {
+  "nucleaire": {
+   "demi_heures": 2121159,
+   "au_dessus": 23394,
+   "ratio_max": 1.145,
+   "production_sans_parc": 0
+  },
+  "thermique": {
+   "demi_heures": 2734524,
+   "au_dessus": 2202,
+   "ratio_max": 3.186,
+   "production_sans_parc": 0
+  },
+  "hydraulique": {
+   "demi_heures": 2734524,
+   "au_dessus": 618,
+   "ratio_max": 25.75,
+   "production_sans_parc": 0
+  },
+  "eolien": {
+   "demi_heures": 2734428,
+   "au_dessus": 53,
+   "ratio_max": 1.268,
+   "production_sans_parc": 0
+  },
+  "solaire": {
+   "demi_heures": 2734524,
+   "au_dessus": 1242,
+   "ratio_max": 1.69,
+   "production_sans_parc": 0
+  },
+  "bioenergies": {
+   "demi_heures": 2734524,
+   "au_dessus": 127,
+   "ratio_max": 7.188,
+   "production_sans_parc": 0
+  }
+ },
+ "production_sup_1_5_fois_le_parc": [
+  {
+   "filiere": "bioenergies",
+   "region": "84",
+   "date": "2018-07-10",
+   "demi_heures": 1,
+   "max_mw": 318,
+   "parc_mw": 178.0
+  },
+  {
+   "filiere": "bioenergies",
+   "region": "27",
+   "date": "2018-10-12",
+   "demi_heures": 1,
+   "max_mw": 131,
+   "parc_mw": 71.0
+  },
+  {
+   "filiere": "bioenergies",
+   "region": "52",
+   "date": "2019-02-10",
+   "demi_heures": 1,
+   "max_mw": 151,
+   "parc_mw": 77.0
+  },
+  {
+   "filiere": "bioenergies",
+   "region": "52",
+   "date": "2019-02-23",
+   "demi_heures": 1,
+   "max_mw": 145,
+   "parc_mw": 77.0
+  },
+  {
+   "filiere": "bioenergies",
+   "region": "52",
+   "date": "2019-03-27",
+   "demi_heures": 1,
+   "max_mw": 149,
+   "parc_mw": 77.0
+  },
+  {
+   "filiere": "bioenergies",
+   "region": "24",
+   "date": "2019-06-11",
+   "demi_heures": 1,
+   "max_mw": 162,
+   "parc_mw": 86.0
+  },
+  {
+   "filiere": "bioenergies",
+   "region": "27",
+   "date": "2019-09-02",
+   "demi_heures": 1,
+   "max_mw": 123,
+   "parc_mw": 75.0
+  },
+  {
+   "filiere": "bioenergies",
+   "region": "44",
+   "date": "2020-10-07",
+   "demi_heures": 6,
+   "max_mw": 542,
+   "parc_mw": 238.0
+  },
+  {
+   "filiere": "bioenergies",
+   "region": "44",
+   "date": "2020-10-08",
+   "demi_heures": 2,
+   "max_mw": 464,
+   "parc_mw": 238.0
+  },
+  {
+   "filiere": "bioenergies",
+   "region": "44",
+   "date": "2020-10-20",
+   "demi_heures": 1,
+   "max_mw": 362,
+   "parc_mw": 238.0
+  },
+  {
+   "filiere": "bioenergies",
+   "region": "44",
+   "date": "2020-10-28",
+   "demi_heures": 6,
+   "max_mw": 486,
+   "parc_mw": 238.0
+  },
+  {
+   "filiere": "bioenergies",
+   "region": "11",
+   "date": "2021-03-25",
+   "demi_heures": 1,
+   "max_mw": 2300,
+   "parc_mw": 320.0
+  },
+  {
+   "filiere": "bioenergies",
+   "region": "93",
+   "date": "2021-04-17",
+   "demi_heures": 4,
+   "max_mw": 953,
+   "parc_mw": 293.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "11",
+   "date": "2018-01-03",
+   "demi_heures": 1,
+   "max_mw": 201,
+   "parc_mw": 20.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "52",
+   "date": "2018-03-23",
+   "demi_heures": 1,
+   "max_mw": 105,
+   "parc_mw": 9.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "28",
+   "date": "2018-09-01",
+   "demi_heures": 1,
+   "max_mw": 114,
+   "parc_mw": 43.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "28",
+   "date": "2018-09-08",
+   "demi_heures": 1,
+   "max_mw": 109,
+   "parc_mw": 43.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "28",
+   "date": "2019-05-01",
+   "demi_heures": 4,
+   "max_mw": 52,
+   "parc_mw": 30.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2019-07-13",
+   "demi_heures": 1,
+   "max_mw": 101,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "52",
+   "date": "2019-07-26",
+   "demi_heures": 1,
+   "max_mw": 100,
+   "parc_mw": 11.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2019-08-22",
+   "demi_heures": 1,
+   "max_mw": 100,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2019-09-21",
+   "demi_heures": 1,
+   "max_mw": 100,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2019-11-10",
+   "demi_heures": 1,
+   "max_mw": 102,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2019-11-19",
+   "demi_heures": 1,
+   "max_mw": 102,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "52",
+   "date": "2019-11-27",
+   "demi_heures": 1,
+   "max_mw": 103,
+   "parc_mw": 11.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2019-11-30",
+   "demi_heures": 1,
+   "max_mw": 102,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "52",
+   "date": "2019-12-02",
+   "demi_heures": 1,
+   "max_mw": 103,
+   "parc_mw": 11.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "52",
+   "date": "2019-12-07",
+   "demi_heures": 1,
+   "max_mw": 104,
+   "parc_mw": 11.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "52",
+   "date": "2019-12-08",
+   "demi_heures": 1,
+   "max_mw": 104,
+   "parc_mw": 11.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2019-12-20",
+   "demi_heures": 1,
+   "max_mw": 102,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2019-12-29",
+   "demi_heures": 1,
+   "max_mw": 102,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-03-21",
+   "demi_heures": 1,
+   "max_mw": 35,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-05-06",
+   "demi_heures": 1,
+   "max_mw": 36,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-05-11",
+   "demi_heures": 1,
+   "max_mw": 36,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-05-15",
+   "demi_heures": 1,
+   "max_mw": 35,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-05-17",
+   "demi_heures": 1,
+   "max_mw": 35,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-05-19",
+   "demi_heures": 1,
+   "max_mw": 35,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-05-20",
+   "demi_heures": 1,
+   "max_mw": 36,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-05-22",
+   "demi_heures": 1,
+   "max_mw": 35,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-05-25",
+   "demi_heures": 1,
+   "max_mw": 35,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-05-26",
+   "demi_heures": 1,
+   "max_mw": 35,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-05-28",
+   "demi_heures": 1,
+   "max_mw": 35,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-05-31",
+   "demi_heures": 1,
+   "max_mw": 35,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-06-01",
+   "demi_heures": 1,
+   "max_mw": 35,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-06-03",
+   "demi_heures": 1,
+   "max_mw": 35,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-06-07",
+   "demi_heures": 1,
+   "max_mw": 35,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-06-11",
+   "demi_heures": 2,
+   "max_mw": 35,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-06-14",
+   "demi_heures": 1,
+   "max_mw": 35,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-06-17",
+   "demi_heures": 1,
+   "max_mw": 35,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-06-20",
+   "demi_heures": 1,
+   "max_mw": 35,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-06-22",
+   "demi_heures": 1,
+   "max_mw": 35,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-06-25",
+   "demi_heures": 1,
+   "max_mw": 35,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-06-28",
+   "demi_heures": 1,
+   "max_mw": 35,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-07-05",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-07-10",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-07-14",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-07-15",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-07-18",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-07-19",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-07-21",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-07-24",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-07-26",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-07-30",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-08-03",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-08-04",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "52",
+   "date": "2020-08-05",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 11.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-08-07",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-08-09",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-08-13",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-08-15",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-08-16",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-08-17",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "52",
+   "date": "2020-08-17",
+   "demi_heures": 1,
+   "max_mw": 33,
+   "parc_mw": 11.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-08-22",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-08-27",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "52",
+   "date": "2020-08-27",
+   "demi_heures": 1,
+   "max_mw": 33,
+   "parc_mw": 11.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-09-11",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-09-17",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-10-02",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-11-04",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2020-11-21",
+   "demi_heures": 1,
+   "max_mw": 34,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2021-03-31",
+   "demi_heures": 1,
+   "max_mw": 103,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2021-04-27",
+   "demi_heures": 1,
+   "max_mw": 102,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2021-11-05",
+   "demi_heures": 1,
+   "max_mw": 102,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "hydraulique",
+   "region": "32",
+   "date": "2021-12-02",
+   "demi_heures": 1,
+   "max_mw": 102,
+   "parc_mw": 4.0
+  },
+  {
+   "filiere": "solaire",
+   "region": "44",
+   "date": "2018-02-25",
+   "demi_heures": 3,
+   "max_mw": 761,
+   "parc_mw": 493.0
+  },
+  {
+   "filiere": "solaire",
+   "region": "44",
+   "date": "2018-03-24",
+   "demi_heures": 4,
+   "max_mw": 782,
+   "parc_mw": 493.0
+  },
+  {
+   "filiere": "solaire",
+   "region": "11",
+   "date": "2018-10-11",
+   "demi_heures": 1,
+   "max_mw": 158,
+   "parc_mw": 96.0
+  },
+  {
+   "filiere": "solaire",
+   "region": "44",
+   "date": "2019-10-03",
+   "demi_heures": 6,
+   "max_mw": 931,
+   "parc_mw": 551.0
+  },
+  {
+   "filiere": "solaire",
+   "region": "44",
+   "date": "2019-10-10",
+   "demi_heures": 1,
+   "max_mw": 845,
+   "parc_mw": 551.0
+  },
+  {
+   "filiere": "solaire",
+   "region": "44",
+   "date": "2019-10-16",
+   "demi_heures": 1,
+   "max_mw": 829,
+   "parc_mw": 551.0
+  },
+  {
+   "filiere": "thermique",
+   "region": "76",
+   "date": "2016-01-18",
+   "demi_heures": 27,
+   "max_mw": 639,
+   "parc_mw": 237.0
+  },
+  {
+   "filiere": "thermique",
+   "region": "76",
+   "date": "2016-01-19",
+   "demi_heures": 36,
+   "max_mw": 719,
+   "parc_mw": 237.0
+  },
+  {
+   "filiere": "thermique",
+   "region": "76",
+   "date": "2016-01-20",
+   "demi_heures": 40,
+   "max_mw": 755,
+   "parc_mw": 237.0
+  },
+  {
+   "filiere": "thermique",
+   "region": "76",
+   "date": "2016-01-21",
+   "demi_heures": 45,
+   "max_mw": 739,
+   "parc_mw": 237.0
+  },
+  {
+   "filiere": "thermique",
+   "region": "76",
+   "date": "2016-01-22",
+   "demi_heures": 35,
+   "max_mw": 742,
+   "parc_mw": 237.0
+  },
+  {
+   "filiere": "thermique",
+   "region": "76",
+   "date": "2016-01-23",
+   "demi_heures": 33,
+   "max_mw": 602,
+   "parc_mw": 237.0
+  },
+  {
+   "filiere": "thermique",
+   "region": "76",
+   "date": "2016-01-24",
+   "demi_heures": 21,
+   "max_mw": 598,
+   "parc_mw": 237.0
+  },
+  {
+   "filiere": "thermique",
+   "region": "76",
+   "date": "2016-01-25",
+   "demi_heures": 30,
+   "max_mw": 733,
+   "parc_mw": 237.0
+  },
+  {
+   "filiere": "thermique",
+   "region": "76",
+   "date": "2016-01-26",
+   "demi_heures": 19,
+   "max_mw": 728,
+   "parc_mw": 237.0
+  }
+ ],
+ "parc_implicite_des_tch": {
+  "nucleaire": [
+   {
+    "annee": 2020,
+    "regions": 7,
+    "egal_parc_meme_annee": 7,
+    "egal_parc_annee_precedente": 6,
+    "ratio_meme_annee": 1.0,
+    "ratio_annee_precedente": 1.0
+   },
+   {
+    "annee": 2021,
+    "regions": 7,
+    "egal_parc_meme_annee": 7,
+    "egal_parc_annee_precedente": 7,
+    "ratio_meme_annee": 1.0,
+    "ratio_annee_precedente": 1.0
+   },
+   {
+    "annee": 2022,
+    "regions": 7,
+    "egal_parc_meme_annee": 7,
+    "egal_parc_annee_precedente": 7,
+    "ratio_meme_annee": 1.0,
+    "ratio_annee_precedente": 1.0
+   },
+   {
+    "annee": 2023,
+    "regions": 7,
+    "egal_parc_meme_annee": 7,
+    "egal_parc_annee_precedente": 7,
+    "ratio_meme_annee": 1.0,
+    "ratio_annee_precedente": 1.0
+   },
+   {
+    "annee": 2024,
+    "regions": 7,
+    "egal_parc_meme_annee": 7,
+    "egal_parc_annee_precedente": 7,
+    "ratio_meme_annee": 1.0,
+    "ratio_annee_precedente": 1.0
+   },
+   {
+    "annee": 2025,
+    "regions": 7,
+    "egal_parc_meme_annee": 7,
+    "egal_parc_annee_precedente": 6,
+    "ratio_meme_annee": 1.0,
+    "ratio_annee_precedente": 1.0
+   },
+   {
+    "annee": 2026,
+    "regions": 7,
+    "egal_parc_meme_annee": 0,
+    "egal_parc_annee_precedente": 7,
+    "ratio_meme_annee": null,
+    "ratio_annee_precedente": 1.0
+   }
+  ],
+  "thermique": [
+   {
+    "annee": 2020,
+    "regions": 12,
+    "egal_parc_meme_annee": 2,
+    "egal_parc_annee_precedente": 1,
+    "ratio_meme_annee": 1.027,
+    "ratio_annee_precedente": 1.029
+   },
+   {
+    "annee": 2021,
+    "regions": 12,
+    "egal_parc_meme_annee": 0,
+    "egal_parc_annee_precedente": 0,
+    "ratio_meme_annee": 1.08,
+    "ratio_annee_precedente": 1.054
+   },
+   {
+    "annee": 2022,
+    "regions": 12,
+    "egal_parc_meme_annee": 5,
+    "egal_parc_annee_precedente": 3,
+    "ratio_meme_annee": 1.01,
+    "ratio_annee_precedente": 1.017
+   },
+   {
+    "annee": 2023,
+    "regions": 12,
+    "egal_parc_meme_annee": 7,
+    "egal_parc_annee_precedente": 9,
+    "ratio_meme_annee": 1.0,
+    "ratio_annee_precedente": 0.999
+   },
+   {
+    "annee": 2024,
+    "regions": 12,
+    "egal_parc_meme_annee": 11,
+    "egal_parc_annee_precedente": 11,
+    "ratio_meme_annee": 1.001,
+    "ratio_annee_precedente": 0.998
+   },
+   {
+    "annee": 2025,
+    "regions": 11,
+    "egal_parc_meme_annee": 5,
+    "egal_parc_annee_precedente": 10,
+    "ratio_meme_annee": 1.006,
+    "ratio_annee_precedente": 0.998
+   },
+   {
+    "annee": 2026,
+    "regions": 11,
+    "egal_parc_meme_annee": 0,
+    "egal_parc_annee_precedente": 11,
+    "ratio_meme_annee": null,
+    "ratio_annee_precedente": 0.999
+   }
+  ],
+  "hydraulique": [
+   {
+    "annee": 2020,
+    "regions": 7,
+    "egal_parc_meme_annee": 4,
+    "egal_parc_annee_precedente": 3,
+    "ratio_meme_annee": 1.004,
+    "ratio_annee_precedente": 1.005
+   },
+   {
+    "annee": 2021,
+    "regions": 8,
+    "egal_parc_meme_annee": 4,
+    "egal_parc_annee_precedente": 4,
+    "ratio_meme_annee": 1.001,
+    "ratio_annee_precedente": 1.004
+   },
+   {
+    "annee": 2022,
+    "regions": 7,
+    "egal_parc_meme_annee": 5,
+    "egal_parc_annee_precedente": 6,
+    "ratio_meme_annee": 1.004,
+    "ratio_annee_precedente": 1.0
+   },
+   {
+    "annee": 2023,
+    "regions": 7,
+    "egal_parc_meme_annee": 6,
+    "egal_parc_annee_precedente": 6,
+    "ratio_meme_annee": 1.0,
+    "ratio_annee_precedente": 1.0
+   },
+   {
+    "annee": 2024,
+    "regions": 7,
+    "egal_parc_meme_annee": 7,
+    "egal_parc_annee_precedente": 7,
+    "ratio_meme_annee": 0.999,
+    "ratio_annee_precedente": 1.0
+   },
+   {
+    "annee": 2025,
+    "regions": 7,
+    "egal_parc_meme_annee": 7,
+    "egal_parc_annee_precedente": 7,
+    "ratio_meme_annee": 0.999,
+    "ratio_annee_precedente": 1.0
+   },
+   {
+    "annee": 2026,
+    "regions": 7,
+    "egal_parc_meme_annee": 0,
+    "egal_parc_annee_precedente": 7,
+    "ratio_meme_annee": null,
+    "ratio_annee_precedente": 1.0
+   }
+  ],
+  "eolien": [
+   {
+    "annee": 2020,
+    "regions": 11,
+    "egal_parc_meme_annee": 3,
+    "egal_parc_annee_precedente": 4,
+    "ratio_meme_annee": 0.979,
+    "ratio_annee_precedente": 1.012
+   },
+   {
+    "annee": 2021,
+    "regions": 11,
+    "egal_parc_meme_annee": 1,
+    "egal_parc_annee_precedente": 1,
+    "ratio_meme_annee": 0.946,
+    "ratio_annee_precedente": 1.027
+   },
+   {
+    "annee": 2022,
+    "regions": 11,
+    "egal_parc_meme_annee": 0,
+    "egal_parc_annee_precedente": 5,
+    "ratio_meme_annee": 0.931,
+    "ratio_annee_precedente": 1.01
+   },
+   {
+    "annee": 2023,
+    "regions": 11,
+    "egal_parc_meme_annee": 1,
+    "egal_parc_annee_precedente": 6,
+    "ratio_meme_annee": 0.948,
+    "ratio_annee_precedente": 1.0
+   },
+   {
+    "annee": 2024,
+    "regions": 12,
+    "egal_parc_meme_annee": 2,
+    "egal_parc_annee_precedente": 7,
+    "ratio_meme_annee": 0.963,
+    "ratio_annee_precedente": 0.999
+   },
+   {
+    "annee": 2025,
+    "regions": 12,
+    "egal_parc_meme_annee": 1,
+    "egal_parc_annee_precedente": 8,
+    "ratio_meme_annee": 0.97,
+    "ratio_annee_precedente": 1.004
+   },
+   {
+    "annee": 2026,
+    "regions": 12,
+    "egal_parc_meme_annee": 0,
+    "egal_parc_annee_precedente": 8,
+    "ratio_meme_annee": null,
+    "ratio_annee_precedente": 1.002
+   }
+  ],
+  "solaire": [
+   {
+    "annee": 2020,
+    "regions": 12,
+    "egal_parc_meme_annee": 0,
+    "egal_parc_annee_precedente": 2,
+    "ratio_meme_annee": 0.927,
+    "ratio_annee_precedente": 1.017
+   },
+   {
+    "annee": 2021,
+    "regions": 12,
+    "egal_parc_meme_annee": 0,
+    "egal_parc_annee_precedente": 0,
+    "ratio_meme_annee": 0.876,
+    "ratio_annee_precedente": 1.08
+   },
+   {
+    "annee": 2022,
+    "regions": 12,
+    "egal_parc_meme_annee": 0,
+    "egal_parc_annee_precedente": 0,
+    "ratio_meme_annee": 0.855,
+    "ratio_annee_precedente": 1.054
+   },
+   {
+    "annee": 2023,
+    "regions": 12,
+    "egal_parc_meme_annee": 0,
+    "egal_parc_annee_precedente": 1,
+    "ratio_meme_annee": 0.77,
+    "ratio_annee_precedente": 0.976
+   },
+   {
+    "annee": 2024,
+    "regions": 12,
+    "egal_parc_meme_annee": 0,
+    "egal_parc_annee_precedente": 0,
+    "ratio_meme_annee": 0.741,
+    "ratio_annee_precedente": 0.974
+   },
+   {
+    "annee": 2025,
+    "regions": 12,
+    "egal_parc_meme_annee": 0,
+    "egal_parc_annee_precedente": 0,
+    "ratio_meme_annee": 0.877,
+    "ratio_annee_precedente": 1.14
+   },
+   {
+    "annee": 2026,
+    "regions": 12,
+    "egal_parc_meme_annee": 0,
+    "egal_parc_annee_precedente": 0,
+    "ratio_meme_annee": null,
+    "ratio_annee_precedente": 1.1
+   }
+  ],
+  "bioenergies": [
+   {
+    "annee": 2020,
+    "regions": 7,
+    "egal_parc_meme_annee": 3,
+    "egal_parc_annee_precedente": 1,
+    "ratio_meme_annee": 0.997,
+    "ratio_annee_precedente": 1.028
+   },
+   {
+    "annee": 2021,
+    "regions": 7,
+    "egal_parc_meme_annee": 2,
+    "egal_parc_annee_precedente": 2,
+    "ratio_meme_annee": 1.0,
+    "ratio_annee_precedente": 1.033
+   },
+   {
+    "annee": 2022,
+    "regions": 8,
+    "egal_parc_meme_annee": 3,
+    "egal_parc_annee_precedente": 3,
+    "ratio_meme_annee": 1.011,
+    "ratio_annee_precedente": 1.018
+   },
+   {
+    "annee": 2023,
+    "regions": 8,
+    "egal_parc_meme_annee": 3,
+    "egal_parc_annee_precedente": 4,
+    "ratio_meme_annee": 1.0,
+    "ratio_annee_precedente": 1.006
+   },
+   {
+    "annee": 2024,
+    "regions": 8,
+    "egal_parc_meme_annee": 2,
+    "egal_parc_annee_precedente": 3,
+    "ratio_meme_annee": 0.992,
+    "ratio_annee_precedente": 1.0
+   },
+   {
+    "annee": 2025,
+    "regions": 8,
+    "egal_parc_meme_annee": 6,
+    "egal_parc_annee_precedente": 5,
+    "ratio_meme_annee": 0.999,
+    "ratio_annee_precedente": 1.002
+   },
+   {
+    "annee": 2026,
+    "regions": 8,
+    "egal_parc_meme_annee": 0,
+    "egal_parc_annee_precedente": 4,
+    "ratio_meme_annee": null,
+    "ratio_annee_precedente": 1.002
+   }
+  ]
+ },
+ "distributions_mw": {
+  "consommation": {
+   "min": 0,
+   "p01": 1437.0,
+   "mediane": 4048.0,
+   "p99": 10845.0,
+   "max": 15338,
+   "negatives": 0,
+   "valeurs": 2880312
+  },
+  "nucleaire": {
+   "min": -144,
+   "p01": 0.0,
+   "mediane": 4213.0,
+   "p99": 12304.0,
+   "max": 13689,
+   "negatives": 444,
+   "valeurs": 2266947
+  },
+  "thermique": {
+   "min": -83,
+   "p01": -3.0,
+   "mediane": 125.0,
+   "p99": 2202.0,
+   "max": 4293,
+   "negatives": 78327,
+   "valeurs": 2880312
+  },
+  "hydraulique": {
+   "min": -6,
+   "p01": 0.0,
+   "mediane": 56.0,
+   "p99": 4779.0,
+   "max": 8468,
+   "negatives": 8,
+   "valeurs": 2880312
+  },
+  "eolien": {
+   "min": -6,
+   "p01": 0.0,
+   "mediane": 127.0,
+   "p99": 2854.0,
+   "max": 5936,
+   "negatives": 619,
+   "valeurs": 2880216
+  },
+  "solaire": {
+   "min": -23,
+   "p01": -1.0,
+   "mediane": 1.0,
+   "p99": 1901.0,
+   "max": 5450,
+   "negatives": 33429,
+   "valeurs": 2880312
+  },
+  "bioenergies": {
+   "min": 4,
+   "p01": 16.0,
+   "mediane": 83.0,
+   "p99": 205.0,
+   "max": 2300,
+   "negatives": 0,
+   "valeurs": 2880312
+  },
+  "pompage": {
+   "min": -2580,
+   "p01": -1469.0,
+   "mediane": 0.0,
+   "p99": 0.0,
+   "max": 0,
+   "negatives": 806226,
+   "valeurs": 2231911
+  },
+  "ech_physiques": {
+   "min": -12787,
+   "p01": -9111.0,
+   "mediane": 496.0,
+   "p99": 9922.0,
+   "max": 13959,
+   "negatives": 1337760,
+   "valeurs": 2880312
+  }
+ },
+ "eolien_ventilation": [
+  {
+   "annee": "2020",
+   "total": 79350092,
+   "terrestre": 79337238,
+   "en_mer": 12832,
+   "lignes_incoherentes": 0,
+   "lignes": 210816
+  },
+  {
+   "annee": "2021",
+   "total": 73739865,
+   "terrestre": 0,
+   "en_mer": 0,
+   "lignes_incoherentes": 205568,
+   "lignes": 210240
+  },
+  {
+   "annee": "2022",
+   "total": 77270590,
+   "terrestre": 0,
+   "en_mer": 0,
+   "lignes_incoherentes": 205718,
+   "lignes": 210240
+  },
+  {
+   "annee": "2023",
+   "total": 101731435,
+   "terrestre": 0,
+   "en_mer": 0,
+   "lignes_incoherentes": 204943,
+   "lignes": 210240
+  },
+  {
+   "annee": "2024",
+   "total": 93651234,
+   "terrestre": 85666676,
+   "en_mer": 7991031,
+   "lignes_incoherentes": 4364,
+   "lignes": 210816
+  },
+  {
+   "annee": "2025",
+   "total": 99245954,
+   "terrestre": 87827119,
+   "en_mer": 11435394,
+   "lignes_incoherentes": 3445,
+   "lignes": 210240
+  },
+  {
+   "annee": "2026",
+   "total": 68142424,
+   "terrestre": 59876639,
+   "en_mer": 8277814,
+   "lignes_incoherentes": 2523,
+   "lignes": 145824
+  }
+ ],
+ "solaire_de_nuit": {
+  "positives": 10159,
+  "lignes": 479776,
+  "max_mw": 100
+ },
+ "constats": [
+  {
+   "titre": "Le creux de la demande restant à couvrir est passé de la nuit au milieu de journée",
+   "denominateur": "jours de l'année ; somme des 12 régions continentales",
+   "requete": "with france as (\n  select date, heure, sum(consommation) as conso, sum(consommation - eolien - solaire) as residuelle\n  from mesures where not fantome group by date, heure\n  having count(consommation - eolien - solaire) = 12  -- les 12 régions, sinon la somme n'est pas comparable\n), jour as (\n  select date, arg_min(heure, (conso, heure)) as h_conso, arg_min(heure, (residuelle, heure)) as h_residuelle\n  from france group by date\n)\nselect left(date, 4) as annee, count(*) as jours,\n       count(*) filter (where h_residuelle between '11:00' and '17:30') as creux_residuel_en_journee,\n       count(*) filter (where h_conso between '11:00' and '17:30') as creux_conso_en_journee\nfrom jour group by annee order by annee",
+   "resultat": [
+    {
+     "annee": "2013",
+     "jours": 365,
+     "creux_residuel_en_journee": 16,
+     "creux_conso_en_journee": 11
+    },
+    {
+     "annee": "2014",
+     "jours": 365,
+     "creux_residuel_en_journee": 15,
+     "creux_conso_en_journee": 8
+    },
+    {
+     "annee": "2015",
+     "jours": 365,
+     "creux_residuel_en_journee": 19,
+     "creux_conso_en_journee": 10
+    },
+    {
+     "annee": "2016",
+     "jours": 366,
+     "creux_residuel_en_journee": 29,
+     "creux_conso_en_journee": 9
+    },
+    {
+     "annee": "2017",
+     "jours": 365,
+     "creux_residuel_en_journee": 31,
+     "creux_conso_en_journee": 11
+    },
+    {
+     "annee": "2018",
+     "jours": 365,
+     "creux_residuel_en_journee": 23,
+     "creux_conso_en_journee": 6
+    },
+    {
+     "annee": "2019",
+     "jours": 365,
+     "creux_residuel_en_journee": 42,
+     "creux_conso_en_journee": 17
+    },
+    {
+     "annee": "2020",
+     "jours": 366,
+     "creux_residuel_en_journee": 60,
+     "creux_conso_en_journee": 12
+    },
+    {
+     "annee": "2021",
+     "jours": 365,
+     "creux_residuel_en_journee": 82,
+     "creux_conso_en_journee": 23
+    },
+    {
+     "annee": "2022",
+     "jours": 365,
+     "creux_residuel_en_journee": 89,
+     "creux_conso_en_journee": 12
+    },
+    {
+     "annee": "2023",
+     "jours": 365,
+     "creux_residuel_en_journee": 128,
+     "creux_conso_en_journee": 11
+    },
+    {
+     "annee": "2024",
+     "jours": 366,
+     "creux_residuel_en_journee": 135,
+     "creux_conso_en_journee": 4
+    },
+    {
+     "annee": "2025",
+     "jours": 365,
+     "creux_residuel_en_journee": 191,
+     "creux_conso_en_journee": 9
+    },
+    {
+     "annee": "2026",
+     "jours": 243,
+     "creux_residuel_en_journee": 157,
+     "creux_conso_en_journee": 4
+    }
+   ]
+  },
+  {
+   "titre": "Part du solaire dans la consommation, sur l'année et entre 13 h et 15 h",
+   "denominateur": "demi-heures x régions renseignées",
+   "requete": "select left(date, 4) as annee, count(*) as demi_heures,\n       round(100.0 * sum(solaire) / sum(consommation), 2) as part_solaire_annee_pct,\n       round(100.0 * sum(solaire) filter (where heure between '13:00' and '14:30')\n             / sum(consommation) filter (where heure between '13:00' and '14:30'), 2) as part_solaire_13h_15h_pct,\n       count(*) filter (where solaire >= 0.5 * consommation) as demi_heures_region_solaire_sup_50pct\nfrom mesures where not fantome and consommation is not null\n  and date <= (select min(fin) from (select max(date) as fin from mesures group by region))  -- front commun aux 12 régions\ngroup by annee order by annee",
+   "resultat": [
+    {
+     "annee": "2013",
+     "demi_heures": 210204,
+     "part_solaire_annee_pct": 0.92,
+     "part_solaire_13h_15h_pct": 2.76,
+     "demi_heures_region_solaire_sup_50pct": 0
+    },
+    {
+     "annee": "2014",
+     "demi_heures": 210216,
+     "part_solaire_annee_pct": 1.26,
+     "part_solaire_13h_15h_pct": 3.74,
+     "demi_heures_region_solaire_sup_50pct": 0
+    },
+    {
+     "annee": "2015",
+     "demi_heures": 210216,
+     "part_solaire_annee_pct": 1.54,
+     "part_solaire_13h_15h_pct": 4.61,
+     "demi_heures_region_solaire_sup_50pct": 0
+    },
+    {
+     "annee": "2016",
+     "demi_heures": 210792,
+     "part_solaire_annee_pct": 1.72,
+     "part_solaire_13h_15h_pct": 5.16,
+     "demi_heures_region_solaire_sup_50pct": 0
+    },
+    {
+     "annee": "2017",
+     "demi_heures": 210216,
+     "part_solaire_annee_pct": 1.88,
+     "part_solaire_13h_15h_pct": 5.6,
+     "demi_heures_region_solaire_sup_50pct": 0
+    },
+    {
+     "annee": "2018",
+     "demi_heures": 210216,
+     "part_solaire_annee_pct": 2.23,
+     "part_solaire_13h_15h_pct": 6.53,
+     "demi_heures_region_solaire_sup_50pct": 0
+    },
+    {
+     "annee": "2019",
+     "demi_heures": 210216,
+     "part_solaire_annee_pct": 2.57,
+     "part_solaire_13h_15h_pct": 7.6,
+     "demi_heures_region_solaire_sup_50pct": 10
+    },
+    {
+     "annee": "2020",
+     "demi_heures": 210792,
+     "part_solaire_annee_pct": 2.78,
+     "part_solaire_13h_15h_pct": 8.17,
+     "demi_heures_region_solaire_sup_50pct": 34
+    },
+    {
+     "annee": "2021",
+     "demi_heures": 210216,
+     "part_solaire_annee_pct": 2.98,
+     "part_solaire_13h_15h_pct": 8.84,
+     "demi_heures_region_solaire_sup_50pct": 132
+    },
+    {
+     "annee": "2022",
+     "demi_heures": 210216,
+     "part_solaire_annee_pct": 4.05,
+     "part_solaire_13h_15h_pct": 11.94,
+     "demi_heures_region_solaire_sup_50pct": 1203
+    },
+    {
+     "annee": "2023",
+     "demi_heures": 210216,
+     "part_solaire_annee_pct": 5.1,
+     "part_solaire_13h_15h_pct": 15.04,
+     "demi_heures_region_solaire_sup_50pct": 2754
+    },
+    {
+     "annee": "2024",
+     "demi_heures": 210792,
+     "part_solaire_annee_pct": 5.56,
+     "part_solaire_13h_15h_pct": 16.24,
+     "demi_heures_region_solaire_sup_50pct": 3423
+    },
+    {
+     "annee": "2025",
+     "demi_heures": 210216,
+     "part_solaire_annee_pct": 7.32,
+     "part_solaire_13h_15h_pct": 21.03,
+     "demi_heures_region_solaire_sup_50pct": 6320
+    },
+    {
+     "annee": "2026",
+     "demi_heures": 139932,
+     "part_solaire_annee_pct": 10.18,
+     "part_solaire_13h_15h_pct": 27.34,
+     "demi_heures_region_solaire_sup_50pct": 8329
+    }
+   ]
+  },
+  {
+   "titre": "En 2025, deux régions n'ont jamais exporté et deux ont toujours exporté",
+   "denominateur": "demi-heures réelles de 2025, par région",
+   "requete": "select region, max(libelle_region) as libelle, count(*) as demi_heures,\n       count(*) filter (where ech_physiques < 0) as exportatrices,\n       round(100.0 * count(*) filter (where ech_physiques < 0) / count(*), 1) as pct_exportatrices\nfrom mesures where not fantome and ech_physiques is not null and left(date, 4) = '2025'\ngroup by region order by pct_exportatrices, region",
+   "resultat": [
+    {
+     "region": "11",
+     "libelle": "Île-de-France",
+     "demi_heures": 17518,
+     "exportatrices": 0,
+     "pct_exportatrices": 0.0
+    },
+    {
+     "region": "27",
+     "libelle": "Bourgogne-Franche-Comté",
+     "demi_heures": 17518,
+     "exportatrices": 0,
+     "pct_exportatrices": 0.0
+    },
+    {
+     "region": "53",
+     "libelle": "Bretagne",
+     "demi_heures": 17518,
+     "exportatrices": 6,
+     "pct_exportatrices": 0.0
+    },
+    {
+     "region": "93",
+     "libelle": "Provence-Alpes-Côte d'Azur",
+     "demi_heures": 17518,
+     "exportatrices": 2,
+     "pct_exportatrices": 0.0
+    },
+    {
+     "region": "52",
+     "libelle": "Pays de la Loire",
+     "demi_heures": 17518,
+     "exportatrices": 37,
+     "pct_exportatrices": 0.2
+    },
+    {
+     "region": "76",
+     "libelle": "Occitanie",
+     "demi_heures": 17518,
+     "exportatrices": 3979,
+     "pct_exportatrices": 22.7
+    },
+    {
+     "region": "32",
+     "libelle": "Hauts-de-France",
+     "demi_heures": 17518,
+     "exportatrices": 10231,
+     "pct_exportatrices": 58.4
+    },
+    {
+     "region": "75",
+     "libelle": "Nouvelle-Aquitaine",
+     "demi_heures": 17518,
+     "exportatrices": 16831,
+     "pct_exportatrices": 96.1
+    },
+    {
+     "region": "44",
+     "libelle": "Grand Est",
+     "demi_heures": 17518,
+     "exportatrices": 17459,
+     "pct_exportatrices": 99.7
+    },
+    {
+     "region": "84",
+     "libelle": "Auvergne-Rhône-Alpes",
+     "demi_heures": 17518,
+     "exportatrices": 17503,
+     "pct_exportatrices": 99.9
+    },
+    {
+     "region": "24",
+     "libelle": "Centre-Val de Loire",
+     "demi_heures": 17518,
+     "exportatrices": 17518,
+     "pct_exportatrices": 100.0
+    },
+    {
+     "region": "28",
+     "libelle": "Normandie",
+     "demi_heures": 17518,
+     "exportatrices": 17518,
+     "pct_exportatrices": 100.0
+    }
+   ]
+  }
+ ],
+ "derive": {
+  "fichier": "data/derive/mesures.parquet",
+  "octets": 38445848,
+  "lignes": 2880336
+ }
+}
