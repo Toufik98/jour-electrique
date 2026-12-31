@@ -122,6 +122,38 @@ test("latence : le jour demandé est annoncé, l'ancien reste, la dernière dema
   await expect(page.locator("#etat")).toBeEmpty();
 });
 
+test("un choix fait pendant un chargement n'est pas perdu", async ({ page }) => {
+  // Au démarrage : période lente, l'utilisateur choisit déjà sa région.
+  let freeMeta = () => {};
+  const slowMeta = new Promise<void>((done) => { freeMeta = done; });
+  await page.route("**/api/v1/meta", async (route) => { await slowMeta; await route.continue(); });
+  await page.goto("./");
+  await page.locator("#region").selectOption("53");
+  await disc(page).press("Home");
+  freeMeta();
+  await page.waitForTimeout(400);
+  await expect(page.locator("#region")).toHaveValue("53");
+  await expect(page.locator("#centre .clock")).toHaveText("00:00");
+  // En changeant de jour : la région et l'heure choisies entre-temps restent.
+  let freeDay = () => {};
+  const slowDay = new Promise<void>((done) => { freeDay = done; });
+  await page.route("**/api/v1/days/2025-03-31", async (route) => { await slowDay; await route.fulfill({ json: { ...FULL, date: "2025-03-31" } }); });
+  await page.locator("#lendemain").click();
+  await page.locator("#region").selectOption("76");
+  await disc(page).press("End");
+  freeDay();
+  await expect(page.locator("#date")).toHaveText("Lundi 31 mars 2025");
+  await expect(page.locator("#region")).toHaveValue("76");
+  await expect(page.locator("#centre .clock")).toHaveText("23:30");
+});
+
+test("seule la journée d'ouverture échoue : la copie de la page est utilisée et c'est dit", async ({ page }) => {
+  await page.route("**/api/v1/days/2025-03-30", (route) => route.fulfill({ status: 503, json: { detail: "x" } }));
+  await open(page);
+  await expect(page.locator("#etat")).toContainText("Données embarquées dans la page");
+  await expect(page.locator("#etat")).not.toContainText("n'a pas pu être chargée");
+});
+
 test("A3, passage à l'heure d'hiver", async ({ page }) => {
   await open(page, "?d=2025-10-26&r=11&c=75&t=01:30");
   await expect(page.locator("#notes")).toContainText("48 demi-heures publiées sur 50. Position du trou incertaine.");

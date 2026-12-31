@@ -92,7 +92,7 @@ function tick(): void {
 }
 
 type Notice = { text: string; action?: { label: string; run: () => void } };
-let notices: Record<"load" | "link" | "source", Notice | null> = { load: null, link: null, source: null };
+let notices: Record<"load" | "link" | "source" | "offline", Notice | null> = { load: null, link: null, source: null, offline: null };
 function notify(slot: keyof typeof notices, notice: Notice | null): void {
   notices = { ...notices, [slot]: notice };
   const box = $("etat");
@@ -119,6 +119,8 @@ const shared = (snapshot: string | null = null): Shared => ({
 /** Changer de jour ou de région ajoute une étape à l'historique ; changer d'heure, non. */
 function remember(step: boolean): void {
   const url = encode(shared());
+  // Rien n'a encore été choisi : l'adresse reste courte.
+  if (!location.search && url === encode(START)) return;
   if (url !== location.search) history[step ? "pushState" : "replaceState"](null, "", url);
   $<HTMLAnchorElement>("langue").search = url;
 }
@@ -142,19 +144,31 @@ const cache = new Map<string, Day>();
 async function fetchDay(date: string): Promise<Day> {
   const known = cache.get(date);
   if (known) return known;
-  const day = await get<Day>(`days/${date}`);
+  let day: Day;
+  try {
+    day = await get<Day>(`days/${date}`);
+  } catch (error) {
+    if (date !== stored.day.date) throw error;
+    notify("offline", { text: t.offline, action: { label: t.retry, run: () => void start() } });
+    return stored.day;
+  }
   cache.set(date, day);
   if (cache.size > 12) cache.delete(cache.keys().next().value!);
   return day;
 }
 
 let request = 0;
+/** Demande en cours. Les choix faits pendant l'attente la modifient, pour ne pas être perdus à l'arrivée. */
+let pending: Wish | null = null;
+/** Vrai quand la période vient de l'API et non de la page, qui peut être plus ancienne. */
+let live = false;
 interface Wish { date: string; region: string; compare: string | null; time: string; firstPass: boolean }
 const here = (): Wish => ({ date: m.day.date, region: m.region, compare: m.compare, time: m.day.instants[m.at]!.local, firstPass: isFirstPass(m.day, m.at) });
 
 /** Montre une journée. Tant qu'elle n'est pas là, la précédente reste affichée, et c'est dit. */
 async function show(wish: Wish, step: boolean): Promise<boolean> {
   const mine = ++request;
+  pending = wish = { ...wish };
   stop();
   const written = longDate(wish.date, lang, false);
   const slow = window.setTimeout(() => {
@@ -163,7 +177,7 @@ async function show(wish: Wish, step: boolean): Promise<boolean> {
     $("contenu").setAttribute("aria-busy", "true");
   }, 150);
   try {
-    if (wish.date < m.meta.start || wish.date > m.meta.end)
+    if (live && (wish.date < m.meta.start || wish.date > m.meta.end))
       throw new Failure(404, { nearest: wish.date < m.meta.start ? m.meta.start : m.meta.end, start: m.meta.start, end: m.meta.end });
     const day = await fetchDay(wish.date);
     if (mine !== request) return false;
@@ -187,13 +201,17 @@ async function show(wish: Wish, step: boolean): Promise<boolean> {
     return false;
   } finally {
     clearTimeout(slow);
-    if (mine === request) $("contenu").removeAttribute("aria-busy");
+    if (mine === request) {
+      pending = null;
+      $("contenu").removeAttribute("aria-busy");
+    }
   }
 }
 
 async function readMeta(): Promise<void> {
   try {
     m.meta = await get<Meta>("meta");
+    live = true;
     const input = $<HTMLInputElement>("jour");
     [input.min, input.max] = [m.meta.start, m.meta.end];
     const range = [m.meta.start, m.meta.end].map((date) => longDate(date, lang, false));
@@ -201,24 +219,20 @@ async function readMeta(): Promise<void> {
     const warnings = [m.meta.sample ? t.sample : "", m.meta.stale ? t.stale(longMoment(m.meta.checked_at, lang)) : ""].filter(Boolean);
     notify("source", warnings.length ? { text: warnings.join(" ") } : null);
   } catch {
-    notify("source", { text: t.offline, action: { label: t.retry, run: () => void start() } });
+    notify("offline", { text: t.offline, action: { label: t.retry, run: () => void start() } });
   }
 }
 
 /** Ouvre le lien de l'adresse, ou la journée proposée. */
 async function start(): Promise<void> {
-  await readMeta();
   const read = decode(location.search, codes);
-  const link = read === "broken" || !read ? null : read;
+  const link = read === "broken" ? null : read;
   notify("link", read === "broken" ? { text: t.broken } : null);
+  notify("offline", null);
   const wish = link ?? START;
   Object.assign(m, { source: wish.source, own: wish.own });
-  // Hors ligne, la journée d'ouverture est déjà dans la page.
-  if (notices.source?.action) cache.set(stored.day.date, stored.day);
-  else if (cache.get(stored.day.date) === stored.day) cache.delete(stored.day.date);
-  const done = await show(wish, false);
-  if (done && link?.snapshot && !notices.source?.action && link.snapshot !== m.meta.snapshot) notify("link", { text: t.revised });
-  if (!link) history.replaceState(null, "", location.pathname);
+  const [, done] = await Promise.all([readMeta(), show(wish, false)]);
+  if (done && live && link?.snapshot && link.snapshot !== m.meta.snapshot) notify("link", { text: t.revised });
   if (wish.view === "relief") void openRelief();
 }
 
@@ -235,6 +249,7 @@ function move(at: number): void {
 function go(at: number): void {
   stop();
   move(at);
+  if (pending) Object.assign(pending, { time: here().time, firstPass: here().firstPass });
   remember(false);
 }
 function stop(): void {
@@ -312,6 +327,7 @@ for (const id of ["pointes-0", "pointes-1"]) $(id).addEventListener("click", (ev
 function choose(region: string, compare: string | null): void {
   const other = compare === region ? (m.region === region ? null : m.region) : compare;
   Object.assign(m, { region, compare: other });
+  if (pending) Object.assign(pending, { region, compare: other });
   render();
   remember(true);
 }
