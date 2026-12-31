@@ -99,8 +99,8 @@ void main() {
 }`;
 
 const WORDS = {
-  fr: { map: "Carte en relief, région affichée", export: "exporte", import: "importe", even: "solde nul", key: (n: string) => `La feuille est le solde nul. Un trait tous les ${n} MW.` },
-  en: { map: "Relief map, region shown", export: "exporting", import: "importing", even: "zero balance", key: (n: string) => `The sheet is zero balance. One line every ${n} MW.` },
+  fr: { map: "Carte en relief, région affichée", export: "exporte", import: "importe", even: "solde nul", key: (n: string) => `La feuille est le solde nul. Un trait tous les ${n} MW.`, short: (n: string) => `Feuille : solde nul. Un trait tous les ${n} MW.` },
+  en: { map: "Relief map, region shown", export: "exporting", import: "importing", even: "zero balance", key: (n: string) => `The sheet is zero balance. One line every ${n} MW.`, short: (n: string) => `Sheet: zero balance. One line every ${n} MW.` },
 };
 const PATTERN: Record<State, number> = { export: 0, import: 1, even: 0, none: 2, suspect: 3 };
 const SVG = "http://www.w3.org/2000/svg";
@@ -330,12 +330,16 @@ export function create({ element, contours, state: first, onSelect, onLost }: Re
   const colours = { rule: colour("--rule"), rise: colour("--export"), dip: colour("--import") };
 
   const place = (eye: Camera) => {
-    // Sous 320 px, des étiquettes de 14 px se toucheraient.
-    const size = Math.max(width < 320 ? 13 : 14, Math.min(15, (width * 15) / 400));
+    // Sous 320 px de large, des étiquettes de 14 px se toucheraient, et la légende entière sortirait du cadre.
+    const tight = width < 320;
+    const size = Math.max(tight ? 13 : 14, Math.min(15, (width * 15) / 400));
     tags.forEach(({ mark, text }, i) => {
       const { mw, label } = regionAt(i);
-      const [x, z] = land.regions[i]!.anchor;
-      const [px, py] = eye.project(x, Math.max(shown[i]!, 0), z);
+      const { code, anchor: [x, z] } = land.regions[i]!;
+      const [middle, py] = eye.project(x, Math.max(shown[i]!, 0), z);
+      // À cette largeur, l'Île-de-France est plus étroite que son étiquette : décalée, son repère reste sur elle.
+      // Le Grand Est, juste à droite, se décale autant.
+      const px = middle + (tight && (code === "11" || code === "44") ? 8 : 0);
       const side = mw ? size * 0.5 : 0;
       text.setAttribute("x", (px + side).toFixed(1));
       text.setAttribute("y", (py + size * 0.35).toFixed(1));
@@ -348,6 +352,8 @@ export function create({ element, contours, state: first, onSelect, onLost }: Re
       mark.setAttribute("d", mw ? `M${left.toFixed(1)} ${(py - half).toFixed(1)}l${(size * 0.38).toFixed(1)} ${(2 * half).toFixed(1)}h${(-size * 0.76).toFixed(1)}Z` : "");
       mark.style.fill = `var(${mw && mw > 0 ? "--export" : "--import"})`;
     });
+    const legend = (tight ? words.short : words.key)(number(graduation(), lang));
+    if (key.textContent !== legend) key.textContent = legend;
     key.setAttribute("y", String(height - 8));
     // De la queue vers la pointe, à plat sur la feuille, dans le coin vide du sud-ouest.
     const [tx, tz] = [-0.47, land.depth / 2 - 0.03], way = ([x, z]: Point): Point => [x * Math.cos(TURN) - z * Math.sin(TURN), x * Math.sin(TURN) + z * Math.cos(TURN)];
@@ -360,7 +366,6 @@ export function create({ element, contours, state: first, onSelect, onLost }: Re
   /** Ce qui se lit sans voir l'image. */
   const speak = () => {
     labels.setAttribute("aria-label", `${words.map}, ${state.moment}`);
-    key.textContent = words.key(number(graduation(), lang));
     tags.forEach(({ group }, i) => {
       const { code, name, state: kind, label } = regionAt(i);
       const said = kind === "none" ? TEXT[lang].missing : kind === "suspect" ? TEXT[lang].suspect : kind === "even" ? words.even : `${words[kind]} ${label} MW`;

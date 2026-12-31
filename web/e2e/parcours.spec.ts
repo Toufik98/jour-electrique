@@ -19,6 +19,7 @@ test.beforeEach(async ({ page, baseURL }) => {
   await page.route("**/api/v1/days/2025-03-30", (route) => route.fulfill({ json: FULL }));
   // Période de l'import complet : l'extrait s'annonce comme tel et finit plus tôt.
   await page.route("**/api/v1/meta", (route) => route.fulfill({ json: read("meta") }));
+  await page.route("**/api/v1/years/2025", (route) => route.fulfill({ json: read("year-2025") }));
 });
 test.afterEach(() => {
   expect(errors).toEqual([]);
@@ -389,7 +390,7 @@ test("A10, lien copié, langue, lien altéré", async ({ page, context, browser 
   await page.locator("#copier").click();
   await expect(page.locator("#lien-etat")).toHaveText("Lien copié.");
   const link = await page.evaluate(() => navigator.clipboard.readText());
-  expect(link).toMatch(/\?d=2025-06-15&r=75&c=11&t=13:30&f=solaire&v=disque&s=[0-9a-f]{16}$/);
+  expect(link).toMatch(/\?d=2025-06-15&r=75&c=11&t=13:30&f=solaire&v=disque&s=[0-9a-f]{20}$/);
   const other = await browser.newContext();
   const fresh = await other.newPage();
   await fresh.route("**/api/v1/meta", (route) => route.fulfill({ json: read("meta") }));
@@ -418,7 +419,7 @@ test("lien, journée inchangée après un import plus récent : aucun avis", asy
 
 test("lien, journée révisée : avis sur elle seule", async ({ page }) => {
   await page.route("**/api/v1/meta", (route) => route.fulfill({ json: read("meta") }));
-  await page.route("**/api/v1/days/*", (route) => route.fulfill({ json: { ...FULL, date: route.request().url().slice(-10), fingerprint: "fedcba9876543210" } }));
+  await page.route("**/api/v1/days/*", (route) => route.fulfill({ json: { ...FULL, date: route.request().url().slice(-10), fingerprint: "fedcba98765432100123" } }));
   await open(page, `?d=2025-03-30&r=75&c=11&t=15:00&s=${FULL.fingerprint}`);
   await expect(page.locator("#etat")).toContainText(REVISED);
   await page.locator("#region").selectOption("76");
@@ -431,10 +432,16 @@ test("lien, journée révisée : avis sur elle seule", async ({ page }) => {
   await expect(page.locator("#etat")).toContainText(REVISED);
 });
 
+test("D2, lien copié en 1.0.0 : son empreinte comptait le parc, elle ne se compare plus", async ({ page }) => {
+  await open(page, "?d=2025-03-30&r=75&c=11&t=15:00&s=64ed4db47655fec7");
+  await expect(page.locator("#periode")).toContainText("31 août 2026");
+  await expect(page.locator("#etat")).toBeEmpty();
+});
+
 test("lien ouvert sans l'API : la copie de la page ne déclenche aucun avis de révision", async ({ page }) => {
   let down = true;
   await page.route("**/api/v1/**", (route) => down ? route.abort() : route.request().url().endsWith("meta") ? route.fulfill({ json: read("meta") }) : route.fulfill({ json: FULL }));
-  await page.goto("?d=2025-03-30&r=75&c=11&t=15:00&s=fedcba9876543210");
+  await page.goto("?d=2025-03-30&r=75&c=11&t=15:00&s=fedcba98765432100123");
   await expect(page.locator("#etat")).not.toBeEmpty();
   await expect(page.locator("#etat")).not.toContainText(REVISED);
   down = false;
@@ -472,6 +479,55 @@ test("A8, année choisie, puis année en échec", async ({ page }) => {
   await page.locator("#annee").selectOption("2019");
   await expect(page.locator("#annee-etat")).toHaveText("Cette année n'a pas pu être chargée. La précédente reste affichée.");
   await expect(page.locator("#annee")).toHaveValue("2026");
+});
+
+test("D1, à l'ouverture : l'année vient de l'API, journées non examinées comprises", async ({ page }) => {
+  const year = read("year-2025");
+  for (const one of year.regions) if (["84", "93"].includes(one.code)) one.unreviewed_days = 1;
+  year.regions.find((one: { code: string }) => one.code === "93").exporting = 3;
+  await page.route("**/api/v1/years/2025", (route) => route.fulfill({ json: year }));
+  await open(page, "?d=2025-06-15&r=75&c=11&t=12:00");
+  await expect(page.locator("#annees")).toContainText("Journées non examinées en 2025\u00a0: 1 pour Auvergne-Rhône-Alpes et Provence-Alpes-Côte d'Azur.");
+  await expect(page.locator("#annees tr", { hasText: "Provence" })).toContainText(/3 sur 17\s518/);
+  await expect(page.locator("#annee-etat")).toBeEmpty();
+});
+
+test("D1, année absente à l'ouverture : l'exemple de la page est annoncé, puis remplacé", async ({ page }) => {
+  const EXAMPLE = "Exemple fourni avec la page, peut-être dépassé\u00a0: les chiffres de 2025 n'ont pas pu être mis à jour.";
+  let down = true;
+  const kept = read("year-2025");
+  await page.route("**/api/v1/years/*", (route) => down || route.request().url().endsWith("2019") ? route.fulfill({ status: 503, json: {} })
+    : route.fulfill({ json: { ...kept, year: Number(route.request().url().slice(-4)) } }));
+  await open(page);
+  await expect(page.locator("#annee-etat")).toHaveText(EXAMPLE);
+  await expect(page.locator("#annees")).toContainText(/21,0\s% entre 13\sh et 15\sh/);
+  // Une autre année échoue aussi : l'exemple reste, et reste annoncé.
+  await page.locator("#annee").selectOption("2019");
+  await expect(page.locator("#annee-etat")).toHaveText(`Cette année n'a pas pu être chargée. La précédente reste affichée. ${EXAMPLE}`);
+  await expect(page.locator("#annee")).toHaveValue("2025");
+  down = false;
+  await page.locator("#annee").selectOption("2024");
+  await expect(page.locator("#annees caption")).toContainText("En 2024");
+  await expect(page.locator("#annee-etat")).toBeEmpty();
+  await page.locator("#annee").selectOption("2019");
+  await expect(page.locator("#annee-etat")).toHaveText("Cette année n'a pas pu être chargée. La précédente reste affichée.");
+});
+
+test("D1, année choisie avant la réponse de l'ouverture : le choix gagne", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((done) => { release = done; });
+  await page.route("**/api/v1/years/2025", async (route) => { await held; await route.fulfill({ json: read("year-2025") }).catch(() => {}); });
+  await page.route("**/api/v1/years/2024", (route) => route.fulfill({ json: { ...read("year-2025"), year: 2024 } }));
+  await open(page);
+  await expect(page.locator("#annee-etat")).toContainText("2025");
+  await page.locator("#annee").selectOption("2024");
+  await expect(page.locator("#annees caption")).toContainText("En 2024");
+  const late = page.waitForResponse("**/api/v1/years/2025");
+  release();
+  await late;
+  await expect(page.locator("#annees caption")).toContainText("En 2024");
+  await expect(page.locator("#annee")).toHaveValue("2024");
+  await expect(page.locator("#annee-etat")).toBeEmpty();
 });
 
 test("A11, le tableau contient les valeurs du CSV", async ({ page, request }) => {
@@ -682,8 +738,13 @@ test("impression : tableau déplié, commandes absentes, rien ne dépasse", asyn
   await expect(page.locator("#choix")).toBeHidden();
   await expect(page.locator("#disque svg")).toBeVisible();
   expect(await width(page)).toBeLessThanOrEqual(0);
+  // D7 : valeurs de la carte en points, une fois le dessin réduit à sa taille imprimée.
+  const points = await page.locator("#carte svg").evaluate((map: SVGSVGElement) =>
+    parseFloat(getComputedStyle(map.querySelector("[data-value]")!).fontSize) * map.getBoundingClientRect().width / map.viewBox.baseVal.width * 0.75);
+  expect(points).toBeGreaterThanOrEqual(8);
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
   await expect(page.locator("#tableau-0 table")).toBeHidden();
+  expect((await page.pdf({ format: "A4", preferCSSPageSize: true })).toString("latin1").match(/\/Type\s*\/Page\b/g)).toHaveLength(5);
 });
 
 test("page inconnue et page de méthode", async ({ page }) => {

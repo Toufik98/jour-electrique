@@ -200,7 +200,9 @@ async function show(wish: Wish, step: boolean): Promise<boolean> {
     render();
     remember(step);
     // La copie contenue dans la page peut être plus ancienne que le lien : seule une réponse de l'API compte.
-    if (linked) notify("link", linked.date === day.date && cache.has(day.date) && linked.fingerprint !== day.fingerprint ? { text: t.revised } : null);
+    // Une empreinte d'une autre longueur vient d'une version qui la calculait autrement : elle ne dit rien.
+    if (linked) notify("link", linked.date === day.date && cache.has(day.date) && linked.fingerprint!.length === day.fingerprint.length
+      && linked.fingerprint !== day.fingerprint ? { text: t.revised } : null);
     return true;
   } catch (error) {
     if (mine !== request) return false;
@@ -251,7 +253,10 @@ async function start(): Promise<void> {
   else if (link?.fingerprint) linked = link;
   const wish = link ?? START;
   Object.assign(m, { source: wish.source, own: wish.own });
-  await Promise.all([readMeta(), show(wish, false)]);
+  const period = readMeta();
+  // Après la période : la version des données n'est écrite que si l'année vient du même import.
+  void period.then(showYear);
+  await Promise.all([period, show(wish, false)]);
   if (wish.view === "relief") void openRelief();
 }
 
@@ -416,24 +421,34 @@ window.addEventListener("popstate", () => {
   void show(wish, false);
 });
 
+const years = $<HTMLSelectElement>("annee");
 let yearRequest = 0;
-$<HTMLSelectElement>("annee").addEventListener("change", async (event) => {
-  const select = event.target as HTMLSelectElement;
+/** Année du tableau. Au départ, c'est l'exemple écrit dans la page, que le navigateur ait gardé un autre choix ou non. */
+let yearShown = [...years.options].find((one) => one.defaultSelected)!.value;
+let example = true;
+/** Demande l'année choisie. En cas d'échec, le tableau précédent reste, et la page dit si ce n'est que l'exemple. */
+async function showYear(): Promise<void> {
   const mine = ++yearRequest;
-  const before = select.dataset.shown ?? "2025";
-  $("annee-etat").textContent = t.loading(select.value).replace("du ", "");
+  const asked = years.value;
+  const state = $("annee-etat");
+  const slow = window.setTimeout(() => { state.textContent = t.loading(asked).replace("du ", ""); }, 150);
   try {
-    const found = await get<Year>(`years/${select.value}`);
+    const found = await get<Year>(`years/${asked}`);
     if (mine !== yearRequest) return;
     swap("annees", view.year(found, m.meta, lang));
-    select.dataset.shown = String(found.year);
-    $("annee-etat").textContent = "";
+    [yearShown, example] = [asked, false];
+    clearTimeout(slow);
+    state.textContent = "";
   } catch {
     if (mine !== yearRequest) return;
-    select.value = before;
-    $("annee-etat").textContent = t.yearFailed;
+    clearTimeout(slow);
+    years.value = yearShown;
+    state.textContent = typo([asked === yearShown ? "" : t.yearFailed, example ? t.yearExample(yearShown) : ""].filter(Boolean).join(" "), lang);
+  } finally {
+    clearTimeout(slow);
   }
-});
+}
+years.addEventListener("change", () => void showYear());
 
 $("copier").addEventListener("click", async () => {
   const link = new URL(encode(shared(m.day.fingerprint)), location.href).href;
