@@ -18,7 +18,8 @@ const model = (date: string, region: string, compare: string | null, time = "15:
 const spaces = (text: string) => text.replace(/[\u00a0\u202f]/g, " ");
 const text = (html: string) => spaces(html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<\/b>/g, "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
 const codes = meta.regions.map((region) => region.code);
-const pages = (["fr", "en"] as const).map((lang) => home(lang, { day: day("2025-03-30"), year: read("year-2025"), meta, contours: read("regions"), relief: false }));
+const written = (relief: boolean) => (["fr", "en"] as const).map((lang) => home(lang, { day: day("2025-03-30"), year: read("year-2025"), meta, contours: read("regions"), relief }));
+const pages = written(true);
 
 test("A1, état initial dans le HTML", () => {
   const [fr, en] = pages.map(text) as [string, string];
@@ -26,6 +27,11 @@ test("A1, état initial dans le HTML", () => {
   assert.match(en, /Sunday,? 30 March 2025 Nouvelle-Aquitaine: exporting for 36 of 46 half-hours\. Importing from 04:30 to 09:30\. Île-de-France: importing for all 46 half-hours\./);
   assert.match(fr, /À 15:00 en MW Nouvelle-Aquitaine Île-de-France Consommation 4 365 7 159 Solaire 2 446 145 .* Nucléaire 3 209 0 .* Solde exporte 2 117 importe 6 728/);
   assert.match(fr, /le solaire représente 56 % de la consommation à cet instant/);
+});
+
+test("relief : bouton caché tant que JavaScript n'a pas démarré, absent sans le module", () => {
+  for (const page of pages) assert.match(page, /<div id="relief" class="relief" hidden data-module="relief\.js"><\/div>\s*<p><button type="button" id="relief-bouton" class="quiet" hidden/);
+  for (const page of written(false)) assert.doesNotMatch(page, /relief-bouton|data-module/);
 });
 
 test("A2, journée de 46 : l'heure sautée garde sa case, vide", () => {
