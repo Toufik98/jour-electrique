@@ -234,7 +234,7 @@ summary { display: list-item; padding-block: .75rem; cursor: pointer; font: 400 
   .transport { margin-top: .375rem; }
 }
 @media (min-width: 44rem) {
-  .controls fieldset { grid-template-columns: 15.5rem minmax(0, 1fr) minmax(0, 1fr); align-items: end; }
+  .controls fieldset { grid-template-columns: 15.5rem minmax(0, 1fr) minmax(0, 1fr); align-items: end; } .controls select { padding-inline: .5rem 0; }
   .bench { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.5rem 2rem; }
   .dial { grid-row: span 2; }
   .peaks, .explore { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 3rem; }
@@ -264,7 +264,7 @@ summary { display: list-item; padding-block: .75rem; cursor: pointer; font: 400 
   html { background: #fff; font-size: 10pt; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .top nav, .skip, .controls, .transport, .chips, .check, .actions, .days, .explore .field, #relief-bouton, summary, .grip, .copy { display: none !important; }
   .bench { grid-template-columns: 1fr 1fr; gap: 1rem 1.5rem; } .dial { grid-row: span 2; } .flat svg { max-width: 15rem; } .explore { display: block; } .explore > :first-child { display: none; }
-  .strip, .peaks details, .map, .reading, .year tr { break-inside: avoid; } h2, h3 { break-after: avoid; } .sources { break-before: page; }
+  .strip, .peaks details, .map, .reading, .year tr { break-inside: avoid; } h2, h3 { break-after: avoid; } .sources, #titre-pointes { break-before: page; }
   .scroll { overflow: visible; max-height: none; border: 0; } .scroll table { font-size: 6.5pt; } .scroll th, .scroll td { padding: 1pt 3pt; } .scroll thead th, .scroll tbody th { position: static; }
   .peaks summary { display: block !important; } .jump { border: 0; padding: 0; min-height: 0; background: none; }
 }

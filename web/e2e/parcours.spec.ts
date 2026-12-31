@@ -596,9 +596,14 @@ test.describe("contrat de la carte en relief", () => {
     await expect(page.locator("#carte")).toBeVisible();
     await page.locator("#relief-bouton").click();
     await expect(page.locator("#relief")).toBeVisible();
+    // Le module ne bouge pas de lui-même en mouvement réduit : la vue reste ouverte et disponible.
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(page.locator("#lecture")).toBeHidden();
+    await expect(page.locator("#relief")).toBeVisible();
+    await page.locator("#relief-bouton").click();
     await expect(page.locator("#carte")).toBeVisible();
-    await expect(page.locator("#relief-bouton")).toBeHidden();
+    await page.locator("#relief-bouton").click();
+    await expect(page.locator("#relief")).toBeVisible();
   });
 
   test("sans module, aucun bouton", async ({ page }) => {

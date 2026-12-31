@@ -272,9 +272,9 @@ $("lecture").addEventListener("click", () => { if (timer) stop(); else play(); }
 document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
 const motion = () => {
   $("lecture").hidden = still.matches;
-  if (still.matches) { stop(); closeRelief(); }
+  if (still.matches) stop();
   const button = document.getElementById("relief-bouton");
-  if (button) button.hidden = still.matches;
+  if (button) button.hidden = false;
 };
 still.addEventListener("change", motion);
 $("recule").addEventListener("click", () => go(m.at - 1));
@@ -458,7 +458,7 @@ function closeRelief(message = ""): void {
 async function openRelief(): Promise<void> {
   const box = $("relief");
   const file = box.dataset.module;
-  if (!file || still.matches || relief || wantsRelief) return;
+  if (!file || relief || wantsRelief) return;
   wantsRelief = true;
   $("relief-etat").textContent = t.reliefLoading;
   try {
@@ -467,7 +467,7 @@ async function openRelief(): Promise<void> {
     box.hidden = false;
     const made = await module.create({ element: box, contours, state: reliefState(), onSelect: (code) => choose(code, m.compare), onLost: () => { closeRelief(t.reliefFailed); remember(false); } });
     if (!made) return closeRelief(t.reliefFailed);
-    // Fermé entre-temps, par exemple parce que le mouvement réduit vient d'être demandé.
+    // Fermé entre-temps.
     if (!wantsRelief) return made.destroy();
     relief = made;
     relief.update(reliefState());

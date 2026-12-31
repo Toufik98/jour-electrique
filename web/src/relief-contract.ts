@@ -49,6 +49,8 @@ export interface Relief {
 }
 
 export interface ReliefModule {
-  /** Null si WebGL est absent : l'application garde la carte plate et l'explique. */
+  /** Mouvement réduit : la vue reste proposée. Le module lit `prefers-reduced-motion`, suit ses changements, et n'anime alors rien :
+   * `update` s'applique d'un coup, la caméra ne bouge qu'en réponse directe à un geste.
+   * Null si WebGL est absent : l'application garde la carte plate et l'explique. */
   create(options: ReliefOptions): Relief | null | Promise<Relief | null>;
 }
