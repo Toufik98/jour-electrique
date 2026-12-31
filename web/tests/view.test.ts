@@ -43,7 +43,7 @@ test("A2, journée de 46 : l'heure sautée garde sa case, vide", () => {
   const peaks = text(view.peaks(m, "75"));
   assert.match(peaks, /^Filière Creux, MW Pointe, MW Énergie, MWh Charge Consommation 17:30 3 940 13:00 5 169 106 196,0 /);
   assert.match(peaks, /Solaire 00:00 0 13:00 2 701 21 198,5 13,6 %/);
-  assert.match(peaks, /Solde 15:00 exporte 2 117 08:00 importe 728 exporte 22 797,5/);
+  assert.match(peaks, /Solde 15:00 2 117 08:00 728 exporte 22 797,5/);
   assert.match(text(view.peaksNote(m)), /Taux de charge calculé avec le parc au 31 décembre 2025\./);
   assert.match(text(view.dayNotes(m)), /46 demi-heures, l'heure de 02:00 n'existe pas/);
   // Le curseur saute l'heure absente.
@@ -112,13 +112,102 @@ test("A8, l'année est toujours citée", () => {
   assert.match(partial, /2026 stops on 31 August 2026: do not compare it with a full year\./);
 });
 
-test("valeurs non examinées : dites pour une région et pour la somme", () => {
+const PACA = "93";
+test("G2 et G3, valeurs non examinées : région nommée près du titre, des pointes et dans la note", () => {
+  const m = model("2025-03-30", "75", PACA);
+  assert.doesNotMatch(text(view.headline(m) + view.second(m) + view.dayNotes(m) + view.sum(m)) + view.mark(m, "75") + view.mark(m, PACA), /examinée/);
+  const region = m.day.regions.find((one) => one.code === PACA)!;
+  region.reviewed = false;
+  assert.equal(view.mark(m, "75"), "");
+  assert.equal(view.mark(m, PACA), "Valeurs non examinées");
+  assert.doesNotMatch(text(view.headline(m)), /examinées/);
+  assert.match(text(view.second(m)), /^Provence-Alpes-Côte d'Azur : .* Valeurs non examinées$/);
+  const revised = text(view.dayNotes(m));
+  assert.match(revised, /Provence-Alpes-Côte d'Azur : valeurs révisées par RTE depuis le dernier examen\. Une mesure fausse a pu passer, y compris dans le titre, les pointes et les creux\./);
+  assert.doesNotMatch(revised, /écartée|restent exclues/);
+  // Une journée publiée après la période examinée n'a jamais été vue.
+  assert.match(text(view.dayNotes({ ...m, meta: { ...meta, review: { end: "2025-02-28" } } })), /Azur : valeurs jamais examinées\. Une mesure fausse/);
+  assert.match(text(view.dayNotes({ ...m, lang: "en" })), /Azur: values revised by RTE since the last check\. A wrong reading may have gone unnoticed, including in the headline, peaks and lows\./);
+  m.day.regions.find((one) => one.code === "75")!.reviewed = false;
+  assert.match(text(view.dayNotes(m)), /Nouvelle-Aquitaine et Provence-Alpes-Côte d'Azur : valeurs révisées/);
+  assert.match(text(view.headline(m)), /Valeurs non examinées$/);
+});
+
+test("G2, les exclusions déjà décidées s'appliquent encore, et c'est dit", () => {
+  for (const [lang, said] of [["fr", /Les mesures déjà jugées suspectes restent exclues\./], ["en", /Readings already found suspect are still excluded\./]] as const) {
+    const m = model("2026-08-23", "11", "24", "18:00", lang);
+    m.day.regions[0]!.reviewed = false;
+    const notes = text(view.dayNotes(m));
+    assert.match(notes, said);
+    assert.match(notes, lang === "fr" ? /Mesures suspectes, exclues des pointes/ : /Suspect readings, excluded from peaks/);
+    assert.doesNotMatch(notes, /aucune n'a été écartée|none has been excluded/);
+  }
+});
+
+test("G3, somme des régions : celles qui n'ont pas été examinées sont nommées", () => {
   const m = model("2025-06-15", "75", "11");
-  assert.doesNotMatch(text(view.sum(m)) + text(view.dayNotes(m)), /contrôle/);
-  m.day.sum_of_regions.reviewed = false;
-  assert.match(text(view.sum(m)), /Au moins une région a des valeurs publiées après le dernier contrôle des mesures suspectes\./);
-  m.day.regions[0]!.reviewed = false;
-  assert.match(text(view.dayNotes(m)), /Valeurs publiées après le dernier contrôle/);
+  Object.assign(m.day.sum_of_regions, { reviewed: false, unreviewed: [PACA] });
+  assert.match(text(view.sum(m)), /Valeurs non examinées : Provence-Alpes-Côte d'Azur\.$/);
+  m.day.sum_of_regions.unreviewed = codes;
+  assert.match(text(view.sum(m)), /Valeurs non examinées : 12 régions\.$/);
+});
+
+test("G3, année : nombre de journées non examinées, par région", () => {
+  const year = read("year-2025") as Year;
+  assert.doesNotMatch(text(view.year(year, meta, "fr")), /examinée/);
+  year.regions.find((one) => one.code === PACA)!.unreviewed_days = 1;
+  assert.match(text(view.year(year, meta, "fr")), /Journées non examinées en 2025 : 1 pour Provence-Alpes-Côte d'Azur\./);
+  year.regions.find((one) => one.code === "53")!.unreviewed_days = 30;
+  assert.match(text(view.year(year, meta, "fr")), /Journées non examinées en 2025 : 30 pour Bretagne, 1 pour Provence-Alpes-Côte d'Azur\./);
+  for (const one of year.regions) one.unreviewed_days = 30;
+  assert.match(text(view.year(year, meta, "fr")), /Journées non examinées en 2025 : 30 pour les 12 régions\./);
+  assert.match(text(view.year(year, meta, "en")), /Days not checked in 2025: 30 for all 12 regions\./);
+});
+
+test("G4, solde : export et import les plus forts, jamais creux ni pointe", () => {
+  const balanceOf = (date: string, region: string, lang: Lang = "fr") => text(/<table role="table" class="peak balance">.*?<\/table>/s.exec(view.peaks(model(date, region, null, "15:00", lang), region))![0]);
+  assert.match(balanceOf("2025-03-30", "75"), /^Solde, MW Export le plus fort Import le plus fort Énergie, MWh Solde 15:00 2 117 08:00 728 exporte 22 797,5$/);
+  assert.match(balanceOf("2025-06-15", "75"), /^Solde, MW Export le plus fort Export le plus faible Énergie, MWh Solde 18:30 1 937 00:30 540 exporte/);
+  assert.match(balanceOf("2025-06-15", "11"), /^Solde, MW Import le plus fort Import le plus faible Énergie, MWh Solde 13:00 6 413 05:30 4 435 importe/);
+  assert.match(balanceOf("2025-06-15", "75", "en"), /^Balance, MW Strongest export Weakest export Energy, MWh Balance 18:30 1,937 00:30 540 exporting/);
+  const html = spaces(view.peaks(model("2025-06-15", "75", null), "75"));
+  assert.match(html, /aria-label="Solde, export le plus fort, 18:30, 1 937 MW"/);
+  assert.doesNotMatch(html.slice(html.indexOf("peak balance")), /creux|pointe/i);
+});
+
+test("M1, méthode : aucune date ni parc qu'un nouvel import rendrait faux", () => {
+  for (const lang of ["fr", "en"] as const) assert.doesNotMatch(text(method(lang)), /31 août 2026|31 August 2026|(?:parc|données de) 2026|(?:Capacity|Data) for 2026/i);
+});
+
+test("M4, année : les demi-heures exclues sont comptées", () => {
+  const year = (lang: Lang) => text(view.year(read("year-2025") as Year, meta, lang));
+  assert.match(year("fr"), /Centre-Val de Loire 100,0 % 17 466 sur 17 466, 52 suspectes exclues/);
+  assert.match(year("fr"), /Normandie 100,0 % 17 518 sur 17 518 Centre/);
+  assert.match(year("en"), /17,466 of 17,466, 52 suspect excluded/);
+});
+
+test("M5, trop peu de mesures : pas de verdict sur la journée", () => {
+  const m = model("2025-06-15", "75", null);
+  const region = m.day.regions.find((one) => one.code === "75")!;
+  const only = (n: number) => {
+    region.flags = m.day.instants.slice(n).map((instant) => ({ ...instant, fields: ["ech_physiques"], reason: "periode_incoherente" }));
+    region.summary.retained.ech_physiques = region.summary.exporting = n;
+    region.summary.excluded.ech_physiques = 48 - n;
+  };
+  only(1);
+  assert.match(text(view.headline(m)), /^Nouvelle-Aquitaine : trop peu de mesures pour conclure, 1 demi-heure retenue sur 48\.$/);
+  assert.match(text(view.headline({ ...m, lang: "en" })), /^Nouvelle-Aquitaine: too few readings to conclude, 1 of 48 half-hours retained\.$/);
+  only(23);
+  assert.match(text(view.headline(m)), /trop peu de mesures pour conclure, 23 demi-heures retenues sur 48\.$/);
+  only(24);
+  assert.match(text(view.headline(m)), /exportatrice pendant les 24 demi-heures retenues\.$/);
+});
+
+test("M9, méthode : la liste des mesures suspectes n'est pas exhaustive, exemple daté", () => {
+  assert.match(text(method("fr")), /certains sont aussi forts que ceux de la liste\. Le 10 octobre 2025, de 07:00 à 21:30, la part du Centre-Val de Loire .* inférieure d'environ un quart/);
+  assert.match(text(method("en")), /some are as large as those on the list\. On 10 October 2025, from 07:00 to 21:30/);
+  assert.match(text(method("fr")), /Valeurs non examinées/);
+  assert.match(text(method("en")), /Values not checked/);
 });
 
 test("règle inconnue : son code est affiché", () => {

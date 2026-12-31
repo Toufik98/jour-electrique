@@ -187,7 +187,7 @@ Cas le plus fragile : le Centre-Val de Loire le 11 mai 2024, de 17:30 à 18:30. 
 - **41 épisodes** sur les 49 relevés par le contrôle indépendant (niveau tenu au moins 3 demi-heures entre deux ruptures opposées, 10 % d'écart ou plus) restent désignés à moins de moitié. Les plus nets : Pays de la Loire, 30 juin 2015 de 23:00 à 01:00 (-24 %) ; Centre-Val de Loire, 31 mars 2023 de 02:00 à 08:00 (+21 %) ; Normandie, 5 décembre 2023 de 10:30 à 13:30 (+20 %), et 13 et 14 janvier 2021 (+18 à +19 %).
 - **39 suites** de plus de 20 % durent au moins 4 heures sans marche compensée (`longs_ecarts_non_designes`) : 11 en Bretagne, 9 en Centre-Val de Loire, 19 ailleurs. Beaucoup suivent le froid ou un jour férié.
 
-Le **10 octobre 2025**, le Centre-Val de Loire est 24 % trop bas de 07:00 à 02:00 (relevé du contrôle), pendant que l'Auvergne-Rhône-Alpes est au-dessus. L'entrée et la sortie sont progressives : c'est signalé ici, pas désigné.
+Le **10 octobre 2025**, la part du Centre-Val de Loire dans la somme des 12 régions est 26,5 % sous son habitude de 07:00 à 21:30 (30 demi-heures, de -20,5 à -34,4 %, environ -520 MW), et 24 % de 07:00 à 02:00 (relevé du contrôle). C'est aussi fort que des écarts désignés. L'Auvergne-Rhône-Alpes est au-dessus de sa part (+7 %, environ +510 MW), mais rien ne prouve le lien. L'entrée et la sortie sont progressives, sans marche nette : c'est signalé ici, pas désigné, et la page ne porte aucun avertissement ce jour-là. La cause n'est pas connue.
 
 **Pour l'affichage**
 
@@ -199,14 +199,17 @@ Le **10 octobre 2025**, le Centre-Val de Loire est 24 % trop bas de 07:00 à 02:
 
 À nommer « somme des 12 régions », avec la mention « somme des valeurs publiées ». Ce n'est pas la consommation du pays : la Corse n'y est pas, et l'écart est parfois net (voir « Limites »).
 
-**Règle, pour la consommation.** La somme garde toutes les valeurs publiées, même désignées dans `suspectes.csv` : un bloc ou un saut déplace surtout la consommation d'une région à l'autre, et retirer la région désignée fausserait le total. Elle est masquée aux instants de **`analyse/sommes_masquees.csv`** (`instant` en UTC, `raison`), à lire sans refaire de calcul :
+**Règle, pour la consommation.** La somme garde toutes les valeurs publiées, même désignées dans `suspectes.csv` : un bloc ou un saut déplace surtout la consommation d'une région à l'autre, et retirer la région désignée fausserait le total. Elle est masquée dans deux cas :
+
+- une consommation est absente, nulle ou négative : l'application le constate sur les données qu'elle importe, sans liste. Quand les 12 régions auront publié septembre 2026, la somme apparaîtra seule ;
+- un examen a montré que la somme est fausse : ces 100 instants sont dans **`analyse/sommes_masquees.csv`** (`instant` en UTC, `raison`), à lire sans refaire de calcul.
 
 | Raison | Demi-heures | Lesquelles |
 | --- | --- | --- |
-| `consommation_nulle` | 1 | 23 août 2026 à 18:00 |
-| `consommation_manquante` | 2 958 | 1er janvier 2013 et 1er janvier 2026 à 00:00 ; 28 aux passages à l'heure d'hiver, sans aucune ligne ; 2 928 en septembre et octobre 2026, où deux régions seulement sont publiées |
-| `production_fictive` | 52 | Voir ci-dessous |
-| `consommation_incomplete` | 48 | 3 juillet 2022, de 00:30 à minuit, à la main : la Normandie perd 737 MW en moyenne et aucune région ne les gagne. C'est probable, pas certain |
+| `consommation_nulle`, constatée | 1 | 23 août 2026 à 18:00 |
+| `consommation_manquante`, constatée | 2 958 | 1er janvier 2013 et 1er janvier 2026 à 00:00 ; 28 aux passages à l'heure d'hiver, sans aucune ligne ; 2 928 en septembre et octobre 2026, où deux régions seulement sont publiées |
+| `production_fictive`, dans la liste | 52 | Voir ci-dessous |
+| `consommation_incomplete`, dans la liste | 48 | 3 juillet 2022, de 00:30 à minuit, à la main : la Normandie perd 737 MW en moyenne et aucune région ne les gagne. C'est probable, pas certain |
 
 Du 1er janvier 2013 au 31 août 2026, 129 demi-heures sur 239 566 sont masquées. Parmi les 239 437 affichées, 1 268 comptent au moins une consommation désignée.
 

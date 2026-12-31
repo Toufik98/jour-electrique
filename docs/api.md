@@ -3,7 +3,8 @@
 Exemples réels, relevés sur l'import complet du 31 décembre 2026 (données publiées par RTE du 1er janvier 2013 au 31 août 2026). Les listes longues sont coupées et le disent. Le schéma complet est sous `/api/openapi.json`.
 
 - Toutes les puissances sont en MW, les énergies en MWh. `null` est une absence, jamais un zéro.
-- `snapshot` nomme l'import en service : il change à chaque import.
+- `snapshot`, dans `/meta`, `/days` et `/years`, est une empreinte des données servies (16 caractères hexadécimaux). Un import qui n'a rien changé garde la même valeur ; une révision, un nouveau mois ou un nouveau parc la change. Un instantané importé avant ce choix garde l'ancien identifiant, l'heure d'import, jusqu'à l'import suivant.
+- Dans `/health`, `snapshot` nomme le dossier en service : il change à chaque import.
 - Les journées, les années et les contours portent un `ETag` et `Cache-Control: public, max-age=300`. `/meta` est en `no-cache`.
 - Sans données importées, tous les accès sauf `/health` et `/regions` répondent 503.
 
@@ -21,7 +22,7 @@ Exemples réels, relevés sur l'import complet du 31 décembre 2026 (données pu
 
 ```json
 {
-  "snapshot": "20261231T132541087221Z",
+  "snapshot": "d4b3f95c8036d1cc",
   "start": "2013-01-01",
   "end": "2026-08-31",
   "checked_at": "2026-12-31T13:25:41Z",
@@ -60,7 +61,7 @@ Exemples réels, relevés sur l'import complet du 31 décembre 2026 (données pu
 
 - `always_empty` : filières où la région n'a jamais publié que vide ou 0. Elle y compte pour 0 dans la somme des 12 régions.
 - `stale` : vrai 14 jours après la dernière vérification réussie auprès du producteur.
-- `review` : portée du dernier examen des mesures suspectes. Des valeurs publiées ou révisées depuis sont servies avec `reviewed: false`.
+- `review` : portée du dernier examen des mesures suspectes. Des valeurs publiées ou révisées depuis sont servies avec `reviewed: false` : voir « Journée non examinée ».
 
 ## `GET /api/v1/regions`
 
@@ -104,7 +105,7 @@ Sans `regions`, les 12 régions. `sum_of_regions` porte toujours sur les 12. Pas
 
 ```json
 {
-  "snapshot": "20261231T132541087221Z",
+  "snapshot": "d4b3f95c8036d1cc",
   "date": "2025-03-30",
   "expected": 46,
   "published": 46,
@@ -151,6 +152,7 @@ Sans `regions`, les 12 régions. `sum_of_regions` porte toujours sur les 12. Pas
   "sum_of_regions": {
     "regions": 12,
     "reviewed": true,
+    "unreviewed": [],
     "mw": {
       "consommation": [ 52142, 51361, "… 46 éléments en tout" ],
       "solaire": [ 1, 1, "… 46 éléments en tout" ],
@@ -210,12 +212,21 @@ Sans `regions`, les 12 régions. `sum_of_regions` porte toujours sur les 12. Pas
 
 ### Somme masquée
 
-`/api/v1/days/2026-08-23?regions=11`, extrait de `sum_of_regions`, de 17:30 à 18:30. `masked` cite les instants sans somme des consommations, avec la raison de `sommes_masquees.csv` (`mesure_manquante` si une région manque et que ce fichier n'en dit rien). `flags` cite les instants où une consommation est suspecte, que la somme soit donnée ou non.
+`/api/v1/days/2026-08-23?regions=11`, extrait de `sum_of_regions`, de 17:30 à 18:30. `masked` cite les instants sans somme des consommations. `flags` cite les instants où une consommation est suspecte, que la somme soit donnée ou non.
+
+| `reason` | D'où elle vient |
+| --- | --- |
+| `consommation_nulle` | Constatée sur les données importées : une région publie 0 ou moins |
+| `consommation_manquante` | Constatée sur les données importées : une région au moins n'a pas de valeur |
+| `production_fictive`, `consommation_incomplete` | `sommes_masquees.csv`, après examen ; d'autres raisons peuvent s'y ajouter |
+
+Quand plusieurs raisons valent au même instant, la première du tableau est donnée.
 
 ```json
 {
   "regions": 12,
   "reviewed": true,
+  "unreviewed": [],
   "mw": {
     "consommation": [ 39017, null, 40017 ],
     "solaire": [ 10776, 9593, 8155 ],
@@ -264,6 +275,31 @@ Sans `regions`, les 12 régions. `sum_of_regions` porte toujours sur les 12. Pas
 
 À nommer « somme des 12 régions » : la Corse n'y est pas.
 
+### Journée non examinée
+
+RTE a publié ou révisé des valeurs après le dernier examen des mesures suspectes. Exemple construit, la consommation de Provence-Alpes-Côte d'Azur passant à 0 le 15 juin 2025 à 12:00 : `/api/v1/days/2025-06-15?regions=93,11`, extraits.
+
+```json
+{
+  "regions": [
+    { "code": "93", "reviewed": false, "flags": [] },
+    { "code": "11", "reviewed": true, "flags": [] }
+  ],
+  "sum_of_regions": {
+    "reviewed": false,
+    "unreviewed": [ "93" ],
+    "masked": [
+      { "utc": "2025-06-15T10:00:00Z", "local": "12:00", "reason": "consommation_nulle" }
+    ]
+  }
+}
+```
+
+- `regions[].reviewed` dit quelle région affichée est concernée. `sum_of_regions.unreviewed` cite celles des 12 qui le sont, même si `regions` n'en demande qu'une ; `sum_of_regions.reviewed` est vrai quand cette liste est vide.
+- `flags` non vide avec `reviewed: false` : ces exclusions viennent de l'examen précédent et **s'appliquent encore** aux totaux, pointes, creux et comptes. `flags` vide : rien n'est exclu.
+- Dans les deux cas, aucune nouvelle mesure suspecte n'a été cherchée : une valeur fausse peut se trouver dans un total, une pointe, un creux ou un compte.
+- Date après `review.end` de `/meta` : journée jamais examinée. Sinon, journée examinée puis révisée.
+
 ## `GET /api/v1/days/{date}/export.csv?regions=11`
 
 Mêmes valeurs, une ligne par région et demi-heure, en UTF-8 avec BOM. Passage à l'heure d'hiver : deux demi-heures n'ont jamais été publiées.
@@ -280,11 +316,11 @@ code_insee_region,region,instant_utc,heure_paris,etat,nature,consommation_mw,nuc
 
 ## `GET /api/v1/years/{année}`
 
-`/api/v1/years/2025`. `exporting` compte les demi-heures exportatrices parmi `retained`. `solar_share` rapporte le solaire à la consommation sur les couples région et demi-heure où les deux sont publiés et non suspects ; `midday_pct` va de 13 h à 15 h, heure de Paris.
+`/api/v1/years/2025`. `exporting` compte les demi-heures exportatrices parmi `retained`. `solar_share` rapporte le solaire à la consommation sur les couples région et demi-heure où les deux sont publiés et non suspects ; `midday_pct` va de 13 h à 15 h, heure de Paris. `unreviewed_days` compte, par région, les journées non examinées de l'année ; `unreviewed_region_days` en est le total.
 
 ```json
 {
-  "snapshot": "20261231T132541087221Z",
+  "snapshot": "d4b3f95c8036d1cc",
   "unreviewed_region_days": 0,
   "year": 2025,
   "start": "2025-01-01",
@@ -293,8 +329,8 @@ code_insee_region,region,instant_utc,heure_paris,etat,nature,consommation_mw,nuc
   "expected": 17520,
   "published": 17518,
   "regions": [
-    { "code": "11", "exporting": 0, "retained": 17518, "excluded": 0, "exporting_pct": 0.0 },
-    { "code": "24", "exporting": 17466, "retained": 17466, "excluded": 52, "exporting_pct": 100.0 },
+    { "code": "11", "exporting": 0, "retained": 17518, "excluded": 0, "exporting_pct": 0.0, "unreviewed_days": 0 },
+    { "code": "24", "exporting": 17466, "retained": 17466, "excluded": 52, "exporting_pct": 100.0, "unreviewed_days": 0 },
     "… 12 éléments en tout"
   ],
   "solar_share": {

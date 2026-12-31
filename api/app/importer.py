@@ -236,6 +236,16 @@ def fingerprint(file: Path) -> str:
         return hashlib.file_digest(content, "sha256").hexdigest()
 
 
+def content(base: sqlite3.Connection) -> str:
+    """Empreinte des données servies : la même après un import qui n'a rien changé. Les liens copiés la portent."""
+    total = hashlib.sha256()
+    for day, body in base.execute("SELECT date, body FROM days ORDER BY date"):
+        total.update(day.encode() + zlib.decompress(body))
+    for row in base.execute("SELECT year, region, mw FROM capacities ORDER BY year, region"):
+        total.update(json.dumps(row).encode())
+    return total.hexdigest()[:16]
+
+
 def write(folder: Path, previous: Path, now: datetime) -> dict:
     sample, file, known = os.environ.get("SOURCE_URL") == "sample", folder / "data.db", reusable(previous)
     if sample:
@@ -265,12 +275,13 @@ def write(folder: Path, previous: Path, now: datetime) -> dict:
         base.execute("DROP TABLE IF EXISTS capacities")
         base.execute("CREATE TABLE capacities (year INTEGER, region TEXT, mw TEXT, PRIMARY KEY (year, region)) WITHOUT ROWID")
         base.executemany("INSERT INTO capacities VALUES (?, ?, ?)", installed)
+    identity = content(base)
     base.close()
     reused = not sample and known.get("processed_at") == version
     meta = {"format": FORMAT, "checked_at": now.astimezone(UTC).isoformat(timespec="seconds"), "processed_at": version,
             "downloaded_at": known["downloaded_at"] if reused else now.astimezone(UTC).isoformat(timespec="seconds"),
             "sample": sample, "reused": reused, "last_capacity_year": max(row[0] for row in installed),
-            **found, "sha256": fingerprint(file)}
+            **found, "content": identity, "sha256": fingerprint(file)}
     (folder / "meta.json").write_text(json.dumps(meta))
     return meta
 

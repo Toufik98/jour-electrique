@@ -68,6 +68,9 @@ for (const [lang, sentence] of [["", /exportatrice 36 demi-heures sur\s46/], ["e
     await expect(page.locator("#disque svg")).toBeVisible();
     await expect(page.locator("#carte .region")).toHaveCount(12);
     await expect(page.locator("#region")).toBeDisabled();
+    // M6 : sans JavaScript, une autre journée ne peut pas s'ouvrir. Son nom reste un texte.
+    await expect(page.locator(".days a[data-day]")).toHaveCount(4);
+    await expect(page.locator(".days a[href]")).toHaveCount(0);
     await page.locator("#details summary").click();
     await expect(page.locator("#tableau-0 tbody tr")).toHaveCount(46);
     expect(await width(page)).toBeLessThanOrEqual(0);
@@ -399,7 +402,10 @@ test("A10, lien copié, langue, lien altéré, données réimportées", async ({
   await expect(fresh.locator("#date")).toHaveText(/Sunday,? 15 June 2025/);
   await expect(fresh.locator("#centre .clock")).toHaveText("13:30");
   await open(fresh, link.replace(/s=\w+/, "s=ancien"));
-  await expect(fresh.locator("#etat")).toContainText("réimportées depuis la création de ce lien");
+  await expect(fresh.locator("#etat")).toContainText("Les données ont changé depuis la création de ce lien");
+  // Un ancien identifiant était l'heure de l'import : il ne dit pas si les données ont changé.
+  await open(fresh, link.replace(/s=\w+/, "s=20261231T133605574786Z"));
+  await expect(fresh.locator("#etat")).toBeEmpty();
   await open(fresh, "?d=2025-03-30&r=99");
   await expect(fresh.locator("#etat")).toContainText("Ce lien est incomplet ou altéré");
   await expect(verdict(fresh)).toContainText("Nouvelle-Aquitaine");
@@ -508,7 +514,8 @@ test("téléphone 360 x 740 : disque et lecture dans le premier écran, pointes 
   await expect(page.locator("#pointes-0")).toBeHidden();
   await expect(page.locator("#pointes-1")).toBeHidden();
   await page.locator("#bloc-0 summary").click();
-  expect((await page.locator("#pointes-0").boundingBox())!.height).toBeLessThan(520);
+  // Huit rangées, dont le solde avec ses propres titres.
+  expect((await page.locator("#pointes-0").boundingBox())!.height).toBeLessThan(560);
 });
 
 test("graduations hors du tracé", async ({ page }) => {
@@ -527,6 +534,77 @@ test("A11, texte agrandi à 200 %", async ({ page }) => {
   }
 });
 
+test("M7, texte à 200 % : aucun débordement, blocs ouverts", async ({ page }) => {
+  for (const size of [320, 360, 768, 1440]) for (const path of ["", "en/", "?d=2025-10-26&r=93&c=27", "methode/", "en/method/"]) {
+    await page.setViewportSize({ width: size, height: 640 });
+    if (/method/.test(path)) await page.goto(path); else await open(page, path);
+    await page.evaluate(() => {
+      for (const one of document.querySelectorAll("details")) one.open = true;
+      document.styleSheets[0]!.insertRule("html { font-size: 200% !important; }", document.styleSheets[0]!.cssRules.length);
+    });
+    expect.soft(await width(page), `${size} ${path}`).toBeLessThanOrEqual(0);
+  }
+});
+
+test("M8, carte : la région qui a le focus porte un cadre entier, la région choisie non", async ({ page }) => {
+  await open(page);
+  const frame = page.locator("#carte .frame").last();
+  await expect(frame).toBeHidden();
+  await page.locator('#carte [tabindex="0"]').focus();
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press("ArrowRight");
+    const focused = page.locator('#carte [aria-checked="true"]');
+    await expect(focused).toBeFocused();
+    await expect(frame).toBeVisible();
+    // Mesuré d'un coup : la page peut encore défiler. Autour de la région focalisée, sans sortir de la carte.
+    const [aside, outside] = await page.locator("#carte svg").evaluate((svg) => {
+      const [map, region, box] = [svg, svg.querySelector('[aria-checked="true"]')!, [...svg.querySelectorAll(".frame")].at(-1)!].map((node) => node.getBoundingClientRect());
+      return [Math.max(box!.left - region!.left, box!.top - region!.top, region!.right - box!.right, region!.bottom - box!.bottom), Math.max(map!.left - box!.left, map!.top - box!.top, box!.right - map!.right, box!.bottom - map!.bottom)];
+    });
+    expect(aside, "la région tient dans le cadre").toBeLessThanOrEqual(3);
+    expect(outside, "le cadre tient dans la carte").toBeLessThanOrEqual(0);
+  }
+  await page.locator("#carte [data-code='53']").click();
+  await expect(frame).toBeHidden();
+});
+
+test("M2, clics rapides sur jour suivant : aucun n'est perdu", async ({ page }) => {
+  await page.route("**/api/v1/days/*", async (route) => {
+    await new Promise((done) => setTimeout(done, 300));
+    return route.fulfill({ json: { ...FULL, date: route.request().url().slice(-10) } });
+  });
+  await open(page);
+  await page.evaluate(() => { for (let i = 0; i < 6; i++) document.getElementById("lendemain")!.click(); });
+  await expect(page.locator("#date")).toHaveText("Samedi 5 avril 2025");
+  await page.evaluate(() => { for (let i = 0; i < 2; i++) document.getElementById("veille")!.click(); });
+  await expect(page.locator("#date")).toHaveText("Jeudi 3 avril 2025");
+  // Au bord de la période, les clics de trop s'arrêtent au dernier jour.
+  await open(page, "?d=2026-08-29&r=75&c=11&t=15:00");
+  await page.evaluate(() => { for (let i = 0; i < 6; i++) document.getElementById("lendemain")!.click(); });
+  await expect(page.locator("#date")).toHaveText("Lundi 31 août 2026");
+  await expect(page.locator("#etat")).toBeEmpty();
+});
+
+test("M1, nouvel import : l'année ajoutée est proposée", async ({ page }) => {
+  await page.route("**/api/v1/meta", (route) => route.fulfill({ json: { ...read("meta"), end: "2027-01-31" } }));
+  await open(page);
+  await expect(page.locator("#periode")).toHaveText("Du 1er janvier 2013 au 31 janvier 2027.");
+  await expect(page.locator("#annee option").first()).toHaveText("2027");
+  await expect(page.locator("#annee")).toHaveValue("2025");
+  await expect(page.locator("#annee option")).toHaveCount(15);
+});
+
+test("G3, journée non examinée : marque visible au titre et sur le bloc replié", async ({ page }) => {
+  const day = structuredClone(FULL);
+  day.regions.find((one: { code: string }) => one.code === "11").reviewed = false;
+  await page.route("**/api/v1/days/2025-03-30", (route) => route.fulfill({ json: day }));
+  await open(page);
+  await expect(page.locator("#second .mark")).toHaveText("Valeurs non examinées");
+  await expect(page.locator("#constat .mark")).toHaveCount(0);
+  await expect(page.locator("#bloc-1 summary .mark")).toBeVisible();
+  await expect(page.locator("#bloc-0 summary .mark")).toBeHidden();
+});
+
 test("A11, clavier seul : ordre, noms et focus visible", async ({ page }) => {
   await open(page);
   const seen: string[] = [];
@@ -536,11 +614,11 @@ test("A11, clavier seul : ordre, noms et focus visible", async ({ page }) => {
       const node = document.activeElement!;
       if (node === document.body) return null;
       const label = node.getAttribute("aria-label") ?? (node as HTMLInputElement).labels?.[0]?.textContent ?? node.textContent!.trim();
-      const shown = node.closest(".chips label")?.querySelector("span") ?? (node.matches(".region") ? node.querySelector(".land")! : node);
+      const shown = node.closest(".chips label")?.querySelector("span") ?? (node.matches(".region") ? node.parentElement!.querySelector(".frame:not(.halo)")! : node);
       // Le bouton de calendrier est dans le champ : le navigateur ne marque pas le champ lui-même.
       if (node.matches("input[type=date]:not(:focus)")) return { id: node.id, label, visible: true };
       const style = getComputedStyle(shown);
-      const visible = node.matches(".region") ? parseFloat(style.strokeWidth) >= 3 : style.outlineStyle !== "none" && parseFloat(style.outlineWidth) >= 2;
+      const visible = node.matches(".region") ? style.display !== "none" && parseFloat(style.strokeWidth) >= 3 : style.outlineStyle !== "none" && parseFloat(style.outlineWidth) >= 2;
       return { id: node.id || node.tagName, label, visible };
     });
     if (!now) break;

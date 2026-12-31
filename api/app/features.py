@@ -7,6 +7,7 @@ import os
 import re
 import sqlite3
 import zlib
+from collections import Counter
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
@@ -40,6 +41,7 @@ class Model(BaseModel):
 
 Name = Literal[FIELDS]
 Source = Literal[SOURCES]
+Snapshot = Annotated[str, Field(description="Empreinte des données servies : change si elles changent, pas à chaque import")]
 Values = Annotated[dict[Name, list[int | None]], Field(description="MW, une valeur par instant ; null = absence, jamais zéro")]
 
 
@@ -72,7 +74,8 @@ class Summary(Model):
 class Region(Model):
     code: str
     nature: Literal["definitive", "consolidated"] | None
-    reviewed: Annotated[bool, Field(description="Faux : valeurs publiées ou révisées après le dernier examen des mesures suspectes")]
+    reviewed: Annotated[bool, Field(description="Faux : valeurs publiées ou révisées après le dernier examen. "
+                                    "Les exclusions citées dans flags s'appliquent encore, aucune autre n'a été cherchée")]
     mw: Values
     flags: list[Flag]
     summary: Summary
@@ -83,7 +86,8 @@ class SumFlag(Instant):
 
 
 class MaskedSum(Instant):
-    reason: Annotated[str, Field(description="Raison citée par sommes_masquees.csv, ou mesure_manquante")]
+    reason: Annotated[str, Field(description="consommation_manquante ou consommation_nulle, constatées sur les données, "
+                                 "ou raison citée par sommes_masquees.csv")]
 
 
 class Sum(Model):
@@ -94,13 +98,14 @@ class Sum(Model):
     publié que vide ou 0 pour une filière y compte pour 0 : voir always_empty dans /meta."""
     regions: int
     reviewed: Annotated[bool, Field(description="Faux si une des 12 régions porte des valeurs non examinées ce jour-là")]
+    unreviewed: Annotated[list[str], Field(description="Régions, parmi les 12, dont les valeurs n'ont pas été examinées ce jour-là")]
     mw: Values
     masked: Annotated[list[MaskedSum], Field(description="Instants sans somme des consommations")]
     flags: Annotated[list[SumFlag], Field(description="Instants où des régions sont suspectes, que la somme soit donnée ou non")]
 
 
 class Day(Model):
-    snapshot: str
+    snapshot: Snapshot
     date: date
     expected: Annotated[int, Field(description="Demi-heures réelles du jour : 46, 48 ou 50")]
     published: int
@@ -118,6 +123,7 @@ class YearRegion(Model):
     retained: int
     excluded: int
     exporting_pct: float | None
+    unreviewed_days: Annotated[int, Field(description="Journées dont les valeurs n'ont pas été examinées")]
 
 
 class SolarShare(Model):
@@ -131,14 +137,14 @@ class SolarShare(Model):
 
 
 class Year(Model):
-    snapshot: str
+    snapshot: Snapshot
     year: int
     start: date
     end: date
     complete: bool
     expected: int
     published: int
-    unreviewed_region_days: int
+    unreviewed_region_days: Annotated[int, Field(description="Total des unreviewed_days des 12 régions")]
     regions: list[YearRegion]
     solar_share: SolarShare
 
@@ -171,7 +177,7 @@ class Review(Model):
 
 
 class Meta(Model):
-    snapshot: str
+    snapshot: Snapshot
     start: date
     end: Annotated[date, Field(description="Dernier jour publié par les 12 régions")]
     checked_at: Annotated[datetime, Field(description="Dernière vérification réussie auprès du producteur")]
@@ -222,12 +228,17 @@ def loaded() -> tuple[Path, dict]:
     return found
 
 
+def identity(folder: Path, meta: dict) -> str:
+    """Un instantané importé avant l'empreinte du contenu garde le nom de son dossier."""
+    return meta.get("content", folder.name)
+
+
 def is_stale(meta: dict) -> bool:
     return now() - datetime.fromisoformat(meta["checked_at"]) > STALE_AFTER
 
 
 def snapshot() -> dict | None:
-    """Pour /health. extracted_at est la dernière vérification réussie."""
+    """Pour /health : le dossier en service, qui change à chaque import. extracted_at est la dernière vérification réussie."""
     found = read_meta()
     if not found:
         return None
@@ -257,10 +268,10 @@ def is_reviewed(region: str, day: str, digest: str) -> bool:
 
 
 @lru_cache(4)
-def unreviewed(folder: Path) -> list[str]:
-    """Jours, un par région, dont les valeurs n'ont pas été examinées."""
+def unreviewed(folder: Path) -> list[tuple[str, str]]:
+    """Jours et régions dont les valeurs n'ont pas été examinées, par date."""
     with database(folder) as base:
-        return [day for day, region, digest in base.execute("SELECT date, region, digest FROM digests ORDER BY date")
+        return [(day, region) for day, region, digest in base.execute("SELECT date, region, digest FROM digests ORDER BY date")
                 if not is_reviewed(region, day, digest)]
 
 
@@ -274,7 +285,7 @@ def year_summary(folder: Path, year: int) -> dict | None:
     return total.result() if total.days else None
 
 
-def read_day(folder: Path, empty: dict, day: date, codes: list[str]) -> dict:
+def read_day(folder: Path, meta: dict, day: date, codes: list[str]) -> dict:
     with database(folder) as base:
         found = base.execute("SELECT body FROM days WHERE date = ?", (day.isoformat(),)).fetchone()
         if not found:
@@ -283,15 +294,15 @@ def read_day(folder: Path, empty: dict, day: date, codes: list[str]) -> dict:
             raise out_of_range("Pas de données à cette date", nearest)
         digests = dict(base.execute("SELECT region, digest FROM digests WHERE date = ?", (day.isoformat(),)))
         installed = dict(base.execute("SELECT region, mw FROM capacities WHERE year = ?", (day.year,)))
-    return {"snapshot": folder.name} | calculation.describe(
+    return {"snapshot": identity(folder, meta)} | calculation.describe(
         day, json.loads(zlib.decompress(found[0])), SUSPECTS, MASKED,
         {region: json.loads(mw) for region, mw in installed.items()},
-        {region: is_reviewed(region, day.isoformat(), digest) for region, digest in digests.items()}, empty, codes)
+        {region: is_reviewed(region, day.isoformat(), digest) for region, digest in digests.items()},
+        meta["always_empty"], codes)
 
 
 def asked_day(day: date, codes: list[str]) -> dict:
-    folder, meta = loaded()
-    return read_day(folder, meta["always_empty"], day, codes)
+    return read_day(*loaded(), day, codes)
 
 
 def out_of_range(message: str, nearest: str) -> HTTPException:
@@ -341,13 +352,13 @@ def meta(response: Response) -> dict:
     late = unreviewed(folder)
     kinds = {"consommation": "demand", "pompage": "storage", "ech_physiques": "exchange"}
     return {
-        "snapshot": folder.name, "stale": is_stale(data), "max_excluded": calculation.MAX_EXCLUDED,
+        "snapshot": identity(folder, data), "stale": is_stale(data), "max_excluded": calculation.MAX_EXCLUDED,
         **{key: data[key] for key in ("start", "end", "checked_at", "processed_at", "sample", "last_capacity_year")},
         "regions": [{"code": code, "name": name, "always_empty": data["always_empty"][code]} for code, name in REGIONS.items()],
         "fields": [{"key": field, "unit": UNITS, "kind": kinds.get(field, "source")} for field in FIELDS],
         "featured": [{"date": day, "region": region, "compare": other} for day, region, other in FEATURED],
         "review": {"end": REVIEWED["end"], "unreviewed_region_days": len(late),
-                   "first_unreviewed": late[0] if late else None, "last_unreviewed": late[-1] if late else None},
+                   "first_unreviewed": late[0][0] if late else None, "last_unreviewed": late[-1][0] if late else None},
         "attribution": "RTE, Open Data Réseaux Énergies, Licence Ouverte v2.0",
     }
 
@@ -395,5 +406,6 @@ def one_year(request: Request, year: Annotated[int, PathParameter(ge=1900, le=21
     if not found:
         first, last = int(data["start"][:4]), int(data["end"][:4])
         raise out_of_range("Pas de données pour cette année", str(min(max(year, first), last)))
-    late = sum(day.startswith(f"{year}-") for day in unreviewed(folder))
-    return respond(request, as_json({"snapshot": folder.name, "unreviewed_region_days": late} | found), "application/json")
+    late = Counter(region for day, region in unreviewed(folder) if day.startswith(f"{year}-"))
+    return respond(request, as_json({"snapshot": identity(folder, data), "unreviewed_region_days": late.total()} | found | {
+        "regions": [{**row, "unreviewed_days": late[row["code"]]} for row in found["regions"]]}), "application/json")
