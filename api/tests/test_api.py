@@ -4,7 +4,6 @@ import io
 import json
 import os
 import re
-import sqlite3
 from collections import Counter
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -223,7 +222,7 @@ def test_fingerprint_of_a_day(producer, tmp_path):
 
     importer.publish(tmp_path, NOW)
     first, whole = read(), everywhere()
-    assert re.fullmatch("[0-9a-f]{16}", first[0])
+    assert re.fullmatch("[0-9a-f]{20}", first[0])
     assert {TestClient(app).get(path + query).json()["fingerprint"] for query in ("?regions=75", "?regions=11,24")} == {first[0]}
     importer.publish(tmp_path, NOW)  # reprise sans téléchargement
     assert read() == first
@@ -244,7 +243,7 @@ def test_fingerprint_of_a_day(producer, tmp_path):
 
 
 def test_fingerprint_follows_exclusions_and_review(examine, tmp_path, monkeypatch):
-    """À valeurs égales, une exclusion, un masque, un examen ou le parc changent ce que la page affiche."""
+    """À valeurs égales, une exclusion, un masque ou un examen changent ce que la page affiche."""
     client, seen = examine("2025-03-29", "2025-03-31"), []
 
     def note(day: str = "2025-03-30") -> None:
@@ -262,14 +261,23 @@ def test_fingerprint_follows_exclusions_and_review(examine, tmp_path, monkeypatc
     with monkeypatch.context() as patch:
         patch.setattr(features, "examined", dict)
         note()
-    base = sqlite3.connect(tmp_path / "current/data.db")
-    with base:
-        base.execute("UPDATE capacities SET mw = '{}' WHERE year = 2025 AND region = '24'")
-    base.close()
-    note()
-    assert len(set(seen)) == 5
+    assert len(set(seen)) == 4
     note("2025-03-29")
-    assert len(set(seen)) == 6
+    assert len(set(seen)) == 5
+
+
+def test_new_capacity_keeps_the_fingerprint(producer, tmp_path):
+    """D2 : le parc 2026 publié ajoute un taux de charge à la journée ; ses valeurs n'ont pas été révisées."""
+    producer.lines = export("2026-01-01", "2026-01-03")
+    importer.publish(tmp_path, NOW)
+    client, path = TestClient(app), f"{API}/days/2026-01-02?regions=11"
+    before, whole = client.get(path).json(), client.get(f"{API}/meta").json()["snapshot"]
+    producer.parc += "\n2026;11;;100;20.5;30;40;50"
+    importer.publish(tmp_path, NOW)
+    after = client.get(path).json()
+    assert (before["capacity_year"], after["capacity_year"]) == (None, 2026)
+    assert after["regions"][0]["summary"]["load_factor_pct"]["eolien"] is not None
+    assert after["fingerprint"] == before["fingerprint"] and client.get(f"{API}/meta").json()["snapshot"] != whole
 
 
 def test_snapshot_of_an_older_import(producer, tmp_path):

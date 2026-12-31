@@ -29,6 +29,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
   });
   await page.route("**/api/v1/days/2025-03-30", (route) => route.fulfill({ json: day }));
   await page.route("**/api/v1/meta", (route) => route.fulfill({ json: read("meta") }));
+  await page.route("**/api/v1/years/2025", (route) => route.fulfill({ json: read("year-2025") }));
   await page.route("**/app/relief.js", (route) => broken ? route.fulfill({ status: 500, body: "" }) : route.fallback());
   await page.addInitScript(() => {
     const clear = WebGL2RenderingContext.prototype.clear;
@@ -119,7 +120,7 @@ test("une image seulement si quelque chose change", async () => {
   expect(await page.evaluate(() => window.probe.images)).toBe(before);
 });
 
-for (const [width, every] of [[320, 4], [360, 1], [1440, 4]] as const) {
+for (const [width, every] of [[320, 1], [360, 1], [1440, 4]] as const) {
   // Sur grand écran, une demi-heure sur quatre suffit : la mise en page est la même.
   test(`journée entière à ${width} : douze étiquettes lisibles, dans le cadre, sans se toucher`, async () => {
     await page.setViewportSize({ width, height: 400 });
@@ -153,6 +154,24 @@ for (const [width, every] of [[320, 4], [360, 1], [1440, 4]] as const) {
     }, [FULL.instants.map((one: { local: string }) => one.local) as string[], every] as const);
     expect(faults).toEqual([]);
     expect(seen).toBe(12 * Math.ceil(FULL.instants.length / every));
+  });
+}
+
+for (const path of ["", "en/"]) {
+  test(`D4, à 320, ${path || "fr/"} : phrase entière sous la carte, repère de l'Île-de-France sur elle`, async () => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await show(path);
+    const { inside, words, code } = await page.evaluate(() => {
+      const box = document.getElementById("relief")!, frame = box.getBoundingClientRect();
+      const key = [...box.querySelectorAll<SVGTextElement>("svg > text")].find((one) => one.textContent!.length > 1)!, line = key.getBoundingClientRect();
+      const mark = box.querySelector('[data-code="11"] path')!.getBoundingClientRect();
+      // Ce que toucherait un doigt posé au milieu du repère, s'il traversait l'étiquette.
+      box.querySelector("canvas")!.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: mark.x + mark.width / 2, clientY: mark.y + mark.height / 2 }));
+      return { inside: line.left >= frame.left && line.right <= frame.right, words: key.textContent, code: (document.getElementById("region") as HTMLSelectElement).value };
+    });
+    expect(inside, words!).toBe(true);
+    expect(words).toMatch(/2\s000 MW\.$|2,000 MW\.$/);
+    expect(code).toBe("11");
   });
 }
 
