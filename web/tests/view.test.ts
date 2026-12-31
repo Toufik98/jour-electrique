@@ -154,14 +154,25 @@ test("G3, somme des régions : celles qui n'ont pas été examinées sont nommé
 
 test("G3, année : nombre de journées non examinées, par région", () => {
   const year = read("year-2025") as Year;
-  assert.doesNotMatch(text(view.year(year, meta, "fr")), /examinée/);
+  const review = (lang: Lang) => spaces(view.yearReview(year, meta, lang));
+  assert.equal(review("fr"), "Journées non examinées en 2025 : aucune.");
+  assert.equal(review("en"), "Days not checked in 2025: none.");
   year.regions.find((one) => one.code === PACA)!.unreviewed_days = 1;
-  assert.match(text(view.year(year, meta, "fr")), /Journées non examinées en 2025 : 1 pour Provence-Alpes-Côte d'Azur\./);
+  assert.equal(text(review("fr")), "Journées non examinées en 2025 : 1 pour Provence-Alpes-Côte d'Azur.");
   year.regions.find((one) => one.code === "53")!.unreviewed_days = 30;
-  assert.match(text(view.year(year, meta, "fr")), /Journées non examinées en 2025 : 30 pour Bretagne, 1 pour Provence-Alpes-Côte d'Azur\./);
+  assert.equal(text(review("fr")), "Journées non examinées en 2025 : 30 pour Bretagne, 1 pour Provence-Alpes-Côte d'Azur.");
   for (const one of year.regions) one.unreviewed_days = 30;
-  assert.match(text(view.year(year, meta, "fr")), /Journées non examinées en 2025 : 30 pour les 12 régions\./);
-  assert.match(text(view.year(year, meta, "en")), /Days not checked in 2025: 30 for all 12 regions\./);
+  assert.equal(review("fr"), "Journées non examinées en 2025 : 30 pour les 12 régions.");
+  assert.equal(review("en"), "Days not checked in 2025: 30 for all 12 regions.");
+  // L'API ne le dit pas : la page n'affirme pas « aucune ».
+  delete year.regions[0]!.unreviewed_days;
+  assert.equal(review("fr"), "");
+});
+
+test("année : le HTML servi annonce son tableau comme un exemple, avant toute réponse", () => {
+  const [fr, en] = pages.map(text) as [string, string];
+  assert.match(fr, /Exemple fourni avec la page, peut-être dépassé\. En 2025, demi-heures/);
+  assert.match(en, /Example supplied with the page, possibly out of date\. Half-hours when/);
 });
 
 test("année : date et version de ses données, dites non figées par le lien", () => {
@@ -185,7 +196,15 @@ test("G4, solde : export et import les plus forts, jamais creux ni pointe", () =
 });
 
 test("M1, méthode : aucune date ni parc qu'un nouvel import rendrait faux", () => {
-  for (const lang of ["fr", "en"] as const) assert.doesNotMatch(text(method(lang)), /31 août 2026|31 August 2026|(?:parc|données de) 2026|(?:Capacity|Data) for 2026/i);
+  // Seule exception : la période examinée, datée, sur laquelle les sommes masquées sont comptées.
+  const counted = / du 1er janvier 2013 au 31 août 2026, c'est le cas| from 1 January 2013 to 31 August 2026, this applies/;
+  for (const lang of ["fr", "en"] as const) assert.doesNotMatch(text(method(lang)).replace(counted, ""), /31 août 2026|31 August 2026|(?:parc|données de) 2026|(?:Capacity|Data) for 2026/i);
+});
+
+test("méthode : les 129 sommes masquées ont quatre raisons", () => {
+  // Comptes de analyse/resultats.json, sommes_masquees.par_raison, jusqu'au 31 août 2026 : 52 + 48 + 28 + 1.
+  assert.match(text(method("fr")), /129 demi-heures sur 239 566 : 52 où une production probablement fausse .* ; 48 où une partie de la consommation manque probablement, le 3 juillet 2022, .* ; 28 où une consommation n'est pas publiée : .* ; 1 où une consommation publiée est nulle/);
+  assert.match(text(method("en")), /129 of 239,566 half-hours: 52 where output that is probably wrong .*; 48 where part of the consumption is probably missing, on 3 July 2022, .*; 28 where a consumption value was not published: .*; 1 where a published consumption value is zero/);
 });
 
 test("M4, année : les demi-heures exclues sont comptées", () => {
@@ -269,6 +288,18 @@ test("le tableau garde les valeurs et les signes du CSV", () => {
   const table = text(view.table(m, "75"));
   assert.match(table, /15:00 4 365 3 209 118 415 159 2 446 140 0 −2 117 2025-03-30 13:00/);
   assert.equal(view.table(m, "75").match(/<tr>/g)!.length, 47);
+});
+
+test("tableau d'une région sans aucune ligne ce jour-là : « non publiée », comme dans le CSV", () => {
+  for (const [lang, word, other] of [["fr", "non publiée", "vide"], ["en", "not published", "empty"]] as const) {
+    const m = model("2025-06-15", "75", "11", "15:00", lang);
+    const region = m.day.regions.find((one) => one.code === "75")!;
+    region.nature = null;
+    for (const field of Object.keys(region.mw) as (keyof typeof region.mw)[]) region.mw[field] = region.mw[field].map(() => null);
+    const table = text(view.table(m, "75"));
+    assert.equal(table.split(word).length - 1, 48 * 9);
+    assert.ok(!table.includes(other));
+  }
 });
 
 test("graduations rondes", () => {

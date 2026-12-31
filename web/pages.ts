@@ -2,7 +2,7 @@
 import { type Day, find, type Meta, SOURCES, type Year } from "./src/day.ts";
 import { START } from "./src/link.ts";
 import type { Contours } from "./src/relief-contract.ts";
-import { capital, FIELD, type Lang, longDate, TEXT, typo } from "./src/text.ts";
+import { capital, FIELD, type Lang, longDate, number, TEXT, typo } from "./src/text.ts";
 import * as view from "./src/view.ts";
 import { shapes } from "./shapes.ts";
 
@@ -118,7 +118,7 @@ ${[["", fr ? "Toutes" : "All"], ...[...SOURCES].reverse().map((name) => [name, F
 <ul class="days">${FEATURED.map((one) => `<li><a data-day="?d=${one.date}&amp;r=${one.region}&amp;c=${one.compare}&amp;t=15:00"><b>${longDate(one.date, lang, false)}</b> <span>${view.escape(view.nameOf(m, one.region))}</span></a><p>${one[lang]}</p></li>`).join("")}</ul></div>
 <div><h2 id="titre-annee">${fr ? "Sur une année" : "Over a year"}</h2>
 <fieldset class="field" disabled><label for="annee">${fr ? "Année" : "Year"}</label><select id="annee">${Array.from({ length: Number(meta.end.slice(0, 4)) - Number(meta.start.slice(0, 4)) + 1 }, (_, i) => Number(meta.end.slice(0, 4)) - i).map((one) => `<option${one === year.year ? " selected" : ""}>${one}</option>`).join("")}</select></fieldset>
-<p id="annee-etat" class="hint" role="status"></p><div id="annees">${view.year(year, meta, lang)}</div></div>
+<div class="year-state"><p id="annee-etat" class="hint" role="status">${t.yearStored}</p><p id="annee-examen" class="hint"></p></div><div id="annees">${view.year(year, meta, lang)}</div></div>
 </section>
 
 <section class="exact" aria-labelledby="titre-exact">
@@ -169,7 +169,13 @@ export function method(lang: Lang): string {
 <h2>Valeurs non examinées</h2>
 <p>RTE publie de nouvelles journées et révise les anciennes. Tant que ces valeurs n'ont pas été examinées, la page écrit « Valeurs non examinées » à côté de la région concernée : une mesure fausse peut alors fausser le titre, une pointe, un creux ou un total. Les mesures déjà jugées suspectes restent exclues.</p>
 <h2>Somme des 12 régions</h2>
-<p>C'est la somme des valeurs publiées. La Corse n'y est pas, et ce n'est pas le chiffre du pays : l'écart avec la consommation que RTE publie pour toute la France dépasse par moments 1 % en 2020 et de juin à août 2026. Pour la consommation, la somme garde les valeurs suspectes, car l'erreur déplace le plus souvent de la consommation d'une région à une autre. Elle est masquée quand une région manque ou quand une production probablement fausse gonfle le total. Pour les filières, elle est masquée dès qu'une région manque ou est suspecte.</p>
+<p>C'est la somme des valeurs publiées. La Corse n'y est pas, et ce n'est pas le chiffre du pays : l'écart avec la consommation que RTE publie pour toute la France dépasse par moments 1 % en 2020 et de juin à août 2026. Pour la consommation, la somme garde les valeurs suspectes, car l'erreur déplace le plus souvent de la consommation d'une région à une autre.</p>
+<p>Elle est masquée quand le total serait faux ou incomplet. Dans les données examinées, du 1er janvier 2013 au 31 août 2026, c'est le cas de 129 demi-heures sur ${number(239_566, lang)} :</p>
+<ul><li>52 où une production probablement fausse gonfle le total ;</li>
+<li>48 où une partie de la consommation manque probablement, le 3 juillet 2022, de 00:30 à minuit ;</li>
+<li>28 où une consommation n'est pas publiée : 26 aux passages à l'heure d'hiver, et 00:00 le 1er janvier 2013 et le 1er janvier 2026 ;</li>
+<li>1 où une consommation publiée est nulle, le 23 août 2026 à 18:00.</li></ul>
+<p>Pour les filières, la somme est masquée dès qu'une région manque ou est suspecte.</p>
 <h2>Les données</h2>
 <p><a href="${data}">éCO2mix régional, données consolidées et définitives</a>, et <a href="${capacity}">parc annuel par filière</a>, publiés par RTE sur Open Data Réseaux Énergies, sous Licence Ouverte v2.0. La période commune aux 12 régions commence le 1er janvier 2013 ; sa fin, qui avance avec chaque publication, est écrite sous le choix du jour. Les données les plus récentes sont consolidées, encore révisables : la page le dit pour chaque journée. Le site vérifie chaque semaine si une nouvelle version existe et le signale après 14 jours sans succès.</p>
 <p>Contours des régions : même source, simplifiés. Les causes d'une journée (météo, arrêt d'une centrale) ne figurent pas dans ces données : le site n'en avance aucune.</p>
@@ -204,7 +210,13 @@ export function method(lang: Lang): string {
 <h2>Values not checked</h2>
 <p>RTE publishes new days and revises old ones. Until these values have been checked, the page writes “Values not checked” next to the region concerned: a wrong reading may then distort the headline, a peak, a low or a total. Readings already found suspect are still excluded.</p>
 <h2>Sum of the 12 regions</h2>
-<p>This is the sum of published values. Corsica is not included, and it is not the figure for the country: the gap with the consumption RTE publishes for the whole of France is at times above 1% in 2020 and from June to August 2026. For consumption, the sum keeps suspect values, because the error usually moves consumption from one region to another. It is hidden when a region is missing, or when output that is probably wrong inflates the total. For sources, it is hidden as soon as one region is missing or suspect.</p>
+<p>This is the sum of published values. Corsica is not included, and it is not the figure for the country: the gap with the consumption RTE publishes for the whole of France is at times above 1% in 2020 and from June to August 2026. For consumption, the sum keeps suspect values, because the error usually moves consumption from one region to another.</p>
+<p>It is hidden when the total would be wrong or incomplete. In the data checked, from 1 January 2013 to 31 August 2026, this applies to 129 of ${number(239_566, lang)} half-hours:</p>
+<ul><li>52 where output that is probably wrong inflates the total;</li>
+<li>48 where part of the consumption is probably missing, on 3 July 2022, from 00:30 to midnight;</li>
+<li>28 where a consumption value was not published: 26 when clocks go back, and 00:00 on 1 January 2013 and on 1 January 2026;</li>
+<li>1 where a published consumption value is zero, on 23 August 2026 at 18:00.</li></ul>
+<p>For sources, the sum is hidden as soon as one region is missing or suspect.</p>
 <h2>Data</h2>
 <p><a href="${data}">Regional éCO2mix, consolidated and final data</a>, and <a href="${capacity}">yearly capacity by source</a>, published by RTE on Open Data Réseaux Énergies under the Open Licence v2.0. The period shared by the 12 regions starts on 1 January 2013; its end moves with each release and is written under the day picker. The most recent data is consolidated and may still be revised: the page says so for each day. The site checks every week for a new version and says so after 14 days without success.</p>
 <p>Region outlines: same source, simplified. The causes behind a day (weather, a plant outage) are not in this data, so the site does not suggest any.</p>
