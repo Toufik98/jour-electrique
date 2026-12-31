@@ -189,16 +189,54 @@ test("A9, hors période", async ({ page }) => {
   await expect(page.locator("#lendemain")).toBeDisabled();
 });
 
-test("saisie d'une date au clavier : aucune requête pour une année incomplète", async ({ page }) => {
-  await open(page);
-  const asked: string[] = [];
-  page.on("request", (request) => { const day = /days\/([\d-]+)$/.exec(request.url()); if (day) asked.push(day[1]!); });
-  await page.locator("#jour").focus();
-  await page.locator("#jour").pressSequentially("15062025");
-  await expect(page.locator("#date")).toHaveText("Dimanche 15 juin 2025");
-  // Jour et mois se saisissent avant l'année : des dates de 2025 peuvent être demandées, jamais l'an 2 ou 20.
-  expect(asked.every((date) => date >= "1900")).toBe(true);
-});
+// L'ordre des cases du champ suit la langue du navigateur lui-même, lue dans LANGUAGE et LC_ALL, et non celle de la page ou du contexte.
+for (const [language, june, december] of [["fr_FR", "15062025", "15122025"], ["en_US", "06152025", "12152025"]] as const) {
+  test(`saisie d'une date au clavier, navigateur ${language}`, async ({ playwright, baseURL }) => {
+    const browser = await playwright.chromium.launch({ env: { ...process.env as Record<string, string>, LANGUAGE: language, LC_ALL: `${language}.UTF-8` } });
+    try {
+      const page = await browser.newPage({ baseURL: baseURL!, locale: language.replace("_", "-") });
+      const asked: string[] = [];
+      let answer: "failure" | "late" = "failure";
+      const wanted = ["2025-03-30", "2025-06-15", "2025-12-15", "2026-08-23", "2024-06-15"];
+      await page.route("**/api/v1/meta", (route) => route.fulfill({ json: read("meta") }));
+      await page.route("**/api/v1/days/*", async (route) => {
+        const date = route.request().url().slice(-10);
+        asked.push(date);
+        if (answer === "failure" && !wanted.includes(date)) return route.fulfill({ status: 503, json: {} });
+        if (answer === "late" && date !== "2024-06-15") await new Promise((done) => setTimeout(done, 300));
+        return route.fulfill({ json: { ...FULL, date } });
+      });
+      await open(page);
+      const field = page.locator("#jour");
+      await field.focus();
+      await field.pressSequentially(june, { delay: 60 });
+      await expect(page.locator("#date"), "une date intermédiaire en panne ne réécrit pas le champ").toHaveText("Dimanche 15 juin 2025");
+
+      await open(page, "?d=2026-08-23&r=75&c=11&t=15:00");
+      await field.focus();
+      await field.pressSequentially(december, { delay: 60 });
+      await expect(page.locator("#date"), "décembre 2026 est hors période, décembre 2025 non").toHaveText("Lundi 15 décembre 2025");
+
+      answer = "late";
+      await open(page);
+      await field.focus();
+      await page.keyboard.type(june.slice(0, 4) + "2", { delay: 20 });
+      await page.waitForTimeout(500);
+      await page.keyboard.type("024", { delay: 20 });
+      await expect(page.locator("#date"), "une réponse tardive ne réécrit pas l'année en cours de frappe").toHaveText("Samedi 15 juin 2024");
+      // Jour et mois se saisissent avant l'année : des dates proches peuvent être demandées, jamais l'an 2 ou 20.
+      expect(asked.every((date) => date >= "1900")).toBe(true);
+
+      // Une saisie abandonnée rend au champ la date affichée.
+      await page.keyboard.press("Backspace");
+      await expect(field).toHaveValue("");
+      await field.blur();
+      await expect(field).toHaveValue("2024-06-15");
+    } finally {
+      await browser.close();
+    }
+  });
+}
 
 test("clavier : le disque est un curseur", async ({ page }) => {
   await open(page);
@@ -419,8 +457,11 @@ test("A11, le tableau contient les valeurs du CSV", async ({ page, request }) =>
 for (const size of [320, 360, 768, 1024, 1440]) {
   test(`A11, aucun débordement et cibles de 44 px à ${size} px`, async ({ page }) => {
     await page.setViewportSize({ width: size, height: 800 });
-    for (const path of ["", "en/", "?d=2026-08-23&r=93&c=27&t=18:00", "methode/"]) {
-      if (path === "methode/") await page.goto(path); else await open(page, path);
+    // Noms les plus longs : avec leurs valeurs le 30 mars 2025, puis sans aucune valeur. Cette copie du 23 août 2026 n'a que deux autres régions.
+    await page.route("**/api/v1/days/2026-08-23", (route) => route.fulfill({ json: read("day-2026-08-23") }));
+    const long = ["?r=93&c=27&t=18:00", "?d=2026-08-23&r=93&c=27&t=18:00"];
+    for (const path of ["", "en/", ...long, ...long.map((query) => `en/${query}`), "methode/", "en/method/"]) {
+      if (/method/.test(path)) await page.goto(path); else await open(page, path);
       for (const one of await page.locator("details").all()) await one.evaluate((node) => { (node as HTMLDetailsElement).open = true; });
       expect(await width(page), path).toBeLessThanOrEqual(0);
       const small = await page.locator("a:visible, button:visible, select:visible, input:visible, summary:visible").evaluateAll((nodes) => nodes.filter((node) => {

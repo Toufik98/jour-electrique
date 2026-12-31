@@ -113,7 +113,7 @@ label, legend, .hint, .legend, caption, figcaption { font: 400 .875rem/1.45 var(
 .row-consommation th, .row-consommation td { border-top-color: var(--ink) !important; }
 .row-ech_physiques th, .row-ech_physiques td { border-top-color: var(--ink) !important; font-weight: 600; }
 td.is-export { color: var(--export); } td.is-import { color: var(--import); }
-.is-none { color: var(--soft); } .is-suspect { text-decoration: underline dashed; text-underline-offset: .25em; }
+.is-none { color: var(--soft); } .reading .is-none small { white-space: normal; } .is-suspect { text-decoration: underline dashed; text-underline-offset: .25em; }
 .swatch { display: inline-block; width: 1rem; height: 1rem; margin-right: .5rem; vertical-align: -.15em; }
 .key .swatch { margin-right: 0; }
 rect.s-nucleaire, rect.s-thermique, rect.s-hydraulique, rect.s-bioenergies, rect.s-eolien, rect.s-solaire, rect.s-pompage { stroke: var(--ink); stroke-width: 1; }

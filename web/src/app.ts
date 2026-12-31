@@ -50,7 +50,7 @@ function render(): void {
   swap("tableau-0", view.table(m, m.region));
   swap("tableau-1", m.compare ? view.table(m, m.compare) : "");
   $("disque").setAttribute("aria-valuemax", String(m.day.instants.length));
-  $<HTMLInputElement>("jour").value = m.day.date;
+  if (!typing) $<HTMLInputElement>("jour").value = m.day.date;
   $<HTMLSelectElement>("region").value = m.region;
   const compare = $<HTMLSelectElement>("comparer");
   for (const option of compare.options) option.disabled = option.value === m.region;
@@ -158,6 +158,8 @@ async function fetchDay(date: string): Promise<Day> {
   return day;
 }
 
+/** Date en cours de saisie : chaque case remplie demande une journée, dont l'échec ou le retard ne doit pas réécrire le champ. */
+let typing = false;
 let request = 0;
 /** Demande en cours. Les choix faits pendant l'attente la modifient, pour ne pas être perdus à l'arrivée. */
 let pending: Wish | null = null;
@@ -339,8 +341,9 @@ $("choix").addEventListener("submit", (event) => event.preventDefault());
 const day = $<HTMLInputElement>("jour");
 const ask = (date: string) => { notify("link", null); return show({ ...here(), date }, true); };
 // Au clavier, l'année s'écrit chiffre par chiffre : 0002, 0020… Attendre qu'elle soit plausible.
-day.addEventListener("change", () => { if (isDate(day.value) && day.value >= "1900" && day.value !== m.day.date) void ask(day.value); });
-day.addEventListener("blur", () => { if (!isDate(day.value)) day.value = m.day.date; });
+day.addEventListener("input", () => { typing = true; });
+day.addEventListener("change", () => { if (isDate(day.value) && day.value >= "1900" && day.value !== (pending ?? here()).date) void ask(day.value); });
+day.addEventListener("blur", () => { typing = false; day.value = (pending ?? here()).date; });
 const shift = (days: number) => void ask(new Date(Date.parse(`${m.day.date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10));
 $("veille").addEventListener("click", () => shift(-1));
 $("lendemain").addEventListener("click", () => shift(1));
@@ -384,6 +387,7 @@ document.addEventListener("click", (event) => {
   });
 });
 window.addEventListener("popstate", () => {
+  typing = false;
   const read = decode(location.search, codes);
   const wish = read === "broken" || !read ? START : read;
   Object.assign(m, { source: wish.source, own: wish.own });
