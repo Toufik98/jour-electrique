@@ -147,11 +147,11 @@ def test_sum_of_regions(one_day):
     answer = one_day("2026-08-23", "11")
     total, hours = answer["sum_of_regions"], [instant["local"] for instant in answer["instants"]]
     everywhere, at = one_day("2026-08-23")["regions"], hours.index("18:00")
-    assert total["regions"] == len(everywhere) == 12 and total["reviewed"] is True
+    assert total["regions"] == len(everywhere) == 12 and total["reviewed"] is True and total["unreviewed"] == []
     assert [i for i, value in enumerate(total["mw"]["consommation"]) if value is None] == [at]
     assert total["mw"]["consommation"][0] == sum(r["mw"]["consommation"][0] for r in everywhere)
     instant = {"utc": "2026-08-23T16:00:00Z", "local": "18:00"}
-    assert total["masked"] == [{**instant, "reason": MASKED[calculation.grid(date(2026, 8, 23))[at]]}]
+    assert total["masked"] == [{**instant, "reason": "consommation_nulle"}]
     assert next(flag for flag in total["flags"] if flag["local"] == "18:00")["regions"]
     assert total["mw"]["ech_physiques"][at] is None
     assert set(one_day("2025-06-30")["sum_of_regions"]["mw"]["solaire"]) == {None}
@@ -172,12 +172,24 @@ def test_moved_block_keeps_the_sum(one_day):
 def test_sum_is_never_partial(one_day):
     """L'extrait n'a que 5 régions ce jour-là : aucune somme, et une raison à chaque instant."""
     total = one_day("2025-03-30")["sum_of_regions"]
+    assert total["unreviewed"] == [code for code in REGIONS if code not in ("11", "24", "75", "76", "84")]
     assert {value for values in total["mw"].values() for value in values} == {None} and total["reviewed"] is False
-    assert [entry["reason"] for entry in total["masked"]] == [calculation.MISSING] * 46
+    assert [entry["reason"] for entry in total["masked"]] == ["consommation_manquante"] * 46
 
 
-def test_only_the_list_hides_a_sum(tmp_path, one_day):
-    """Aucune règle n'est connue du code : seul sommes_masquees.csv masque une consommation publiée."""
+def test_missing_or_zero_consumption_is_read_in_the_data(one_day):
+    """G1 : une absence ou un zéro se constate sur les valeurs importées ; la liste ne garde que ce qui a été examiné."""
+    assert set(MASKED.values()) == {"production_fictive", "consommation_incomplete"}
+    mw = {r["code"]: r["mw"] for r in one_day("2016-01-20")["regions"]}
+    mw["24"] = {**mw["24"], "consommation": [None, 0, -5, *mw["24"]["consommation"][3:]]}
+    mw["11"] = {**mw["11"], "consommation": [*mw["11"]["consommation"][:2], None, *mw["11"]["consommation"][3:]]}
+    total = describe(date(2016, 1, 20), {"nature": {}, "gaps": [], "mw": mw}, Suspects(), MASKED, {}, {}, {}, [])["sum_of_regions"]
+    assert [entry["reason"] for entry in total["masked"]] == ["consommation_manquante", "consommation_nulle", "consommation_nulle"]
+    assert [i for i, value in enumerate(total["mw"]["consommation"]) if value is None] == [0, 1, 2]
+
+
+def test_only_the_list_hides_a_published_sum(tmp_path, one_day):
+    """Hors absence et zéro, seul sommes_masquees.csv masque une consommation publiée."""
     mw = {r["code"]: r["mw"] for r in one_day("2016-01-20")["regions"]}
     suspects, hidden = tmp_path / "s.csv", tmp_path / "m.csv"
     first, second = "2016-01-19T23:00:00Z", "2016-01-19T23:30:00Z"
@@ -251,6 +263,8 @@ def test_values_not_reviewed(client, monkeypatch, one_day):
     found = one_day("2025-03-30", "11")["regions"][0]
     assert found["reviewed"] is False and found["summary"]["mwh"]["consommation"] == 163355.5
     assert one_day("2025-06-15", "11")["regions"][0]["reviewed"] is True
+    total = one_day("2025-03-30", "75")["sum_of_regions"]  # les 12 régions, même si une seule est demandée
+    assert total["reviewed"] is False and "11" in total["unreviewed"]
     review = client.get("/api/v1/meta").json()["review"]
     assert review["unreviewed_region_days"] > 1 and review["end"] == REVIEWED["end"]
     features.unreviewed.cache_clear()

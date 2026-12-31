@@ -1,7 +1,8 @@
 """Une journée : grille horaire réelle, mesures suspectes, totaux. Rien n'est estimé.
 
 Les mesures suspectes viennent de suspectes.csv, les sommes à masquer de sommes_masquees.csv. L'analyse écrit
-ces deux listes ; l'application les applique, sans savoir comment une mesure est jugée suspecte.
+ces deux listes ; l'application les applique, sans savoir comment une mesure est jugée suspecte. Une consommation
+absente ou nulle ne demande pas d'examen : elle se constate ici, sur les valeurs importées.
 """
 import csv
 import hashlib
@@ -17,8 +18,8 @@ SOURCES = ("nucleaire", "thermique", "hydraulique", "eolien", "solaire", "bioene
 FIELDS = ("consommation", *SOURCES, "pompage", "ech_physiques")
 # Au-delà, une grandeur n'a ni total, ni pointe, ni creux ce jour-là. Un compte reste donné, sur les mesures retenues.
 MAX_EXCLUDED = 2
-# Raison donnée quand une région n'a rien publié et que sommes_masquees.csv n'en dit pas plus.
-MISSING = "mesure_manquante"
+# Raisons de masquer la somme des consommations constatées sur les données ; les autres viennent de la liste.
+ZERO, MISSING = "consommation_nulle", "consommation_manquante"
 CONTOURS = json.loads((HERE / "regions.geojson").read_text())
 REGIONS = {f["properties"]["code"]: f["properties"]["nom"] for f in CONTOURS["features"]}
 
@@ -67,7 +68,7 @@ class Suspects:
 
 
 def masked_sums(file: Path = HERE / "sommes_masquees.csv") -> dict[datetime, str]:
-    """Instant -> raison de ne pas donner la somme des consommations."""
+    """Instant -> raison, après examen, de ne pas donner la somme des consommations publiées."""
     found = {}
     with open(file, newline="", encoding="utf-8") as lines:
         for row in csv.DictReader(lines):
@@ -113,7 +114,8 @@ def sum_of_regions(mw: dict, suspects: dict, instants: list[datetime], masked: d
 
     empty : filières où une région n'a jamais publié que vide ou 0. Son absence y compte pour 0.
 
-    Consommation : somme des valeurs publiées, sauf aux instants de sommes_masquees.csv, cités avec leur raison.
+    Consommation : somme des valeurs publiées, sauf si une région est absente ou nulle, et aux instants de
+    sommes_masquees.csv. Chaque instant masqué est cité avec sa raison.
     Les régions suspectes sont citées dans flags. Filières et échanges : null dès qu'une région est suspecte.
     """
     values, hidden, flags = {field: [None] * len(instants) for field in FIELDS}, [], []
@@ -125,19 +127,21 @@ def sum_of_regions(mw: dict, suspects: dict, instants: list[datetime], masked: d
                              for code, value in zip(REGIONS, published, strict=True)]
             wrong = [code for code, value in zip(REGIONS, published, strict=True)
                      if value is not None and i in suspects[code].get(field, ())]
-            reason = MISSING if None in published else None
+            missing = None in published
             if field == "consommation":
-                reason = masked.get(instant, reason)
+                zero = any(value is not None and value <= 0 for value in published)
+                reason = ZERO if zero else MISSING if missing else masked.get(instant)
+                missing = reason is not None
                 if reason:
                     hidden.append({**label(instant), "reason": reason})
                 if wrong:
                     flags.append({**label(instant), "regions": wrong})
             elif wrong:
                 continue
-            if not reason:
+            if not missing:
                 values[field][i] = sum(published)
-    return {"regions": len(REGIONS), "reviewed": all(reviewed.get(code, False) for code in REGIONS), "mw": values,
-            "masked": hidden, "flags": flags}
+    late = [code for code in REGIONS if not reviewed.get(code, False)]
+    return {"regions": len(REGIONS), "reviewed": not late, "unreviewed": late, "mw": values, "masked": hidden, "flags": flags}
 
 
 def describe(day: date, body: dict, suspects: Suspects, masked: dict, capacities: dict,

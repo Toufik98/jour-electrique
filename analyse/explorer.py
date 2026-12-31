@@ -84,6 +84,7 @@ PERIODES_SUSPECTES = [  # région, champ, première et dernière demi-heure (heu
 # La région d'en face est désignée si son écart moyen dépasse 12 % en sens inverse et si elle porte au moins les deux tiers de la plus forte marche.
 SEUILS_BLOC = {"ecart": 0.20, "marche": 0.15, "compensation": 0.5, "demi_heures": 3, "jours": 21, "extension": 0.12, "marche_en_face": 0.667}
 # Somme des 12 régions : production désignée pesant plus de 0,5 % de la somme, avec la même marche dans la consommation de la région, à 30 % près
+RAISONS_DEDUITES = ("consommation_nulle", "consommation_manquante")  # l'application les constate sur les données qu'elle importe
 SEUILS_SOMME = {"poids": 0.005, "marche": 0.3, "jours": 7}
 SOMMES_MASQUEES_A_LA_MAIN = [("2022-07-03 00:30", "2022-07-04 00:00", "consommation_incomplete")]
 
@@ -265,7 +266,7 @@ def marquer_suspectes(c):
 
 
 def masquer_sommes(c):
-    """Instants où la somme des 12 consommations ne doit pas être affichée, avec une raison par instant : analyse/sommes_masquees.csv."""
+    """Instants où la somme des 12 consommations ne doit pas être affichée, avec une raison par instant. analyse/sommes_masquees.csv ne garde que les raisons issues d'un examen."""
     k = SEUILS_SOMME
     c.execute("create table productions_fictives (region varchar, champ varchar, i0 bigint, i1 bigint, exces_mw double, exces_conso_mw double, poids double, marche_conso_sur_filiere double)")
     # un intervalle désigné : son excès sur l'habitude (même heure, 7 jours avant et après) se retrouve dans la consommation de la région
@@ -288,7 +289,7 @@ def masquer_sommes(c):
         select j.*, case when nulles > 0 then 'consommation_nulle' when renseignees < 12 then 'consommation_manquante'
             when exists (from productions_fictives f where epoch(j.date_heure)::bigint // 1800 between i0 and i1 and abs(marche_conso_sur_filiere - 1) <= {k['marche']} and exces_conso_mw >= 0.5 * exces_mw) then 'production_fictive'
             else (select any_value(raison) from (values {main}) m(a, z, raison) where instant between a and z) end as raison from j""")
-    c.execute(f"""copy (select strftime(date_heure at time zone 'UTC', '%Y-%m-%dT%H:%M:%SZ') as instant, raison from somme_12 where raison is not null order by date_heure)
+    c.execute(f"""copy (select strftime(date_heure at time zone 'UTC', '%Y-%m-%dT%H:%M:%SZ') as instant, raison from somme_12 where raison is not null and raison not in {RAISONS_DEDUITES} order by date_heure)
         to '{RACINE / 'analyse/sommes_masquees.csv'}' (header, delimiter ',')""")
 
 
