@@ -17,6 +17,8 @@ test.beforeEach(async ({ page, baseURL }) => {
   page.on("console", (message) => { if (/Content Security Policy/.test(message.text())) errors.push(message.text()); });
   page.on("request", (request) => { if (!request.url().startsWith(new URL(baseURL!).origin) && !request.url().startsWith("blob:")) outside.push(request.url()); });
   await page.route("**/api/v1/days/2025-03-30", (route) => route.fulfill({ json: FULL }));
+  // Période de l'import complet : l'extrait s'annonce comme tel et finit plus tôt.
+  await page.route("**/api/v1/meta", (route) => route.fulfill({ json: read("meta") }));
 });
 test.afterEach(() => {
   expect(errors).toEqual([]);
@@ -126,7 +128,7 @@ test("un choix fait pendant un chargement n'est pas perdu", async ({ page }) => 
   // Au démarrage : période lente, l'utilisateur choisit déjà sa région.
   let freeMeta = () => {};
   const slowMeta = new Promise<void>((done) => { freeMeta = done; });
-  await page.route("**/api/v1/meta", async (route) => { await slowMeta; await route.continue(); });
+  await page.route("**/api/v1/meta", async (route) => { await slowMeta; await route.fallback(); });
   await page.goto("./");
   await page.locator("#region").selectOption("53");
   await disc(page).press("Home");
@@ -176,6 +178,7 @@ test("A6, mesure suspecte", async ({ page }) => {
 });
 
 test("A9, hors période", async ({ page }) => {
+  await page.route("**/api/v1/days/2026-09-15", (route) => route.fulfill({ status: 404, json: { detail: { message: "Pas de données à cette date", nearest: "2026-08-31", start: "2013-01-01", end: "2026-08-31" } } }));
   await open(page, "?d=2026-09-15&r=44&c=75&t=12:00");
   const range = page.locator("#etat");
   await expect(range).toContainText(/Pas de données à cette date\. Période\s: 1er janvier 2013 au 31 août 2026\./);
@@ -232,6 +235,7 @@ test("souris et doigt sur le disque, la courbe et les pointes", async ({ page })
 test("doigt : le disque laisse défiler la page, la poignée suit le doigt", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true });
   const page = await context.newPage();
+  await page.route("**/api/v1/days/2025-03-30", (route) => route.fulfill({ json: FULL }));
   await page.goto(baseURL!);
   await expect(page.locator("#lecture")).toBeEnabled();
   await disc(page).evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
@@ -345,6 +349,7 @@ test("A10, lien copié, langue, lien altéré, données réimportées", async ({
   expect(link).toMatch(/\?d=2025-06-15&r=75&c=11&t=13:30&f=solaire&v=disque&s=\w+$/);
   const other = await browser.newContext();
   const fresh = await other.newPage();
+  await fresh.route("**/api/v1/meta", (route) => route.fulfill({ json: read("meta") }));
   await open(fresh, link);
   await expect(fresh.locator("#date")).toHaveText("Dimanche 15 juin 2025");
   await expect(fresh.locator("#centre .clock")).toHaveText("13:30");
@@ -367,6 +372,12 @@ test("presse-papiers refusé : le lien est sélectionné", async ({ page }) => {
   await page.locator("#copier").click();
   await expect(page.locator("#lien")).toBeFocused();
   await expect(page.locator("#lien")).toHaveValue(/\?d=2025-03-30&r=75&c=11&t=15:00&v=disque&s=/);
+});
+
+test("extrait de test annoncé", async ({ page }) => {
+  await page.route("**/api/v1/meta", (route) => route.fulfill({ json: { ...read("meta"), sample: true } }));
+  await open(page);
+  await expect(page.locator("#etat")).toContainText("Extrait de test");
 });
 
 test("données anciennes", async ({ page }) => {

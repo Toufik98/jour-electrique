@@ -3,7 +3,7 @@
 [English](README.en.md)
 
 Ce jour-là, à quelles heures votre région produisait-elle plus d'électricité qu'elle n'en consommait, et avec quelles filières ?
-Ce dépôt contient l'import des données de RTE, les calculs et l'API. L'interface reste à écrire.
+Le site répond dès l'ouverture avec le 30 mars 2025, puis laisse choisir un autre jour et deux régions : disque de 24 heures, carte des 12 régions, courbes par filière, tableau exact et CSV.
 
 ## Démarrer
 
@@ -17,11 +17,12 @@ docker compose run --rm jour-electrique-job-import
 
 L'import complet reçoit environ 65 Mo et dure 5 à 10 minutes, surtout à cause du producteur. Pour un essai immédiat sur l'extrait de référence, ajouter `-e SOURCE_URL=sample` après `--rm`.
 
-L'API répond sur http://localhost:18810/api/v1/meta. Arrêter : `docker compose --profile jobs down`, avec `--volumes` pour effacer aussi les données.
+Ouvrir http://localhost:18810/projects/jour-electrique/. Arrêter : `docker compose --profile jobs down`, avec `--volumes` pour effacer aussi les données.
 
 ## Tester
 
 `./test.sh` construit l'image, lance ses tests, puis essaie deux imports et un retour en arrière sur l'extrait de référence, sans contacter le producteur.
+Avec Node 24 ou plus, `cd web && npm ci && npx playwright install chromium`, puis `E2E=1 ./test.sh` ajoute le parcours complet dans un navigateur.
 `./scan.sh` cherche ensuite des secrets et des failles connues.
 Avec un import complet sous la main, `FULL_DATA=<dossier> python -m pytest` dans `api/` vérifie aussi les constats annuels.
 
@@ -32,12 +33,18 @@ flowchart LR
   S[Open Data Réseaux Énergies : exports CSV] -->|chaque semaine| J[jour-electrique-job-import]
   J -->|nouvel instantané| D[(data)]
   D -->|lecture seule| A[jour-electrique-api : FastAPI] --> P[Caddy partagé]
+  W[jour-electrique-web : pages statiques] --> P
   L[suspectes.csv, sommes_masquees.csv, reviewed.json] -->|dans l'image| A
 ```
 
 - **Import** (`api/app/importer.py`) : lit l'export au fil de l'eau, le contrôle, écrit une ligne SQLite par jour, puis bascule le lien `current`. Si la version du producteur n'a pas changé, les mesures en service sont reprises. Une erreur laisse l'instantané précédent en service ; les deux derniers sont gardés.
 - **Calcul** (`api/app/day.py`) : grille réelle du jour, exclusions, totaux, somme des régions. Il se fait à la demande, sur les valeurs publiées.
 - **API** (`api/app/features.py`) : points d'entrée ci-dessous, exemples réels dans [docs/api.md](docs/api.md), schéma sous `/api/openapi.json`.
+
+- **Interface** (`web/`) : TypeScript compilé par `tsc`, HTML et SVG, aucune bibliothèque dans le navigateur. `src/day.ts` lit la réponse de l'API, `src/view.ts` écrit le HTML, `src/app.ts` réagit.
+- **Première réponse** : `build.ts` appelle les mêmes fonctions que le navigateur. Le HTML contient la journée du 30 mars 2025, lisible sans JavaScript et sans API.
+- **Réponses de référence** : `web/reference/` garde des réponses réelles de l'API, pour les pages et les tests. Le parcours vérifie qu'elles valent encore ce que l'API répond. Après un changement voulu : `curl` de la même adresse vers le même fichier.
+- **Carte en relief** : vue facultative, pas encore écrite. Son contrat est dans `web/src/relief-contract.ts` ; le bouton apparaît dès que `web/src/relief.ts` existe.
 
 | Accès | Contenu | Cache |
 | --- | --- | --- |
@@ -80,14 +87,16 @@ docker compose run --rm jour-electrique-job-import   # même version des donnée
 ./test.sh
 ```
 
+Polices : [Spectral](https://github.com/productiontype/Spectral) et [IBM Plex Mono](https://github.com/IBM/plex), SIL Open Font License 1.1, servies depuis `web/public/fonts` avec leurs licences.
+
 ## Restaurer
 
 Les données se reconstruisent : le plus simple est de relancer l'import. Pour revenir à l'instantané précédent :
 
 ```sh
-curl -s http://localhost:18810/health      # noter data.snapshot
+curl -s http://localhost:18810/projects/jour-electrique/health      # noter data.snapshot
 docker compose run --rm jour-electrique-job-import python -m app.importer --restore
-curl -s http://localhost:18810/health      # data.snapshot a changé
+curl -s http://localhost:18810/projects/jour-electrique/health      # data.snapshot a changé
 ```
 
 La commande vérifie d'abord l'empreinte de la base gardée. L'import suivant publie de nouveau les données du producteur.

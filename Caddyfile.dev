@@ -1,0 +1,16 @@
+:8080 {
+	# jour-electrique
+	redir /projects/jour-electrique /projects/jour-electrique/ permanent
+	handle /projects/jour-electrique/* {
+		uri strip_prefix /projects/jour-electrique
+		reverse_proxy jour-electrique-web:8080
+	}
+	handle /projects/jour-electrique/api/* {
+		uri strip_prefix /projects/jour-electrique
+		reverse_proxy jour-electrique-api:8000
+	}
+	handle /projects/jour-electrique/health {
+		uri strip_prefix /projects/jour-electrique
+		reverse_proxy jour-electrique-api:8000
+	}
+}
