@@ -310,6 +310,7 @@ RTE a publié ou révisé des valeurs après le dernier examen des mesures suspe
 - `flags` non vide avec `reviewed: false` : ces exclusions viennent de l'examen précédent et **s'appliquent encore** aux totaux, pointes, creux et comptes. `flags` vide : rien n'est exclu.
 - Dans les deux cas, aucune nouvelle mesure suspecte n'a été cherchée : une valeur fausse peut se trouver dans un total, une pointe, un creux ou un compte.
 - Date après `review.end` de `/meta` : journée jamais examinée. Sinon, journée examinée puis révisée.
+- Dans le CSV, `etat` vaut « non publiée » quand la région n'a aucune valeur à cette demi-heure, que la ligne manque ou qu'elle soit entièrement vide chez le producteur.
 - Une région sans aucune ligne ce jour-là est absente, pas « non examinée » : `nature` vaut `null`, `reviewed` vaut `true`, elle ne figure pas dans `unreviewed` et le CSV donne `etat` à « non publiée » et `journee_examinee` vide. L'import refuse un fichier du producteur où cela arrive avant le dernier jour commun ; l'extrait de test en contient.
 
 ## `GET /api/v1/days/{date}/export.csv?regions=11`

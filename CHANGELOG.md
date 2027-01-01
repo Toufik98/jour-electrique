@@ -1,5 +1,13 @@
 # Changements
 
+## 1.0.3
+- Liens partagés : image d'aperçu en français et en anglais, avec le vrai disque du 30 mars 2025.
+- Moteurs de recherche : plan de site et données structurées, avec les deux sources et leur licence.
+- Page introuvable : elle ne se présente plus comme la page de méthode aux moteurs de recherche.
+- Pied de page : l'auteur du projet.
+- « Sur une année » : le tableau ne bouge plus quand une autre année tarde ou échoue. Le message s'écrit à côté du choix.
+- Tableau exact et CSV : une demi-heure sans aucune valeur pour une région est « non publiée », même quand les autres régions en ont. Cela concerne 00:00 le 1er janvier 2013 et le 1er janvier 2026.
+
 ## 1.0.2
 - Méthode : les 129 demi-heures où la somme des 12 régions est masquée ont quatre raisons, chacune avec son compte.
 - « Sur une année » : les journées non examinées sont annoncées au-dessus du tableau, même quand il n'y en a aucune.

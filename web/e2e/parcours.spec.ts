@@ -477,7 +477,7 @@ test("A8, année choisie, puis année en échec", async ({ page }) => {
   await page.locator("#annee").selectOption("2026");
   await expect(page.locator("#annees")).toContainText("2026 s'arrête au 31 août 2026");
   await page.locator("#annee").selectOption("2019");
-  await expect(page.locator("#annee-etat")).toHaveText("Cette année n'a pas pu être chargée. La précédente reste affichée.");
+  await expect(page.locator("#annee-etat")).toHaveText("Année non chargée. La précédente reste affichée.");
   await expect(page.locator("#annee")).toHaveValue("2026");
 });
 
@@ -499,18 +499,20 @@ test("D1, année absente à l'ouverture : l'exemple de la page est annoncé, pui
   await page.route("**/api/v1/years/*", (route) => down || route.request().url().endsWith("2019") ? route.fulfill({ status: 503, json: {} })
     : route.fulfill({ json: { ...kept, year: Number(route.request().url().slice(-4)) } }));
   await open(page);
-  await expect(page.locator("#annee-etat")).toHaveText(EXAMPLE);
+  await expect(page.locator("#annee-examen")).toHaveText(EXAMPLE);
+  await expect(page.locator("#annee-etat")).toBeEmpty();
   await expect(page.locator("#annees")).toContainText(/21,0\s% entre 13\sh et 15\sh/);
   // Une autre année échoue aussi : l'exemple reste, et reste annoncé.
   await page.locator("#annee").selectOption("2019");
-  await expect(page.locator("#annee-etat")).toHaveText(`Cette année n'a pas pu être chargée. La précédente reste affichée. ${EXAMPLE}`);
+  await expect(page.locator("#annee-etat")).toHaveText("Année non chargée. La précédente reste affichée.");
+  await expect(page.locator("#annee-examen")).toHaveText(EXAMPLE);
   await expect(page.locator("#annee")).toHaveValue("2025");
   down = false;
   await page.locator("#annee").selectOption("2024");
   await expect(page.locator("#annees caption")).toContainText("En 2024");
   await expect(page.locator("#annee-etat")).toBeEmpty();
   await page.locator("#annee").selectOption("2019");
-  await expect(page.locator("#annee-etat")).toHaveText("Cette année n'a pas pu être chargée. La précédente reste affichée.");
+  await expect(page.locator("#annee-etat")).toHaveText("Année non chargée. La précédente reste affichée.");
 });
 
 for (const [path, example, loading, review] of [
@@ -530,16 +532,53 @@ for (const [path, example, loading, review] of [
     const [state, checked, table] = [page.locator("#annee-etat"), page.locator("#annee-examen"), page.locator("#annees table")];
     const place = async () => { const box = (await table.boundingBox())!; return Math.round(box.y + await page.evaluate(() => scrollY)); };
     // La période se fait attendre : l'année n'est pas encore demandée.
-    await expect(state).toHaveText(example);
+    await expect(checked).toHaveText(example);
     const before = await place();
     period.open();
-    await expect(state).toHaveText(`${loading} ${example}`);
+    await expect(state).toHaveText(loading);
+    await expect(checked).toHaveText(example);
     expect(await place()).toBe(before);
     year.open();
     await expect(checked).toHaveText(review);
     await expect(state).toBeEmpty();
     expect(await place()).toBe(before);
     expect((await checked.boundingBox())!.y).toBeLessThan((await table.boundingBox())!.y);
+    expect(await width(page)).toBeLessThanOrEqual(0);
+  });
+}
+
+for (const path of ["", "en/"]) for (const size of [320, 360, 768, 1440]) {
+  test(`M1, une autre année tarde puis échoue à ${size} px, page « ${path || "fr/"} » : le tableau ne bouge pas`, async ({ page }) => {
+    await page.setViewportSize({ width: size, height: 800 });
+    let release = () => {};
+    const held = new Promise<void>((done) => { release = done; });
+    const found = read("year-2025");
+    for (const one of found.regions) if (["84", "93"].includes(one.code)) one.unreviewed_days = 1;
+    let down = true;
+    await page.route("**/api/v1/years/2025", (route) => down ? route.fulfill({ status: 503, json: {} }) : route.fulfill({ json: found }));
+    await page.route("**/api/v1/years/2019", async (route) => { await held; await route.fulfill({ status: 503, json: {} }); });
+    const place = async () => Math.round((await page.locator("#annees table").boundingBox())!.y + await page.evaluate(() => scrollY));
+    const [state, checked, year] = [page.locator("#annee-etat"), page.locator("#annee-examen"), page.locator("#annee")];
+    await open(page, path);
+    await page.evaluate(() => document.fonts.ready);
+    // L'exemple de la page, puis une année reçue avec des journées non examinées.
+    await expect(checked).toHaveText(/2025 n'ont pas pu être mis à jour|2025 figures could not be updated/);
+    const before = await place();
+    await year.selectOption("2019");
+    await expect(state).toHaveText(/2019/);
+    expect(await place(), "attente, avec l'exemple").toBe(before);
+    release();
+    await expect(state).toHaveText(/non chargée|not loaded/);
+    expect(await place(), "échec, avec l'exemple").toBe(before);
+    down = false;
+    await year.selectOption("2024");
+    await year.selectOption("2025");
+    await expect(checked).toHaveText(/Provence-Alpes-Côte d'Azur/);
+    await expect(state).toBeEmpty();
+    expect(await place(), "réponse").toBe(before);
+    await year.selectOption("2019");
+    await expect(state).toHaveText(/non chargée|not loaded/);
+    expect(await place(), "échec, avec des journées non examinées").toBe(before);
     expect(await width(page)).toBeLessThanOrEqual(0);
   });
 }
