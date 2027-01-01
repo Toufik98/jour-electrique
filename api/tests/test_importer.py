@@ -327,7 +327,20 @@ def test_accepting_does_not_lift_the_format_checks(name, producer, tmp_path, mon
     assert (tmp_path / "current").resolve() == before
 
 
-@pytest.mark.parametrize("bad", ["<html>maintenance</html>", LINES[0], 503], ids=["html", "sans ligne", "503"])
+IMPOSSIBLE = {text: PARC.replace("20.5", text, 1) for text in ("nan", "inf", "-500", "1e999")}
+
+
+@pytest.mark.parametrize("bad", IMPOSSIBLE.values(), ids=IMPOSSIBLE)
+def test_impossible_power_is_refused(bad, producer, tmp_path, capsys):
+    """Une seule valeur, que les comparaisons par filière ne verraient pas toutes."""
+    importer.publish(tmp_path, NOW)
+    kept = capacities(tmp_path)
+    break_capacity(producer, bad)
+    importer.publish(tmp_path, NOW)
+    assert capacities(tmp_path) == kept and "puissance impossible" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("bad", ["<html>maintenance</html>", LINES[0], 503, *IMPOSSIBLE.values()], ids=["html", "sans ligne", "503", *IMPOSSIBLE])
 def test_accepting_does_not_take_an_unreadable_capacity(bad, producer, tmp_path, monkeypatch):
     importer.publish(tmp_path, NOW)
     kept = capacities(tmp_path)
@@ -336,7 +349,7 @@ def test_accepting_does_not_take_an_unreadable_capacity(bad, producer, tmp_path,
     assert capacities(tmp_path) == kept
 
 
-@pytest.mark.parametrize("arguments", [["--accept"], ["--accept", "parc"], ["--accept", "measures", "capacity"]])
+@pytest.mark.parametrize("arguments", [["--accept"], ["--accept", "parc"], ["--accept", "measures", "capacity"], ["--accept=capacity"], ["--acept", "capacity"]])
 def test_accept_takes_one_known_source(arguments, producer, tmp_path, monkeypatch):
     with pytest.raises(SystemExit):
         run(monkeypatch, *arguments)

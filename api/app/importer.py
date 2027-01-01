@@ -16,6 +16,7 @@ import gzip
 import hashlib
 import io
 import json
+import math
 import os
 import resource
 import shutil
@@ -221,9 +222,17 @@ def check(measures: Measures, announced: int, previous: dict, accepted: bool) ->
 
 
 # ------------------------------------------------------------------ instantané
+def power(text: str) -> float:
+    """Puissance en MW. float() lit aussi « nan » et « inf », qu'un JSON ne sait pas écrire."""
+    found = float(text)
+    if not 0 <= found < math.inf:
+        raise ValueError(f"puissance impossible : {text}")
+    return found
+
+
 def capacities(lines: io.TextIOBase) -> list[tuple]:
     """Parc au 31 décembre. Un parc vide reste vide : la filière n'aura pas de taux de charge."""
-    return [(int(year[:4]), region, json.dumps({field: float(mw) for field, mw in zip(PARC, values, strict=True) if mw}))
+    return [(int(year[:4]), region, json.dumps({field: power(mw) for field, mw in zip(PARC, values, strict=True) if mw}))
             for year, region, *values in table(lines, PARC_COLUMNS) if region in REGIONS]
 
 
@@ -464,6 +473,8 @@ def main() -> None:
         if len(sys.argv) != 3 or sys.argv[2] not in SOURCES_TO_ACCEPT:
             raise SystemExit(f"Une seule source à la fois : --accept {' ou --accept '.join(SOURCES_TO_ACCEPT)}")
         accepted = sys.argv[2]
+    elif sys.argv[1:]:
+        raise SystemExit(f"Commande inconnue : {' '.join(sys.argv[1:])}. Sans option, l'import ; sinon --accept SOURCE, --restore [nom] ou --reviewed FICHIER.")
     target = os.environ.get("SNAPSHOT")
     if target:  # run-jobs fournit le dossier et bascule lui-même
         with exclusive(data):

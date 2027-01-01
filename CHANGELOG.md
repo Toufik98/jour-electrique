@@ -1,11 +1,13 @@
 # Changements
 
 ## 1.0.5
-- Parc annuel vidé, ou donné dans une autre unité : il ne remplace plus le bon. Les taux de charge restent.
+- Parc annuel vidé, ou donné dans une autre unité pour tout le pays : il ne remplace plus le bon. Les taux de charge restent.
+- Parc annuel avec une puissance négative ou illisible : refusé, même avec `--accept`.
 - Parc d'une nouvelle année : il attend que les 12 régions soient publiées, car la page n'annonce qu'une année.
 - Parc d'une nouvelle année dans une autre unité, ou vide : il est refusé, et sa correction passe dès l'import suivant.
 - Parc d'avant 2013, ou quelques valeurs anciennes retirées : la nouvelle année n'est plus retenue.
 - Deux imports en même temps : le second s'arrête aussitôt, au lieu de pouvoir abîmer le premier. Cela vaut aussi pour `--accept` et `--restore`.
+- Import : une option mal écrite arrête la commande, au lieu de lancer un import.
 - Import : `--accept` prend une source refusée pour sa perte, si RTE a vraiment changé. Plus aucun refus de ce genre n'est sans issue.
 - API : `sources`, dans `/api/v1/meta`, donne la dernière lecture réussie des mesures et du parc.
 - Panne brève du parc annuel : trois essais avant de garder l'ancien.

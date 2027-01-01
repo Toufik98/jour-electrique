@@ -35,6 +35,8 @@ Typefaces: Spectral and IBM Plex Mono, SIL Open Font License 1.1.
 
 A source that lost too much is refused at every import, and the previous copy stays. If the publisher really changed it, `docker compose run --rm jour-electrique-job-import python -m app.importer --accept SOURCE` takes it for one import. `SOURCE` is `measures` or `capacity`.
 
+Limit: capacity is compared by energy source over the 12 regions together. One region in the wrong unit, or a few wrong but filled values, can get through.
+
 ## Restore
 
 `docker compose run --rm jour-electrique-job-import python -m app.importer --restore` puts the previous snapshot back in service. `data.snapshot` in `/health` shows the change.
