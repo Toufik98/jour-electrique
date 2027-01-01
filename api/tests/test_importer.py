@@ -1,13 +1,15 @@
 """Import : heures d'été et d'hiver, exports douteux, pannes, répétition et retour en arrière (A12)."""
 import json
 import sqlite3
+import time
 import urllib.error
 import zlib
+from datetime import timedelta
 from http.client import HTTPException
 from pathlib import Path
 
 import pytest
-from conftest import NOW, export
+from conftest import NOW, PARC, export
 from fastapi.testclient import TestClient
 
 from app import importer
@@ -114,14 +116,11 @@ def spoil(producer, name):
             producer.cut = 200
         case "coupé sans compression":
             producer.compress, producer.cut = False, 2000
-        case "parc vide":
-            producer.parc = producer.parc.split("\n")[0]
 
 
 @pytest.mark.parametrize("name", [
     "vide", "html", "colonne absente", "ligne en double", "lignes en moins", "région absente", "journée absente", "recul",
-    "texte à la place d'un nombre", "nature inconnue", "hors grille", "décalage d'une heure", "consommations vides", "coupé", "coupé sans compression",
-    "parc vide"])
+    "texte à la place d'un nombre", "nature inconnue", "hors grille", "décalage d'une heure", "consommations vides", "coupé", "coupé sans compression"])
 def test_bad_export_keeps_the_snapshot(name, producer, tmp_path):
     """A12 : l'instantané précédent reste servi."""
     importer.publish(tmp_path, NOW)
@@ -132,6 +131,107 @@ def test_bad_export_keeps_the_snapshot(name, producer, tmp_path):
         importer.publish(tmp_path, NOW)
     assert (tmp_path / "current").resolve() == folder and bodies(tmp_path) == before and not list(tmp_path.glob("*.partial"))
     assert TestClient(app).get("/api/v1/days/2025-03-30").status_code == 200
+
+
+def capacities(folder: Path) -> list[tuple]:
+    base = sqlite3.connect(folder / "current/data.db")
+    found = base.execute("SELECT year, region, mw FROM capacities ORDER BY year, region").fetchall()
+    base.close()
+    return found
+
+
+LINES = PARC.split("\n")
+BAD_PARC = {
+    "html": "<html>maintenance</html>", "vide": "", "sans ligne": LINES[0], "incomplet": "\n".join(LINES[:120]),
+    "colonne absente": PARC.replace("eolien", "vent"), "texte à la place d'un nombre": PARC.replace("20.5", "beaucoup"),
+    "ligne en double": f"{PARC}\n{LINES[-1]}", "404": 404, "503": 503, "coupé": "coupé", "tronqué": "tronqué"}
+
+
+def break_capacity(producer, bad) -> None:
+    if bad in (404, 503, "coupé", "tronqué", "lent"):
+        producer.parc_trouble = bad
+    else:
+        producer.parc = bad
+
+
+@pytest.mark.parametrize("bad", BAD_PARC.values(), ids=BAD_PARC)
+def test_bad_capacity_does_not_hold_measures_back(bad, producer, tmp_path, capsys):
+    """Le parc ne sert qu'au taux de charge : celui en service est repris, avec la date de sa dernière lecture."""
+    importer.publish(tmp_path, NOW)
+    kept = capacities(tmp_path)
+    break_capacity(producer, bad)
+    producer.version, producer.lines = "v2", export(last="2025-04-01")
+    capsys.readouterr()
+    for week in (1, 2, 3):  # deux instantanés gardés : le parc doit passer de l'un à l'autre
+        meta = importer.publish(tmp_path, NOW + timedelta(weeks=week))
+        assert (meta["end"], meta["last_capacity_year"], meta["capacity_checked_at"]) == ("2025-04-01", 2025, "2026-12-31T12:00:00+00:00")
+        assert capacities(tmp_path) == kept
+        journal = capsys.readouterr().err.splitlines()
+        assert len(journal) == 1 and journal[0].startswith("parc annuel du producteur inutilisable (")
+        assert "parc lu le 2026-12-31T12:00:00+00:00 gardé, jusqu'à 2025" in journal[0]
+    assert producer.exports() == 2
+    client = TestClient(app)
+    day = client.get("/api/v1/days/2025-04-01")
+    assert day.status_code == 200 and day.json()["capacity_year"] == 2025 and client.get("/health").status_code == 200
+    producer.parc, producer.parc_trouble = PARC + "\n2026;11;;100;20.5;30;40;50", None
+    meta = importer.publish(tmp_path, NOW + timedelta(weeks=4))
+    assert (meta["last_capacity_year"], meta["capacity_checked_at"]) == (2026, "2027-01-28T12:00:00+00:00") and not capsys.readouterr().err
+
+
+def test_capacity_kept_from_an_older_version(producer, tmp_path):
+    """Un instantané écrit avant ce champ : son parc avait été lu à la date de sa vérification."""
+    importer.publish(tmp_path, NOW)
+    file = tmp_path / "current/meta.json"
+    meta = json.loads(file.read_text())
+    del meta["capacity_checked_at"]
+    file.write_text(json.dumps(meta))
+    producer.parc_trouble = 503
+    assert importer.publish(tmp_path, NOW + timedelta(weeks=1))["capacity_checked_at"] == "2026-12-31T12:00:00+00:00"
+
+
+def test_slow_capacity_is_dropped_in_time(producer, tmp_path, monkeypatch):
+    """Un envoi au compte-gouttes ne prend pas le temps des mesures."""
+    importer.publish(tmp_path, NOW)
+    monkeypatch.setattr(importer, "CAPACITY_SECONDS", 1)
+    producer.parc_trouble, started = "lent", time.monotonic()
+    importer.publish(tmp_path, NOW)
+    assert time.monotonic() - started < 4
+
+
+@pytest.mark.parametrize("bad", ["<html>maintenance</html>", 503], ids=["html", "503"])
+def test_bad_capacity_without_a_good_one_stops_the_import(bad, producer, tmp_path, monkeypatch, capsys):
+    """Premier import, extrait de l'image ou base abîmée : aucun parc à reprendre, donc échec et rien de publié."""
+    errors, extract = (ValueError, OSError), tmp_path / "extrait"
+    extract.mkdir()
+    break_capacity(producer, bad)
+    with pytest.raises(errors):
+        importer.publish(tmp_path, NOW)
+    assert not list(tmp_path.glob("[0-9]*"))
+    with monkeypatch.context() as patch:
+        patch.setenv("SOURCE_URL", "sample")
+        importer.publish(extract, NOW)
+    with pytest.raises(errors):
+        importer.publish(extract, NOW)
+    assert not capsys.readouterr().err  # le parc de l'extrait n'a pas été repris
+    producer.parc, producer.parc_trouble = PARC, None
+    importer.publish(tmp_path, NOW)
+    with open(tmp_path / "current/data.db", "ab") as file:
+        file.write(b"x")
+    before = (tmp_path / "current").resolve()
+    break_capacity(producer, bad)
+    with pytest.raises(errors):
+        importer.publish(tmp_path, NOW)
+    assert (tmp_path / "current").resolve() == before and not list(tmp_path.glob("*.partial"))
+
+
+@pytest.mark.parametrize("name", ["html", "recul", "coupé"])
+def test_bad_measures_stop_the_import_even_without_capacity(name, producer, tmp_path):
+    importer.publish(tmp_path, NOW)
+    before, producer.version, producer.parc_trouble = (tmp_path / "current").resolve(), "v2", 503
+    spoil(producer, name)
+    with pytest.raises((ValueError, KeyError, EOFError, OSError, HTTPException)):
+        importer.publish(tmp_path, NOW)
+    assert (tmp_path / "current").resolve() == before
 
 
 def test_republished_during_download(producer, tmp_path, monkeypatch):

@@ -63,7 +63,7 @@ flowchart LR
 - 12 régions, sans la Corse, du 1er janvier 2013 au dernier jour publié par toutes.
 - Une journée compte 46, 48 ou 50 demi-heures. Au printemps, les lignes d'heures inexistantes sont retirées. À l'automne, deux demi-heures ne sont pas publiées : la réponse les cite dans `gaps`, sans valeur.
 - `null` est une absence, jamais un zéro. `ech_physiques` négatif est un export ; il ne dit pas d'où vient l'électricité consommée.
-- Taux de charge calculé avec le parc au 31 décembre de l'année, `null` si ce parc n'est pas publié.
+- Taux de charge calculé avec le parc au 31 décembre de l'année, `null` si ce parc n'est pas publié ou pas encore lu.
 
 ### Mesures suspectes
 
@@ -107,3 +107,5 @@ La commande vérifie d'abord l'empreinte de la base gardée. L'import suivant pu
 ## Diagnostiquer
 
 `docker compose ps`, puis `docker compose logs`. `stale` passe à vrai 14 jours après la dernière vérification réussie. L'import affiche une ligne de bilan, ou l'erreur qui l'a arrêté.
+
+Le parc annuel en panne ou incomplet n'arrête pas l'import : celui en service est repris et les mesures avancent. Le journal le dit, « parc annuel du producteur inutilisable », et `capacity_checked_at` donne dans le bilan la date de sa dernière lecture réussie. `stale` reste faux. Un parc qui compte moins de lignes que celui en service est jugé incomplet. Sans parc en service, ou si les mesures sont mauvaises, l'import échoue.
