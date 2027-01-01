@@ -32,7 +32,7 @@ def test_twice_without_change(producer, tmp_path):
     assert (tmp_path / "current").resolve() != folder and bodies(tmp_path) == before
     assert first["rows"] == second["rows"] == 12 * (48 + 46 + 48) and first["phantom_rows"] == 24
     importer.publish(tmp_path, NOW)
-    assert len(list(tmp_path.glob("[0-9]*Z"))) == 2 and not list(tmp_path.glob("*.partial"))
+    assert len(list(tmp_path.glob("[0-9]*Z"))) == 2 and not list(tmp_path.glob("*.local"))
 
 
 def test_new_version_is_downloaded(producer, tmp_path):
@@ -172,7 +172,7 @@ def test_bad_export_keeps_the_snapshot(name, producer, tmp_path):
     spoil(producer, name)
     with pytest.raises((ValueError, KeyError, EOFError, OSError, HTTPException)):
         importer.publish(tmp_path, NOW)
-    assert (tmp_path / "current").resolve() == folder and bodies(tmp_path) == before and not list(tmp_path.glob("*.partial"))
+    assert (tmp_path / "current").resolve() == folder and bodies(tmp_path) == before and not list(tmp_path.glob("*.local"))
     assert TestClient(app).get("/api/v1/days/2025-03-30").status_code == 200
 
 
@@ -394,7 +394,7 @@ def test_bad_capacity_without_a_good_one_stops_the_import(bad, producer, tmp_pat
     break_capacity(producer, bad)
     with pytest.raises(errors):
         importer.publish(tmp_path, NOW)
-    assert (tmp_path / "current").resolve() == before and not list(tmp_path.glob("*.partial"))
+    assert (tmp_path / "current").resolve() == before and not list(tmp_path.glob("*.local"))
 
 
 @pytest.mark.parametrize("name", ["html", "recul", "coupé"])

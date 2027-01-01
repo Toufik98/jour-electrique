@@ -120,4 +120,4 @@ Un parc ou des mesures refusés pour leur perte le sont à chaque import, jusqu'
 docker compose run --rm jour-electrique-job-import python -m app.importer --accept capacity   # le parc, ou measures
 ```
 
-Elle ne vaut que pour cette source et cet import ; la source acceptée sert ensuite de référence. Un fichier illisible ou plus court qu'annoncé reste refusé. Pour les mesures, des journées absentes ou trop de consommations vides demandent la commande à chaque nouvelle version de RTE qui les garde. Ne pas la lancer pendant l'import de la semaine : elle efface les dossiers `.partial`. Pour revenir en arrière : [Restaurer](#restaurer).
+Elle ne vaut que pour cette source et cet import ; la source acceptée sert ensuite de référence. Un fichier illisible ou plus court qu'annoncé reste refusé. Pour les mesures, des journées absentes ou trop de consommations vides demandent la commande à chaque nouvelle version de RTE qui les garde. Un seul import à la fois : pendant un autre, la commande s'arrête aussitôt sans rien changer, et il faut la relancer. Pour revenir en arrière : [Restaurer](#restaurer).
