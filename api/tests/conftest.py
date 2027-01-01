@@ -3,6 +3,8 @@ import gzip
 import json
 import shutil
 import threading
+import time
+from contextlib import suppress
 from datetime import UTC, date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -73,16 +75,34 @@ class Producer:
     def __init__(self):
         self.lines, self.parc, self.version, self.announced = export(), PARC, "v1", None
         self.failure, self.cut, self.compress, self.paths, producer = None, 0, True, [], self
+        self.parc_trouble = None  # un code d'erreur, « coupé » sans réponse, « tronqué » ou « lent » au compte-gouttes
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):
                 producer.paths.append(self.path.split("?")[0])
+                trouble = producer.parc_trouble if importer.CAPACITY in self.path else None
+                if trouble == "coupé":
+                    return
+                if trouble == "lent":
+                    return self.trickle()
+                if isinstance(trouble, int):
+                    return self.send_error(trouble)
                 self.send_response(producer.failure or 200)
                 body = producer.body(self.path)
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
-                if not producer.failure:
+                if trouble == "tronqué":
+                    self.wfile.write(body[:-20])
+                elif not producer.failure:
                     self.wfile.write(body[:len(body) - producer.cut] if "eco2mix" in self.path and "exports" in self.path else body)
+
+            def trickle(self):
+                self.send_response(200)
+                self.end_headers()
+                with suppress(OSError):
+                    for _ in range(100):
+                        self.wfile.write(b"x")
+                        time.sleep(0.05)
 
             def log_message(self, *_):
                 pass

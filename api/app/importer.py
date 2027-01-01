@@ -5,8 +5,9 @@
   python -m app.importer --reviewed VERSION écrit sur la sortie reviewed.json, la portée de suspectes.csv.
                                             VERSION : celle des données examinées, « traite_le » dans l'analyse
 
-Une erreur, quelle qu'elle soit, laisse en service l'instantané précédent. Si le producteur n'a rien
-republié, les mesures de l'instantané en service sont reprises sans nouveau téléchargement.
+Une erreur laisse en service l'instantané précédent. Si le producteur n'a rien republié, les mesures de
+l'instantané en service sont reprises sans nouveau téléchargement. Seule exception : un parc annuel en
+panne, qui ne sert qu'au taux de charge, est remplacé par celui en service ; les mesures avancent.
 """
 import csv
 import fcntl
@@ -44,7 +45,8 @@ FORMAT = 2  # à augmenter si le contenu de data.db change : l'import suivant re
 # Environ trois fois la taille observée le 31 décembre 2026 : 65 Mo reçus, 293 Mo décompressés.
 MAX_RECEIVED, MAX_TEXT, MAX_SMALL = 200_000_000, 900_000_000, 5_000_000
 MAX_SECONDS = 1500  # un export complet a pris 5 minutes ; run-jobs arrête tout après 30
-MIN_ROWS = 2_800_000
+CAPACITY_SECONDS = 120  # le parc fait quelques Ko : il ne doit pas prendre le temps des mesures
+MIN_ROWS, MIN_CAPACITIES = 2_800_000, 100
 MISSING = -(2**31)
 
 
@@ -59,7 +61,7 @@ class Bounded(io.RawIOBase):
         return True
 
     def readinto(self, buffer) -> int:
-        chunk = self.stream.read(min(len(buffer), 65536))
+        chunk = self.stream.read1(min(len(buffer), 65536))  # read attendrait un bloc plein, sans regarder l'heure
         self.left -= len(chunk)
         if self.left < 0 or time.monotonic() > self.deadline:
             raise ValueError("téléchargement trop gros ou trop long")
@@ -68,16 +70,17 @@ class Bounded(io.RawIOBase):
 
 
 @contextmanager
-def download(path: str, received: int = MAX_SMALL, text: int = MAX_SMALL, **query: str) -> Iterator[io.TextIOWrapper]:
+def download(path: str, received: int = MAX_SMALL, text: int = MAX_SMALL, seconds: int | None = None, **query: str) -> Iterator[io.TextIOWrapper]:
     """Texte lu au fil de l'eau, sans fichier intermédiaire. Un flux coupé lève une erreur."""
     url = f"{os.environ.get('SOURCE_URL') or SOURCE}/{path}" + (f"?{urllib.parse.urlencode(query)}" if query else "")
     request = urllib.request.Request(url, headers={"User-Agent": "open-data-import/1.0", "Accept-Encoding": "gzip"})
-    deadline = time.monotonic() + MAX_SECONDS
-    with urllib.request.urlopen(request, timeout=300) as response:
+    seconds = MAX_SECONDS if seconds is None else seconds
+    deadline = time.monotonic() + seconds
+    with urllib.request.urlopen(request, timeout=max(1, min(300, seconds))) as response:
         if response.url.split("/")[:3] != url.split("/")[:3]:
             raise ValueError("redirection vers un autre site")
         stream = io.BufferedReader(Bounded(response, received, deadline), 65536)
-        if stream.peek(2)[:2] == b"\x1f\x8b":
+        if stream.peek(1)[:1] == b"\x1f":  # gzip ; aucun texte ne commence ainsi
             stream = io.BufferedReader(Bounded(gzip.GzipFile(fileobj=stream), text, deadline), 65536)
         yield io.TextIOWrapper(stream, encoding="utf-8-sig", newline="")
 
@@ -196,6 +199,31 @@ def capacities(lines: io.TextIOBase) -> list[tuple]:
             for year, region, *values in table(lines, PARC_COLUMNS) if region in REGIONS]
 
 
+def read_capacities(previous: Path, known: dict, now: datetime) -> tuple[list[tuple], str]:
+    """Parc du producteur ou, s'il est en panne, celui en service, et la date de sa dernière lecture réussie.
+    Il est redemandé en entier à chaque import : rien d'une mauvaise réponse n'est gardé."""
+    kept = []
+    if known and not known["sample"]:
+        base = sqlite3.connect(f"file:{previous / 'data.db'}?mode=ro", uri=True)
+        kept = base.execute("SELECT year, region, mw FROM capacities ORDER BY year, region").fetchall()
+        base.close()
+    try:
+        with download(f"{CAPACITY}/exports/csv", seconds=CAPACITY_SECONDS, select=",".join(PARC_COLUMNS)) as lines:
+            installed = capacities(lines)
+        least = max(MIN_CAPACITIES, len(kept))  # une année publiée ne disparaît pas
+        if len(installed) < least or len({row[:2] for row in installed}) != len(installed):
+            raise ValueError(f"parc annuel incomplet ou en double : {len(installed)} lignes, au moins {least} attendues")
+        return installed, now.astimezone(UTC).isoformat(timespec="seconds")
+    except Exception as error:
+        if not kept:
+            raise
+        # Un instantané plus ancien n'a pas ce champ. Son import avait lu le parc : sa date en tient lieu.
+        read_at = known.get("capacity_checked_at", known["checked_at"])
+        print(f"parc annuel du producteur inutilisable ({type(error).__name__} : {' '.join(str(error).split())[:200]}) : parc lu le "
+              f"{read_at} gardé, jusqu'à {kept[-1][0]}, nouvel essai au prochain passage", file=sys.stderr)
+        return kept, read_at
+
+
 def store(file: Path, measures: Measures) -> dict:
     """Une ligne par jour, prête à servir. Les mesures sont celles du producteur, suspectes comprises."""
     front = measures.front()
@@ -253,12 +281,10 @@ def write(folder: Path, previous: Path, now: datetime) -> dict:
         with open(HERE / "sample/eco2mix.csv", newline="") as lines, open(HERE / "sample/parc.csv", newline="") as parc:
             measures.load(table(lines, COLUMNS))
             found, installed = store(file, measures), capacities(parc)
+        capacity_checked_at = now.astimezone(UTC).isoformat(timespec="seconds")
     else:
         version, announced = state(MEASURES)
-        with download(f"{CAPACITY}/exports/csv", select=",".join(PARC_COLUMNS)) as lines:
-            installed = capacities(lines)
-        if len(installed) < 100:
-            raise ValueError("parc annuel incomplet")
+        installed, capacity_checked_at = read_capacities(previous, known, now)
         if known and known["processed_at"] == version:
             shutil.copyfile(previous / "data.db", file)
             found = {key: known[key] for key in ("rows", "phantom_rows", "ignored_rows", "days", "start", "end", "always_empty")}
@@ -281,6 +307,7 @@ def write(folder: Path, previous: Path, now: datetime) -> dict:
     meta = {"format": FORMAT, "checked_at": now.astimezone(UTC).isoformat(timespec="seconds"), "processed_at": version,
             "downloaded_at": known["downloaded_at"] if reused else now.astimezone(UTC).isoformat(timespec="seconds"),
             "sample": sample, "reused": reused, "last_capacity_year": max(row[0] for row in installed),
+            "capacity_checked_at": capacity_checked_at,
             **found, "content": identity, "sha256": fingerprint(file)}
     (folder / "meta.json").write_text(json.dumps(meta))
     return meta
@@ -363,7 +390,7 @@ def main() -> None:
     target = os.environ.get("SNAPSHOT")
     meta = write(Path(target), data / "current", now) if target else publish(data, now)
     print(json.dumps({key: meta[key] for key in ("rows", "phantom_rows", "ignored_rows", "days", "start", "end",
-                                                 "processed_at", "reused")}
+                                                 "processed_at", "reused", "capacity_checked_at")}
                      | {"seconds": round(time.monotonic() - started, 1),
                         "peak_mb": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024}))
 

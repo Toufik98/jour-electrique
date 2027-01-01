@@ -1,5 +1,9 @@
 # Changements
 
+## 1.0.4
+- Source secondaire en panne chez le producteur : les mesures continuent d'avancer, avec le dernier parc annuel reçu. La méthode le dit.
+- Taux de charge absent : la page dit que le parc de l'année n'est « pas encore disponible ici », et non plus « non publié », ce qui pouvait être faux.
+
 ## 1.0.3
 - Liens partagés : image d'aperçu en français et en anglais, avec le vrai disque du 30 mars 2025.
 - Moteurs de recherche : plan de site et données structurées, avec les deux sources et leur licence.

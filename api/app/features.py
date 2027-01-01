@@ -114,7 +114,7 @@ class Day(Model):
     instants: list[Instant]
     gaps: Annotated[list[Instant], Field(description="Demi-heures réelles sans aucune ligne publiée")]
     gap_position_uncertain: bool
-    capacity_year: Annotated[int | None, Field(description="Année du parc utilisé, null s'il n'est pas publié")]
+    capacity_year: Annotated[int | None, Field(description="Année du parc utilisé, null s'il n'est pas publié ou pas encore lu")]
     regions: list[Region]
     sum_of_regions: Sum
 

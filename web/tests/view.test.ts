@@ -77,7 +77,8 @@ test("A5, absence et parc non publié", () => {
   assert.match(text(view.reading(m)), /Consommation non publiée/);
   assert.doesNotMatch(text(view.reading(m)), /Consommation 0/);
   assert.match(text(view.peaks(m, "11")), /238 589,0 .*Totaux sur 47 demi-heures publiées\./);
-  assert.match(text(view.peaksNote(m)), /Parc 2026 non publié : pas de taux de charge\./);
+  assert.match(text(view.peaksNote(m)), /Parc 2026 pas encore disponible ici : pas de taux de charge\./);
+  assert.match(text(view.peaksNote({ ...m, lang: "en" })), /2026 capacity not available here yet: no load factor\./);
   assert.match(text(view.dayNotes(m)), /encore révisables/);
   assert.match(text(view.sum(m)), /non disponible : la consommation d'au moins une région n'est pas publiée\./);
   assert.match(text(view.table(m, "11")), /00:00 non publiée non publiée/);
@@ -234,6 +235,8 @@ test("M5, trop peu de mesures : pas de verdict sur la journée", () => {
 test("M9, méthode : la liste des mesures suspectes n'est pas exhaustive, exemple daté", () => {
   assert.match(text(method("fr")), /certains sont aussi forts que ceux de la liste\. Le 10 octobre 2025, de 07:00 à 21:30, la part du Centre-Val de Loire .* inférieure d'environ un quart/);
   assert.match(text(method("en")), /some are as large as those on the list\. On 10 October 2025, from 07:00 to 21:30/);
+  assert.match(text(method("fr")), /signale des mesures non vérifiées depuis 14 jours\. Si le parc annuel est indisponible, le dernier reçu est gardé\./);
+  assert.match(text(method("en")), /have not been checked for 14 days\. If the yearly capacity file is unavailable, the last one received is kept\./);
   assert.match(text(method("fr")), /Valeurs non examinées/);
   assert.match(text(method("en")), /Values not checked/);
 });
