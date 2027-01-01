@@ -110,4 +110,14 @@ La commande vérifie d'abord l'empreinte de la base gardée. L'import suivant pu
 
 Le parc annuel en panne ou incomplet n'arrête pas l'import : celui en service est repris et les mesures avancent. Le journal le dit, « parc annuel du producteur inutilisable », et `capacity_checked_at` donne dans le bilan la date de sa dernière lecture réussie. `stale` reste faux : c'est `sources.capacity.checked_at`, dans `/api/v1/meta`, qui donne l'âge du parc.
 
-Un parc est refusé s'il compte moins de lignes que celui en service, si une filière perd plus de 1 % de ses puissances remplies, ou si elles changent du simple au double, signe d'une autre unité. Une panne brève a trois essais. Une année publiée pour une partie des régions attend les autres ; le journal le dit. Sans parc en service, ou si les mesures sont mauvaises, l'import échoue.
+Un parc est refusé dans trois cas, filière par filière et depuis 2013, première année des mesures : une année déjà publiée manque, plus de 5 % des puissances remplies sont vidées, ou le total d'une année change du simple au double, signe d'une autre unité. Une année nouvelle se compare à la dernière connue. Une panne brève a trois essais. Une année publiée pour une partie des régions attend les autres ; le journal le dit. Sans parc en service, ou si les mesures sont mauvaises, l'import échoue.
+
+### Prendre une source refusée
+
+Un parc ou des mesures refusés pour leur perte le sont à chaque import, jusqu'à ce que RTE se corrige. S'il a vraiment changé, l'erreur ou le journal donne la commande, à lancer après avoir regardé le fichier :
+
+```sh
+docker compose run --rm jour-electrique-job-import python -m app.importer --accept capacity   # le parc, ou measures
+```
+
+Elle ne vaut que pour cette source et cet import ; la source acceptée sert ensuite de référence. Un fichier illisible ou plus court qu'annoncé reste refusé. Pour les mesures, des journées absentes ou trop de consommations vides demandent la commande à chaque nouvelle version de RTE qui les garde. Ne pas la lancer pendant l'import de la semaine : elle efface les dossiers `.partial`. Pour revenir en arrière : [Restaurer](#restaurer).

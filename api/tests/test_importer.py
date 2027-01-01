@@ -223,6 +223,134 @@ def test_bad_capacity_does_not_hold_measures_back(bad, producer, tmp_path, capsy
     assert (meta["last_capacity_year"], meta["capacity_checked_at"]) == (2026, "2027-01-28T12:00:00+00:00") and not capsys.readouterr().err
 
 
+NUCLEAR = ("24", "28", "44", "75", "76", "84", "93")
+GROWTH = {"parc_solaire_mw": 1.24, "parc_eolien_mw": 1.08, "parc_thermique_fossile_mw": 0.97}
+
+
+def real_parc(first: int = 2008, last: int = 2025, change=lambda year, region, values: values) -> str:
+    """Parc de la même forme que le vrai : 2008 à 2025, du nucléaire dans 7 régions, le solaire qui monte vite."""
+    lines = [";".join(importer.PARC_COLUMNS)]
+    for year in range(first, last + 1):
+        for region in REGIONS:
+            values = {column: 1000 * GROWTH.get(column, 1) ** (year - 2013) for column in importer.PARC.values()}
+            values["parc_nucleaire_mw"] = 9000 if region in NUCLEAR else ""
+            lines.append(";".join(map(str, [year, region, *change(year, region, values).values()])))
+    return "\n".join(lines)
+
+
+def scaled(year: int, factor: float, column: str | None = None):
+    """Valeurs d'une année multipliées : une autre unité, ou 0 pour les vider."""
+    return lambda y, _, values: {name: value and (value * factor or "") if y == year and column in (None, name) else value
+                                 for name, value in values.items()}
+
+
+def without(column: str, *places: tuple[int, str]):
+    return lambda year, region, values: values | ({column: ""} if (year, region) in places else {})
+
+
+@pytest.fixture
+def real(producer, tmp_path):
+    """Import du vrai parc, 2008 à 2025, déjà en service."""
+    producer.parc = real_parc()
+    importer.publish(tmp_path, NOW)
+    return producer
+
+
+@pytest.mark.parametrize("change", [scaled(2026, 1000), scaled(2026, 0.001), scaled(2026, 0), scaled(2026, 0, "parc_solaire_mw"),
+                                    scaled(2025, 0.001)], ids=["kW", "GW", "vide", "une filière vide", "2025 en GW"])
+def test_bad_new_year_waits_for_its_correction(change, real, tmp_path, capsys):
+    """Une année nouvelle se compare à la dernière connue. Acceptée en kW, elle faisait refuser sa propre correction."""
+    kept, real.parc = capacities(tmp_path), real_parc(last=2026, change=change)
+    for week in (1, 2, 3):
+        assert importer.publish(tmp_path, NOW + timedelta(weeks=week))["last_capacity_year"] == 2025 and capacities(tmp_path) == kept
+        assert "--accept capacity" in capsys.readouterr().err
+    real.parc = real_parc(last=2026)
+    assert importer.publish(tmp_path, NOW + timedelta(weeks=4))["last_capacity_year"] == 2026 and not capsys.readouterr().err
+
+
+@pytest.mark.parametrize("parc", [
+    real_parc(2009, 2026), real_parc(2013, 2026), real_parc(last=2026, change=without("parc_nucleaire_mw", (2009, "24"), (2011, "76"))),
+    real_parc(last=2026, change=without("parc_nucleaire_mw", (2014, "24"), (2016, "76"))),
+    real_parc(last=2026, change=without("parc_thermique_fossile_mw", (2015, "93"), (2016, "93"), (2017, "93"))),
+    real_parc(last=2026, change=lambda _year, _region, values: values | {"parc_solaire_mw": 1.9 * values["parc_solaire_mw"]}),
+    real_parc(last=2026, change=without("parc_thermique_fossile_mw", *((2026, region) for region in NUCLEAR[:4])))], ids=[
+    "2008 retirée", "2008 à 2012 retirées", "2 nucléaires d'avant 2013", "2 nucléaires utiles", "thermique d'une région sur 3 ans",
+    "solaire révisé de 1,9 fois", "centrales fermées en 2026"])
+def test_normal_capacity_release_is_accepted(parc, real, tmp_path, capsys):
+    """Le parc d'avant les mesures ne sert à rien, et quelques valeurs retirées ne retiennent pas la nouvelle année."""
+    real.parc = parc
+    assert importer.publish(tmp_path, NOW + timedelta(weeks=1))["last_capacity_year"] == 2026 and not capsys.readouterr().err
+
+
+@pytest.mark.parametrize("parc", [
+    real_parc(last=2026, change=lambda year, _, values: values | ({"parc_hydraulique_mw": ""} if year == 2019 else {})),
+    real_parc(last=2026, change=lambda _, region, values: values | ({"parc_eolien_mw": ""} if region == "53" else {})),
+    real_parc(2014, 2026)], ids=["une année d'une filière", "une région d'une filière", "2013 retirée"])
+def test_lost_capacity_can_be_accepted_once(parc, real, tmp_path, monkeypatch, capsys):
+    """Sortie volontaire : le parc accepté sert ensuite de référence, et le contrôle revient dès l'import suivant."""
+    real.parc = parc
+    for _ in range(2):
+        assert importer.publish(tmp_path, NOW)["last_capacity_year"] == 2025
+    run(monkeypatch, "--accept", "capacity")
+    capsys.readouterr()
+    assert importer.publish(tmp_path, NOW)["last_capacity_year"] == 2026 and not capsys.readouterr().err
+    real.parc = real_parc(2014, 2026, scaled(2026, 0.001))
+    assert importer.publish(tmp_path, NOW)["last_capacity_year"] == 2026 and "--accept capacity" in capsys.readouterr().err
+
+
+def run(monkeypatch, *arguments: str) -> None:
+    monkeypatch.setattr("sys.argv", ["importer", *arguments])
+    importer.main()
+
+
+@pytest.mark.parametrize("name", ["recul", "journée absente", "région absente", "consommations vides"])
+def test_refused_measures_can_be_accepted(name, producer, tmp_path, monkeypatch):
+    importer.publish(tmp_path, NOW)
+    before, producer.version = (tmp_path / "current").resolve(), "v2"
+    spoil(producer, name)
+    for arguments in ((), ("--accept", "capacity")):
+        with pytest.raises(ValueError, match="--accept measures"):
+            run(monkeypatch, *arguments)
+    assert (tmp_path / "current").resolve() == before
+    run(monkeypatch, "--accept", "measures")
+    assert json.loads((tmp_path / "current/meta.json").read_text())["processed_at"] == "v2"
+    assert TestClient(app).get("/api/v1/days/2025-03-29").status_code == 200
+
+
+@pytest.mark.parametrize("name", ["html", "lignes en moins", "ligne en double", "coupé"])
+def test_accepting_does_not_lift_the_format_checks(name, producer, tmp_path, monkeypatch):
+    importer.publish(tmp_path, NOW)
+    before, producer.version = (tmp_path / "current").resolve(), "v2"
+    spoil(producer, name)
+    with pytest.raises((ValueError, KeyError, EOFError, OSError, HTTPException)):
+        run(monkeypatch, "--accept", "measures")
+    assert (tmp_path / "current").resolve() == before
+
+
+@pytest.mark.parametrize("bad", ["<html>maintenance</html>", LINES[0], 503], ids=["html", "sans ligne", "503"])
+def test_accepting_does_not_take_an_unreadable_capacity(bad, producer, tmp_path, monkeypatch):
+    importer.publish(tmp_path, NOW)
+    kept = capacities(tmp_path)
+    break_capacity(producer, bad)
+    run(monkeypatch, "--accept", "capacity")
+    assert capacities(tmp_path) == kept
+
+
+@pytest.mark.parametrize("arguments", [["--accept"], ["--accept", "parc"], ["--accept", "measures", "capacity"]])
+def test_accept_takes_one_known_source(arguments, producer, tmp_path, monkeypatch):
+    with pytest.raises(SystemExit):
+        run(monkeypatch, *arguments)
+    assert not list(tmp_path.glob("[0-9]*")) and not producer.paths
+
+
+def test_measures_that_shrink_are_refused(producer, tmp_path):
+    """Les premiers jours disparus : la période ne recule pas à la fin, mais le nombre de lignes baisse."""
+    importer.publish(tmp_path, NOW)
+    producer.version, producer.lines = "v2", export("2025-03-30", "2025-03-31")
+    with pytest.raises(ValueError, match="--accept measures"):
+        importer.publish(tmp_path, NOW)
+
+
 def test_capacity_kept_from_an_older_version(producer, tmp_path):
     """Un instantané écrit avant ce champ : son parc avait été lu à la date de sa vérification."""
     importer.publish(tmp_path, NOW)

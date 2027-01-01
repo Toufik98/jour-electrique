@@ -1,6 +1,7 @@
 """Import d'éCO2mix régional et du parc annuel dans un instantané neuf.
 
   python -m app.importer                    import
+  python -m app.importer --accept SOURCE    import qui prend « measures » ou « capacity » même si elle a beaucoup perdu
   python -m app.importer --restore [nom]    remet en service l'autre instantané gardé, après contrôle
   python -m app.importer --reviewed VERSION écrit sur la sortie reviewed.json, la portée de suspectes.csv.
                                             VERSION : celle des données examinées, « traite_le » dans l'analyse
@@ -50,9 +51,25 @@ MAX_RECEIVED, MAX_TEXT, MAX_SMALL = 200_000_000, 900_000_000, 5_000_000
 MAX_SECONDS = 1500  # un export complet a pris 5 minutes ; run-jobs arrête tout après 30
 CAPACITY_SECONDS = 120  # le parc fait quelques Ko : il ne doit pas prendre le temps des mesures, même avec ses nouveaux essais
 RETRY_AFTER = (5, 15)
-MAX_LOSS_PERCENT = 1  # valeurs du parc en service, filière par filière, qu'une nouvelle version peut vider
+# Sans rien en service à comparer. Ensuite, c'est la perte face à l'instantané en service qui compte.
 MIN_ROWS, MIN_CAPACITIES = 2_800_000, 100
+MAX_ROW_LOSS_PERCENT = 1
+# Parc, filière par filière. Le parc d'avant les mesures ne sert à rien ici : il peut disparaître.
+FIRST_YEAR = 2013
+# Quelques valeurs corrigées passent ; une année ou une région entière fait au moins 1 valeur sur 13, soit 7,7 %.
+MAX_CAPACITY_LOSS_PERCENT = 5
+# Total des régions d'une année, face à la même année en service ou, pour une année nouvelle, à la dernière connue. De 2013 à 2025,
+# d'une année à l'autre, il va de 0,87 (thermique, 2016 à 2017) à 1,26 fois (solaire).
+CAPACITY_RATIO = (0.5, 2)
+SOURCES_TO_ACCEPT = ("measures", "capacity")
 MISSING = -(2**31)
+
+
+class Refused(ValueError):
+    """Source bien formée, mais qui a trop perdu : --accept la prend quand même, le temps d'un import."""
+
+    def __init__(self, source: str, text: str):
+        super().__init__(f"{text}. Si RTE a vraiment changé : --accept {source}")
 
 
 # ------------------------------------------------------------------ téléchargement
@@ -181,22 +198,26 @@ class Measures:
                             for f, field in enumerate(FIELDS, 1)} for region in regions}}
 
 
-def check(measures: Measures, announced: int, previous: dict) -> None:
-    """Un export tronqué, vidé ou en recul ne remplace pas l'instantané en service."""
+def check(measures: Measures, announced: int, previous: dict, accepted: bool) -> None:
+    """Un export tronqué, vidé ou en recul ne remplace pas l'instantané en service. --accept ne lève pas la troncature."""
+    if measures.read != announced:
+        raise ValueError(f"{measures.read} lignes lues, {announced} annoncées")
     days = sorted({day for day, _ in measures.values})
     front = measures.front()
     count = (date.fromisoformat(front) - date.fromisoformat(days[0])).days + 1
     absent = sum((day, region) not in measures.values for day in days if day <= front for region in REGIONS)
+    least = (100 - MAX_ROW_LOSS_PERCENT) * previous["rows"] / 100 if previous else MIN_ROWS
     problems = {
-        f"{measures.read} lignes lues, {announced} annoncées": measures.read != announced or measures.read < MIN_ROWS,
+        f"{measures.kept} lignes utiles, au moins {least:.0f} attendues": measures.kept < least,
         f"{absent} journées de région absentes": absent > 0 or count != sum(day <= front for day in days),
         f"période en recul, au {front}": front < previous.get("end", ""),
     }
     width = len(FIELDS) + 1
     empty = sum(cells[i] != MISSING == cells[i + 1] for cells in measures.values.values() for i in range(0, 50 * width, width))
     problems["trop de consommations vides"] = empty > measures.kept / 100
-    if found := [text for text, wrong in problems.items() if wrong]:
-        raise ValueError(" ; ".join(found))
+    found = [text for text, wrong in problems.items() if wrong]
+    if found and not accepted:
+        raise Refused("measures", " ; ".join(found))
 
 
 # ------------------------------------------------------------------ instantané
@@ -220,20 +241,27 @@ def download_capacities() -> list[tuple]:
             time.sleep(wait)
 
 
-def still_filled(installed: list[tuple], kept: list[tuple]) -> None:
-    """Un parc bien formé peut être vidé, ou changer d'unité : ce que celui en service remplit doit le rester, filière par filière."""
-    new, old = ({(field, year, region): mw for year, region, text in rows for field, mw in json.loads(text).items() if mw > 0}
-                for rows in (installed, kept))
+def compare_capacities(installed: list[tuple], kept: list[tuple]) -> None:
+    """Un parc bien formé peut être vidé ou changer d'unité. Seules comptent les années qui ont des mesures."""
+    new, old = ({(year, region): json.loads(text) for year, region, text in rows if year >= FIRST_YEAR} for rows in (installed, kept))
+    years = sorted({year for year, _ in old})
+    if gone := [year for year in years if any(key[0] == year and key not in new for key in old)]:
+        raise Refused("capacity", f"années absentes ou incomplètes : {', '.join(map(str, gone))}")
     for field in PARC:
-        known = [key for key in old if key[0] == field]
-        found = [key for key in known if key in new]
-        if 100 * len(found) < (100 - MAX_LOSS_PERCENT) * len(known):
-            raise ValueError(f"{field} : {len(found)} puissances remplies sur les {len(known)} en service")
-        if found and not 0.5 <= (ratio := sum(new[key] for key in found) / sum(old[key] for key in found)) <= 2:
-            raise ValueError(f"{field} : puissances multipliées par {ratio:.3g}, unité changée ?")
+        filled = [key for key, mw in old.items() if mw.get(field, 0) > 0]
+        lost = [key for key in filled if not new[key].get(field, 0) > 0]
+        if 100 * len(lost) > MAX_CAPACITY_LOSS_PERCENT * len(filled):
+            raise Refused("capacity", f"{field} : {len(lost)} puissances vidées sur les {len(filled)} en service")
+        for year in sorted({year for year, _ in new}):
+            # Une année nouvelle se compare à la dernière connue, du même fichier : toute la série peut avoir été révisée.
+            rows, reference = (old, year) if year in years else (new, years[-1])
+            before, after = (sum(mw.get(field, 0) for key, mw in parc.items() if key[0] == wanted) for parc, wanted in ((rows, reference), (new, year)))
+            if before and not CAPACITY_RATIO[0] <= after / before <= CAPACITY_RATIO[1]:
+                raise Refused("capacity", f"{field} : {year} vaut {after / before:.3g} fois {reference}{' en service' if rows is old else ''}, "
+                              "unité changée ou valeurs vides")
 
 
-def read_capacities(previous: Path, known: dict, now: datetime) -> tuple[list[tuple], str]:
+def read_capacities(previous: Path, known: dict, now: datetime, accepted: bool) -> tuple[list[tuple], str]:
     """Parc du producteur ou, s'il est en panne, celui en service, et la date de sa dernière lecture réussie.
     Il est redemandé en entier à chaque import : rien d'une mauvaise réponse n'est gardé."""
     kept = []
@@ -245,10 +273,11 @@ def read_capacities(previous: Path, known: dict, now: datetime) -> tuple[list[tu
         installed = download_capacities()
         regions = Counter(year for year, *_ in installed)
         installed = [row for row in installed if regions[row[0]] >= len(REGIONS)]
-        least = max(MIN_CAPACITIES, len(kept))  # une année publiée ne disparaît pas
+        least = 1 if kept else MIN_CAPACITIES
         if len(installed) < least or len({row[:2] for row in installed}) != len(installed):
             raise ValueError(f"parc annuel incomplet ou en double : {len(installed)} lignes, au moins {least} attendues")
-        still_filled(installed, kept)
+        if kept and not accepted:
+            compare_capacities(installed, kept)
         for year in (year for year, count in regions.items() if count < len(REGIONS)):
             print(f"parc {year} publié pour {regions[year]} régions sur {len(REGIONS)} : il attend les autres", file=sys.stderr)
         return installed, now.astimezone(UTC).isoformat(timespec="seconds")
@@ -257,7 +286,7 @@ def read_capacities(previous: Path, known: dict, now: datetime) -> tuple[list[tu
             raise
         # Un instantané plus ancien n'a pas ce champ. Son import avait lu le parc : sa date en tient lieu.
         read_at = known.get("capacity_checked_at", known["checked_at"])
-        print(f"parc annuel du producteur inutilisable ({type(error).__name__} : {' '.join(str(error).split())[:200]}) : parc lu le "
+        print(f"parc annuel du producteur inutilisable ({type(error).__name__} : {' '.join(str(error).split())[:250]}) : parc lu le "
               f"{read_at} gardé, jusqu'à {kept[-1][0]}, nouvel essai au prochain passage", file=sys.stderr)
         return kept, read_at
 
@@ -312,7 +341,7 @@ def content(base: sqlite3.Connection) -> str:
     return total.hexdigest()[:16]
 
 
-def write(folder: Path, previous: Path, now: datetime) -> dict:
+def write(folder: Path, previous: Path, now: datetime, accepted: str | None = None) -> dict:
     sample, file, known = os.environ.get("SOURCE_URL") == "sample", folder / "data.db", reusable(previous)
     if sample:
         measures, version = Measures(), "sample"
@@ -322,7 +351,7 @@ def write(folder: Path, previous: Path, now: datetime) -> dict:
         capacity_checked_at = now.astimezone(UTC).isoformat(timespec="seconds")
     else:
         version, announced = state(MEASURES)
-        installed, capacity_checked_at = read_capacities(previous, known, now)
+        installed, capacity_checked_at = read_capacities(previous, known, now, accepted == "capacity")
         if known and known["processed_at"] == version:
             shutil.copyfile(previous / "data.db", file)
             found = {key: known[key] for key in ("rows", "phantom_rows", "ignored_rows", "days", "start", "end", "always_empty")}
@@ -330,7 +359,7 @@ def write(folder: Path, previous: Path, now: datetime) -> dict:
             measures = Measures()
             with download(f"{MEASURES}/exports/csv", MAX_RECEIVED, MAX_TEXT, select=",".join(COLUMNS)) as lines:
                 measures.load(table(lines, COLUMNS))
-            check(measures, announced, known)
+            check(measures, announced, {} if known.get("sample") else known, accepted == "measures")
             if state(MEASURES)[0] != version:
                 raise ValueError("le producteur a republié pendant le téléchargement")
             found = store(file, measures)
@@ -360,7 +389,7 @@ def exclusive(data: Path) -> Iterator[None]:
         yield
 
 
-def publish(data: Path, now: datetime) -> dict:
+def publish(data: Path, now: datetime, accepted: str | None = None) -> dict:
     """Sur le poste : même bascule que run-jobs, qui s'en charge lui-même sur le serveur."""
     with exclusive(data):
         name = f"{datetime.now(UTC):%Y%m%dT%H%M%S%f}Z"
@@ -369,7 +398,7 @@ def publish(data: Path, now: datetime) -> dict:
         partial = data / f"{name}.partial"
         partial.mkdir()
         try:
-            meta = write(partial, data / "current", now)
+            meta = write(partial, data / "current", now, accepted)
         except BaseException:
             shutil.rmtree(partial)
             raise
@@ -425,8 +454,13 @@ def main() -> None:
     if sys.argv[1:2] == ["--reviewed"] and len(sys.argv) == 3:
         print(json.dumps(reviewed(data / "current", sys.argv[2]), indent=1))
         return
+    accepted = None
+    if sys.argv[1:2] == ["--accept"]:
+        if len(sys.argv) != 3 or sys.argv[2] not in SOURCES_TO_ACCEPT:
+            raise SystemExit(f"Une seule source à la fois : --accept {' ou --accept '.join(SOURCES_TO_ACCEPT)}")
+        accepted = sys.argv[2]
     target = os.environ.get("SNAPSHOT")
-    meta = write(Path(target), data / "current", now) if target else publish(data, now)
+    meta = write(Path(target), data / "current", now, accepted) if target else publish(data, now, accepted)
     print(json.dumps({key: meta[key] for key in ("rows", "phantom_rows", "ignored_rows", "days", "start", "end",
                                                  "processed_at", "reused", "capacity_checked_at")}
                      | {"seconds": round(time.monotonic() - started, 1),
