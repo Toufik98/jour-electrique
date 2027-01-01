@@ -385,13 +385,12 @@ def one_day_csv(request: Request, day: DayText, regions: RegionsText = None) -> 
     writer = csv.writer(buffer, lineterminator="\r\n")
     writer.writerow(["code_insee_region", "region", "instant_utc", "heure_paris", "etat", "nature",
                      *(f"{field}_mw" for field in FIELDS), "mesures_suspectes", "regles", "journee_examinee"])
-    gaps = {instant["utc"] for instant in found["gaps"]}
     for region in found["regions"]:
         for i, instant in enumerate(found["instants"]):
             flags = [flag for flag in region["flags"] if flag["utc"] == instant["utc"]]
             writer.writerow([
                 region["code"], REGIONS[region["code"]], instant["utc"], instant["local"],
-                "non publiée" if region["nature"] is None or instant["utc"] in gaps else "publiée", region["nature"],
+                "non publiée" if all(values[i] is None for values in region["mw"].values()) else "publiée", region["nature"],
                 *(region["mw"][field][i] for field in FIELDS),
                 "|".join(dict.fromkeys(field for flag in flags for field in flag["fields"])),
                 "|".join(flag["reason"] for flag in flags), "" if region["nature"] is None else "oui" if region["reviewed"] else "non"])

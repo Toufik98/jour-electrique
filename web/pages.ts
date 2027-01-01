@@ -145,8 +145,8 @@ ${[["", fr ? "Toutes" : "All"], ...[...SOURCES].reverse().map((name) => [name, F
 <div><h2 id="titre-journees">${fr ? "D'autres journées" : "Other days"}</h2>
 <ul class="days">${FEATURED.map((one) => `<li><a data-day="?d=${one.date}&amp;r=${one.region}&amp;c=${one.compare}&amp;t=15:00"><b>${longDate(one.date, lang, false)}</b> <span>${view.escape(view.nameOf(m, one.region))}</span></a><p>${one[lang]}</p></li>`).join("")}</ul></div>
 <div><h2 id="titre-annee">${fr ? "Sur une année" : "Over a year"}</h2>
-<fieldset class="field" disabled><label for="annee">${fr ? "Année" : "Year"}</label><select id="annee">${Array.from({ length: Number(meta.end.slice(0, 4)) - Number(meta.start.slice(0, 4)) + 1 }, (_, i) => Number(meta.end.slice(0, 4)) - i).map((one) => `<option${one === year.year ? " selected" : ""}>${one}</option>`).join("")}</select></fieldset>
-<div class="year-state"><p id="annee-etat" class="hint" role="status">${t.yearStored}</p><p id="annee-examen" class="hint"></p></div><div id="annees">${view.year(year, meta, lang)}</div></div>
+<div class="year-pick"><fieldset class="field" disabled><label for="annee">${fr ? "Année" : "Year"}</label><select id="annee">${Array.from({ length: Number(meta.end.slice(0, 4)) - Number(meta.start.slice(0, 4)) + 1 }, (_, i) => Number(meta.end.slice(0, 4)) - i).map((one) => `<option${one === year.year ? " selected" : ""}>${one}</option>`).join("")}</select></fieldset><p id="annee-etat" class="hint" role="status"></p></div>
+<p id="annee-examen" class="hint" role="status">${t.yearStored}</p><div id="annees">${view.year(year, meta, lang)}</div></div>
 </section>
 
 <section class="exact" aria-labelledby="titre-exact">
