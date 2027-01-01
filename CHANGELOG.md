@@ -1,6 +1,6 @@
 # Changements
 
-## Non publié
+## 1.0.5
 - Parc annuel vidé, ou donné dans une autre unité : il ne remplace plus le bon. Les taux de charge restent.
 - Parc d'une nouvelle année : il attend que les 12 régions soient publiées, car la page n'annonce qu'une année.
 - API : `sources`, dans `/api/v1/meta`, donne la dernière lecture réussie des mesures et du parc.
