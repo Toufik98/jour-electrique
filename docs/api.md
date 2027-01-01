@@ -27,6 +27,10 @@ Exemples réels, relevés sur l'import complet du 31 décembre 2026 (données pu
   "start": "2013-01-01",
   "end": "2026-08-31",
   "checked_at": "2026-12-31T13:25:41Z",
+  "sources": {
+    "measures": { "checked_at": "2026-12-31T13:25:41Z" },
+    "capacity": { "checked_at": "2026-12-31T13:25:41Z" }
+  },
   "processed_at": "2026-12-30T23:01:46+00:00",
   "stale": false,
   "sample": false,
@@ -61,7 +65,8 @@ Exemples réels, relevés sur l'import complet du 31 décembre 2026 (données pu
 ```
 
 - `always_empty` : filières où la région n'a jamais publié que vide ou 0. Elle y compte pour 0 dans la somme des 12 régions.
-- `stale` : vrai 14 jours après la dernière vérification réussie auprès du producteur.
+- `checked_at` : dernière vérification réussie des mesures. `stale` : vrai 14 jours après elle.
+- `sources` : la même date pour chaque source. Celle de `capacity` n'avance pas quand le parc annuel est en panne et que le dernier reçu est gardé.
 - `review` : portée du dernier examen des mesures suspectes. Des valeurs publiées ou révisées depuis sont servies avec `reviewed: false` : voir « Journée non examinée ».
 
 ## `GET /api/v1/regions`

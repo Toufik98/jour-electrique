@@ -108,4 +108,6 @@ La commande vérifie d'abord l'empreinte de la base gardée. L'import suivant pu
 
 `docker compose ps`, puis `docker compose logs`. `stale` passe à vrai 14 jours après la dernière vérification réussie. L'import affiche une ligne de bilan, ou l'erreur qui l'a arrêté.
 
-Le parc annuel en panne ou incomplet n'arrête pas l'import : celui en service est repris et les mesures avancent. Le journal le dit, « parc annuel du producteur inutilisable », et `capacity_checked_at` donne dans le bilan la date de sa dernière lecture réussie. `stale` reste faux. Un parc qui compte moins de lignes que celui en service est jugé incomplet. Sans parc en service, ou si les mesures sont mauvaises, l'import échoue.
+Le parc annuel en panne ou incomplet n'arrête pas l'import : celui en service est repris et les mesures avancent. Le journal le dit, « parc annuel du producteur inutilisable », et `capacity_checked_at` donne dans le bilan la date de sa dernière lecture réussie. `stale` reste faux : c'est `sources.capacity.checked_at`, dans `/api/v1/meta`, qui donne l'âge du parc.
+
+Un parc est refusé s'il compte moins de lignes que celui en service, si une filière perd plus de 1 % de ses puissances remplies, ou si elles changent du simple au double, signe d'une autre unité. Une panne brève a trois essais. Une année publiée pour une partie des régions attend les autres ; le journal le dit. Sans parc en service, ou si les mesures sont mauvaises, l'import échoue.

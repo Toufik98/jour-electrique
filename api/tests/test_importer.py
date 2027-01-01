@@ -9,7 +9,7 @@ from http.client import HTTPException
 from pathlib import Path
 
 import pytest
-from conftest import NOW, PARC, export
+from conftest import NOW, PARC, PARC_2026, export
 from fastapi.testclient import TestClient
 
 from app import importer
@@ -44,8 +44,51 @@ def test_new_version_is_downloaded(producer, tmp_path):
 
 def test_new_capacity_without_new_measures(producer, tmp_path):
     importer.publish(tmp_path, NOW)
-    producer.parc += "\n2026;11;;100;20.5;30;40;50"
+    producer.parc += PARC_2026
     assert importer.publish(tmp_path, NOW)["last_capacity_year"] == 2026 and producer.exports() == 1
+
+
+def test_source_without_any_plant_is_not_a_loss(producer, tmp_path, capsys):
+    """Une filière à 0 partout, déjà à 0 dans le parc en service, n'empêche pas de lire le suivant."""
+    producer.parc = PARC.replace(";50", ";0")
+    importer.publish(tmp_path, NOW)
+    importer.publish(tmp_path, NOW + timedelta(weeks=1))
+    assert not capsys.readouterr().err
+
+
+def test_partial_capacity_year_waits(producer, tmp_path, capsys):
+    """La page annonce une seule année de parc pour deux régions : elle doit valoir pour toutes."""
+    producer.parc += "\n2026;11;;100;20.5;30;40;50"
+    assert importer.publish(tmp_path, NOW)["last_capacity_year"] == 2025
+    assert "parc 2026 publié pour 1 régions sur 12" in capsys.readouterr().err
+    producer.parc = PARC + PARC_2026
+    assert importer.publish(tmp_path, NOW)["last_capacity_year"] == 2026 and not capsys.readouterr().err
+
+
+@pytest.mark.parametrize("trouble", [[503], ["coupé", 429], ["tronqué", 500]], ids=["503", "coupé puis 429", "tronqué puis 500"])
+def test_short_capacity_outage_is_retried(trouble, producer, tmp_path, capsys):
+    """La tâche suivante est une semaine plus tard : une panne brève mérite un second essai tout de suite."""
+    importer.publish(tmp_path, NOW)
+    producer.parc_trouble = trouble
+    assert importer.publish(tmp_path, NOW + timedelta(weeks=1))["capacity_checked_at"] == "2027-01-07T12:00:00+00:00"
+    assert not capsys.readouterr().err
+
+
+def test_meta_gives_the_age_of_each_source(producer, tmp_path):
+    """La date du parc n'avance pas quand il n'est pas lu. Celle des mesures reste celle de l'ensemble."""
+    client = TestClient(app)
+    importer.publish(tmp_path, NOW)
+    first, second = "2026-12-31T12:00:00Z", "2027-01-07T12:00:00Z"
+    assert client.get("/api/v1/meta").json()["sources"] == {"measures": {"checked_at": first}, "capacity": {"checked_at": first}}
+    producer.parc_trouble = 404
+    importer.publish(tmp_path, NOW + timedelta(weeks=1))
+    answer = client.get("/api/v1/meta").json()
+    assert answer["sources"] == {"measures": {"checked_at": second}, "capacity": {"checked_at": first}} and answer["checked_at"] == second
+    file = tmp_path / "current/meta.json"  # un instantané de la 1.0.3 n'a pas la date du parc : son import l'avait lu
+    found = json.loads(file.read_text())
+    del found["capacity_checked_at"]
+    file.write_text(json.dumps(found))
+    assert client.get("/api/v1/meta").json()["sources"]["capacity"] == {"checked_at": second}
 
 
 def test_damaged_snapshot_is_downloaded_again(producer, tmp_path):
@@ -144,12 +187,14 @@ LINES = PARC.split("\n")
 BAD_PARC = {
     "html": "<html>maintenance</html>", "vide": "", "sans ligne": LINES[0], "incomplet": "\n".join(LINES[:120]),
     "colonne absente": PARC.replace("eolien", "vent"), "texte à la place d'un nombre": PARC.replace("20.5", "beaucoup"),
-    "ligne en double": f"{PARC}\n{LINES[-1]}", "404": 404, "503": 503, "coupé": "coupé", "tronqué": "tronqué"}
+    "ligne en double": f"{PARC}\n{LINES[-1]}", "404": 404, "503": 503, "coupé": "coupé", "tronqué": "tronqué", "dernier chiffre perdu": "dernier chiffre",
+    "valeurs vides": PARC.replace("100;20.5;30;40;50", ";;;;"), "valeurs à 0": PARC.replace("100;20.5;30;40;50", "0;0;0;0;0"),
+    "une filière vidée": PARC.replace(";30;", ";;"), "en GW": PARC.replace("100;20.5;30;40;50", "0.1;0.0205;0.03;0.04;0.05")}
 
 
 def break_capacity(producer, bad) -> None:
-    if bad in (404, 503, "coupé", "tronqué", "lent"):
-        producer.parc_trouble = bad
+    if bad in (404, 503, "coupé", "tronqué", "dernier chiffre", "lent"):
+        producer.parc_trouble, producer.compress = bad, bad != "dernier chiffre"
     else:
         producer.parc = bad
 
@@ -173,7 +218,7 @@ def test_bad_capacity_does_not_hold_measures_back(bad, producer, tmp_path, capsy
     client = TestClient(app)
     day = client.get("/api/v1/days/2025-04-01")
     assert day.status_code == 200 and day.json()["capacity_year"] == 2025 and client.get("/health").status_code == 200
-    producer.parc, producer.parc_trouble = PARC + "\n2026;11;;100;20.5;30;40;50", None
+    producer.parc, producer.parc_trouble = PARC + PARC_2026, None
     meta = importer.publish(tmp_path, NOW + timedelta(weeks=4))
     assert (meta["last_capacity_year"], meta["capacity_checked_at"]) == (2026, "2027-01-28T12:00:00+00:00") and not capsys.readouterr().err
 

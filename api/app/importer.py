@@ -25,12 +25,15 @@ import urllib.parse
 import urllib.request
 import zlib
 from array import array
+from collections import Counter
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
+from http.client import HTTPException
 from operator import itemgetter
 from pathlib import Path
+from urllib.error import HTTPError
 
 from .day import FIELDS, HERE, PARIS, REGIONS, SOURCES, digest, grid, midnight
 
@@ -45,7 +48,9 @@ FORMAT = 2  # à augmenter si le contenu de data.db change : l'import suivant re
 # Environ trois fois la taille observée le 31 décembre 2026 : 65 Mo reçus, 293 Mo décompressés.
 MAX_RECEIVED, MAX_TEXT, MAX_SMALL = 200_000_000, 900_000_000, 5_000_000
 MAX_SECONDS = 1500  # un export complet a pris 5 minutes ; run-jobs arrête tout après 30
-CAPACITY_SECONDS = 120  # le parc fait quelques Ko : il ne doit pas prendre le temps des mesures
+CAPACITY_SECONDS = 120  # le parc fait quelques Ko : il ne doit pas prendre le temps des mesures, même avec ses nouveaux essais
+RETRY_AFTER = (5, 15)
+MAX_LOSS_PERCENT = 1  # valeurs du parc en service, filière par filière, qu'une nouvelle version peut vider
 MIN_ROWS, MIN_CAPACITIES = 2_800_000, 100
 MISSING = -(2**31)
 
@@ -62,6 +67,8 @@ class Bounded(io.RawIOBase):
 
     def readinto(self, buffer) -> int:
         chunk = self.stream.read1(min(len(buffer), 65536))  # read attendrait un bloc plein, sans regarder l'heure
+        if not chunk and getattr(self.stream, "length", None):  # octets annoncés et jamais reçus
+            raise OSError("téléchargement incomplet")
         self.left -= len(chunk)
         if self.left < 0 or time.monotonic() > self.deadline:
             raise ValueError("téléchargement trop gros ou trop long")
@@ -199,6 +206,33 @@ def capacities(lines: io.TextIOBase) -> list[tuple]:
             for year, region, *values in table(lines, PARC_COLUMNS) if region in REGIONS]
 
 
+def download_capacities() -> list[tuple]:
+    """Trois essais si la panne semble passagère : la tâche suivante n'est qu'une semaine plus tard."""
+    deadline = time.monotonic() + CAPACITY_SECONDS
+    for wait in (*RETRY_AFTER, None):
+        try:
+            with download(f"{CAPACITY}/exports/csv", seconds=deadline - time.monotonic(), select=",".join(PARC_COLUMNS)) as lines:
+                return capacities(lines)
+        except (OSError, EOFError, HTTPException, zlib.error) as error:
+            refused = isinstance(error, HTTPError) and error.code < 500 and error.code != 429
+            if refused or wait is None or time.monotonic() + wait > deadline:
+                raise
+            time.sleep(wait)
+
+
+def still_filled(installed: list[tuple], kept: list[tuple]) -> None:
+    """Un parc bien formé peut être vidé, ou changer d'unité : ce que celui en service remplit doit le rester, filière par filière."""
+    new, old = ({(field, year, region): mw for year, region, text in rows for field, mw in json.loads(text).items() if mw > 0}
+                for rows in (installed, kept))
+    for field in PARC:
+        known = [key for key in old if key[0] == field]
+        found = [key for key in known if key in new]
+        if 100 * len(found) < (100 - MAX_LOSS_PERCENT) * len(known):
+            raise ValueError(f"{field} : {len(found)} puissances remplies sur les {len(known)} en service")
+        if found and not 0.5 <= (ratio := sum(new[key] for key in found) / sum(old[key] for key in found)) <= 2:
+            raise ValueError(f"{field} : puissances multipliées par {ratio:.3g}, unité changée ?")
+
+
 def read_capacities(previous: Path, known: dict, now: datetime) -> tuple[list[tuple], str]:
     """Parc du producteur ou, s'il est en panne, celui en service, et la date de sa dernière lecture réussie.
     Il est redemandé en entier à chaque import : rien d'une mauvaise réponse n'est gardé."""
@@ -208,11 +242,15 @@ def read_capacities(previous: Path, known: dict, now: datetime) -> tuple[list[tu
         kept = base.execute("SELECT year, region, mw FROM capacities ORDER BY year, region").fetchall()
         base.close()
     try:
-        with download(f"{CAPACITY}/exports/csv", seconds=CAPACITY_SECONDS, select=",".join(PARC_COLUMNS)) as lines:
-            installed = capacities(lines)
+        installed = download_capacities()
+        regions = Counter(year for year, *_ in installed)
+        installed = [row for row in installed if regions[row[0]] >= len(REGIONS)]
         least = max(MIN_CAPACITIES, len(kept))  # une année publiée ne disparaît pas
         if len(installed) < least or len({row[:2] for row in installed}) != len(installed):
             raise ValueError(f"parc annuel incomplet ou en double : {len(installed)} lignes, au moins {least} attendues")
+        still_filled(installed, kept)
+        for year in (year for year, count in regions.items() if count < len(REGIONS)):
+            print(f"parc {year} publié pour {regions[year]} régions sur {len(REGIONS)} : il attend les autres", file=sys.stderr)
         return installed, now.astimezone(UTC).isoformat(timespec="seconds")
     except Exception as error:
         if not kept:

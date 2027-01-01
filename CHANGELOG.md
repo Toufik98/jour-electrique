@@ -1,5 +1,11 @@
 # Changements
 
+## Non publié
+- Parc annuel vidé, ou donné dans une autre unité : il ne remplace plus le bon. Les taux de charge restent.
+- Parc d'une nouvelle année : il attend que les 12 régions soient publiées, car la page n'annonce qu'une année.
+- API : `sources`, dans `/api/v1/meta`, donne la dernière lecture réussie des mesures et du parc.
+- Panne brève du parc annuel : trois essais avant de garder l'ancien.
+
 ## 1.0.4
 - Source secondaire en panne chez le producteur : les mesures continuent d'avancer, avec le dernier parc annuel reçu. La méthode le dit.
 - Taux de charge absent : la page dit que le parc de l'année n'est « pas encore disponible ici », et non plus « non publié », ce qui pouvait être faux.

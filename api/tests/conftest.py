@@ -69,18 +69,23 @@ def export(first: str = "2025-03-29", last: str = "2025-03-31", regions=tuple(RE
 
 PARC = "\n".join([";".join(importer.PARC_COLUMNS)] + [
     f"{year};{region};;100;20.5;30;40;50" for year in range(2013, 2026) for region in REGIONS])
+PARC_2026 = "".join(f"\n2026;{region};;100;20.5;30;40;50" for region in REGIONS)
 
 
 class Producer:
     def __init__(self):
         self.lines, self.parc, self.version, self.announced = export(), PARC, "v1", None
         self.failure, self.cut, self.compress, self.paths, producer = None, 0, True, [], self
-        self.parc_trouble = None  # un code d'erreur, « coupé » sans réponse, « tronqué » ou « lent » au compte-gouttes
+        # Un code d'erreur, « coupé » sans réponse, « tronqué », « dernier chiffre » perdu ou « lent » au compte-gouttes.
+        # Une liste vaut pour autant d'appels, puis tout va bien.
+        self.parc_trouble = None
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):
                 producer.paths.append(self.path.split("?")[0])
                 trouble = producer.parc_trouble if importer.CAPACITY in self.path else None
+                if isinstance(trouble, list):
+                    trouble = trouble.pop(0) if trouble else None
                 if trouble == "coupé":
                     return
                 if trouble == "lent":
@@ -93,6 +98,8 @@ class Producer:
                 self.end_headers()
                 if trouble == "tronqué":
                     self.wfile.write(body[:-20])
+                elif trouble == "dernier chiffre":
+                    self.wfile.write(body[:-1])
                 elif not producer.failure:
                     self.wfile.write(body[:len(body) - producer.cut] if "eco2mix" in self.path and "exports" in self.path else body)
 
@@ -127,6 +134,7 @@ def producer(monkeypatch, tmp_path):
     monkeypatch.setenv("SOURCE_URL", f"http://127.0.0.1:{producer.server.server_port}")
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
     monkeypatch.setattr(importer, "MIN_ROWS", 1000)
+    monkeypatch.setattr(importer, "RETRY_AFTER", (0, 0), raising=False)
     yield producer
     producer.server.shutdown()
     producer.server.server_close()
