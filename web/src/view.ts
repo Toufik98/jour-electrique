@@ -458,8 +458,8 @@ const unavailable = (n: number, lang: Lang) => lang === "fr" ? `${n} mesure${n >
 /** Dit une seule fois pour les deux régions : quel parc sert au taux de charge. */
 export function peaksNote(m: Model): string {
   const { capacity_year: known, date } = m.day;
-  return m.lang === "fr" ? `Chaque heure est un bouton : il y place le disque, la carte et les courbes. ${known === null ? `Parc ${date.slice(0, 4)} non publié : pas de taux de charge.` : `Taux de charge calculé avec le parc au 31 décembre ${known}.`}`
-    : `Each time is a button: it moves the disc, the map and the charts there. ${known === null ? `${date.slice(0, 4)} capacity not published: no load factor.` : `Load factor uses capacity on 31 December ${known}.`}`;
+  return m.lang === "fr" ? `Chaque heure est un bouton : il y place le disque, la carte et les courbes. ${known === null ? `Parc ${date.slice(0, 4)} pas encore disponible ici : pas de taux de charge.` : `Taux de charge calculé avec le parc au 31 décembre ${known}.`}`
+    : `Each time is a button: it moves the disc, the map and the charts there. ${known === null ? `${date.slice(0, 4)} capacity not available here yet: no load factor.` : `Load factor uses capacity on 31 December ${known}.`}`;
 }
 export function peaks(m: Model, code: string): string {
   const { day, lang } = m;
