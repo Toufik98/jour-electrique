@@ -524,12 +524,11 @@ export function table(m: Model, code: string): string {
   const region = regionOf(day, code);
   const name = escape(nameOf(m, code));
   if (!region) return `<p>${name}${fr ? "\u00a0:" : ":"} ${TEXT[lang].notZero}</p>`;
-  const gaps = new Set(day.gaps.map((gap) => gap.utc));
-  // Une région sans aucune ligne ce jour-là n'a pas de nature : rien n'est publié, comme dans le CSV.
-  const absent = (utc: string) => region.nature === null || gaps.has(utc);
+  // Aucune valeur à cette demi-heure : rien n'est publié pour cette région, comme dans le CSV.
+  const absent = (at: number) => FIELDS.every((field) => (region.mw[field][at] ?? null) === null);
   const rows = day.instants.map((instant, at) => `<tr><th scope="row">${instant.local}</th>${FIELDS.map((field) => {
     const value = region.mw[field][at] ?? null;
-    if (value === null) return `<td class="is-none">${absent(instant.utc) ? TEXT[lang].missing : (fr ? "vide" : "empty")}</td>`;
+    if (value === null) return `<td class="is-none">${absent(at) ? TEXT[lang].missing : (fr ? "vide" : "empty")}</td>`;
     return reasons(region, field, instant).length ? `<td class="is-suspect">${number(value, lang)} <small>${TEXT[lang].suspect}</small></td>` : `<td>${number(value, lang)}</td>`;
   }).join("")}<td>${instant.utc.slice(0, 16).replace("T", " ")}</td></tr>`).join("");
   return `<h3 id="tableau-${code}">${name}</h3><div class="scroll" role="region" tabindex="0" aria-labelledby="tableau-${code}"><table><thead><tr><th scope="col">${fr ? "Heure de Paris" : "Paris time"}</th>${

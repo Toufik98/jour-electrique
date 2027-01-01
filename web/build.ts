@@ -1,7 +1,7 @@
 /** Écrit les pages dans dist/, à côté des modules compilés par tsc. La journée d'ouverture est une réponse réelle de l'API. */
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { home, method, missing, type Reference } from "./pages.ts";
+import { home, method, missing, sitemap, type Reference } from "./pages.ts";
 
 const here = import.meta.dirname;
 const dist = join(here, "dist");
@@ -21,3 +21,4 @@ write("en/index.html", home("en", reference));
 write("methode/index.html", method("fr"));
 write("en/method/index.html", method("en"));
 write("404.html", missing());
+write("sitemap.xml", sitemap());

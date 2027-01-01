@@ -431,7 +431,7 @@ async function showYear(): Promise<void> {
   const mine = ++yearRequest;
   const asked = years.value;
   const state = $("annee-etat");
-  const slow = window.setTimeout(() => { state.textContent = typo([t.loading(asked).replace("du ", ""), example ? t.yearStored : ""].filter(Boolean).join(" "), lang); }, 150);
+  const slow = window.setTimeout(() => { state.textContent = typo(t.loading(asked).replace("du ", ""), lang); }, 150);
   try {
     const found = await get<Year>(`years/${asked}`);
     if (mine !== yearRequest) return;
@@ -444,7 +444,8 @@ async function showYear(): Promise<void> {
     if (mine !== yearRequest) return;
     clearTimeout(slow);
     years.value = yearShown;
-    state.textContent = typo([asked === yearShown ? "" : t.yearFailed, example ? t.yearExample(yearShown) : ""].filter(Boolean).join(" "), lang);
+    state.textContent = asked === yearShown ? "" : typo(t.yearFailed, lang);
+    if (example) swap("annee-examen", t.yearExample(yearShown));
   } finally {
     clearTimeout(slow);
   }

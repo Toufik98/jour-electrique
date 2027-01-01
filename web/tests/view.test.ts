@@ -80,7 +80,7 @@ test("A5, absence et parc non publié", () => {
   assert.match(text(view.peaksNote(m)), /Parc 2026 non publié : pas de taux de charge\./);
   assert.match(text(view.dayNotes(m)), /encore révisables/);
   assert.match(text(view.sum(m)), /non disponible : la consommation d'au moins une région n'est pas publiée\./);
-  assert.match(text(view.table(m, "11")), /00:00 vide vide/);
+  assert.match(text(view.table(m, "11")), /00:00 non publiée non publiée/);
 });
 
 test("A6, mesure suspecte : montrée, exclue, expliquée", () => {
@@ -299,6 +299,19 @@ test("tableau d'une région sans aucune ligne ce jour-là : « non publiée », 
     const table = text(view.table(m, "75"));
     assert.equal(table.split(word).length - 1, 48 * 9);
     assert.ok(!table.includes(other));
+  }
+});
+
+test("tableau : une demi-heure sans aucune valeur pour une seule région est « non publiée », une case seule est « vide »", () => {
+  for (const [lang, word, other] of [["fr", "non publiée", "vide"], ["en", "not published", "empty"]] as const) {
+    const m = model("2025-06-15", "75", "11", "15:00", lang);
+    const { mw } = m.day.regions.find((one) => one.code === "75")!;
+    for (const values of Object.values(mw)) values[24] = null;
+    mw.solaire[25] = null;
+    const table = text(view.table(m, "75"));
+    assert.equal(table.split(word).length - 1, 9);
+    assert.equal(table.split(other).length - 1, 1);
+    assert.ok(!text(view.table(m, "11")).includes(word));
   }
 });
 

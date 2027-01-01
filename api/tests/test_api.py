@@ -114,6 +114,21 @@ def test_csv_holds_the_same_values(client, day):
         assert {row["instant_utc"] for row in mine if row["mesures_suspectes"]} == {flag["utc"] for flag in region["flags"]}
 
 
+def test_csv_says_when_a_single_region_has_no_value(client, monkeypatch):
+    whole = features.asked_day
+
+    def holed(day, codes):
+        found = whole(day, codes)
+        for values in found["regions"][0]["mw"].values():
+            values[24] = None
+        found["regions"][0]["mw"]["solaire"][25] = None  # une seule case vide : la ligne reste publiée
+        return found
+    monkeypatch.setattr(features, "asked_day", holed)
+    answer = client.get(f"{API}/days/2025-06-15/export.csv?regions=11,75").content.decode("utf-8-sig")
+    missing = [(row["code_insee_region"], row["heure_paris"]) for row in csv.DictReader(io.StringIO(answer)) if row["etat"] == "non publiée"]
+    assert missing == [("11", "12:00")]
+
+
 def test_year_without_a_region_has_no_solar_share(client):
     """Solaire du Grand Est en 2018 : le rapport ne porterait plus sur 12 régions."""
     share = client.get(f"{API}/years/2018").json()["solar_share"]
