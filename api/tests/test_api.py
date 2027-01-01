@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from conftest import NOW, export
+from conftest import NOW, PARC_2026, export
 from fastapi.testclient import TestClient
 
 from app import features, importer
@@ -245,7 +245,7 @@ def test_fingerprint_of_a_day(producer, tmp_path):
     importer.publish(tmp_path, NOW)
     assert read() == first and everywhere() == whole
     producer.version, producer.lines = "nouveau mois", export(last="2025-04-30")
-    producer.parc += "\n2026;11;;100;20.5;30;40;50"
+    producer.parc += PARC_2026
     importer.publish(tmp_path, NOW)
     assert read() == first and everywhere() != whole
     revise(producer, "2025-03-31", "11", solaire=7)
@@ -287,7 +287,7 @@ def test_new_capacity_keeps_the_fingerprint(producer, tmp_path):
     importer.publish(tmp_path, NOW)
     client, path = TestClient(app), f"{API}/days/2026-01-02?regions=11"
     before, whole = client.get(path).json(), client.get(f"{API}/meta").json()["snapshot"]
-    producer.parc += "\n2026;11;;100;20.5;30;40;50"
+    producer.parc += PARC_2026
     importer.publish(tmp_path, NOW)
     after = client.get(path).json()
     assert (before["capacity_year"], after["capacity_year"]) == (None, 2026)

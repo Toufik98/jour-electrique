@@ -108,4 +108,18 @@ La commande vérifie d'abord l'empreinte de la base gardée. L'import suivant pu
 
 `docker compose ps`, puis `docker compose logs`. `stale` passe à vrai 14 jours après la dernière vérification réussie. L'import affiche une ligne de bilan, ou l'erreur qui l'a arrêté.
 
-Le parc annuel en panne ou incomplet n'arrête pas l'import : celui en service est repris et les mesures avancent. Le journal le dit, « parc annuel du producteur inutilisable », et `capacity_checked_at` donne dans le bilan la date de sa dernière lecture réussie. `stale` reste faux. Un parc qui compte moins de lignes que celui en service est jugé incomplet. Sans parc en service, ou si les mesures sont mauvaises, l'import échoue.
+Le parc annuel en panne ou incomplet n'arrête pas l'import : celui en service est repris et les mesures avancent. Le journal le dit, « parc annuel du producteur inutilisable », et `capacity_checked_at` donne dans le bilan la date de sa dernière lecture réussie. `stale` reste faux : c'est `sources.capacity.checked_at`, dans `/api/v1/meta`, qui donne l'âge du parc.
+
+Un parc est refusé dans trois cas, filière par filière et depuis 2013, première année des mesures : une année déjà publiée manque, plus de 5 % des puissances remplies sont vidées, ou le total d'une année change du simple au double, signe d'une autre unité. Une année nouvelle se compare à la dernière connue. Une panne brève a trois essais. Une année publiée pour une partie des régions attend les autres ; le journal le dit. Sans parc en service, ou si les mesures sont mauvaises, l'import échoue.
+
+### Prendre une source refusée
+
+Un parc ou des mesures refusés pour leur perte le sont à chaque import, jusqu'à ce que RTE se corrige. S'il a vraiment changé, l'erreur ou le journal donne la commande, à lancer après avoir regardé le fichier :
+
+```sh
+docker compose run --rm jour-electrique-job-import python -m app.importer --accept capacity   # le parc, ou measures
+```
+
+Elle ne vaut que pour cette source et cet import ; la source acceptée sert ensuite de référence. Un fichier illisible, plus court qu'annoncé ou avec une puissance négative reste refusé. Pour les mesures, des journées absentes ou trop de consommations vides demandent la commande à chaque nouvelle version de RTE qui les garde. Un seul import à la fois : pendant un autre, la commande s'arrête aussitôt sans rien changer, et il faut la relancer. Pour revenir en arrière : [Restaurer](#restaurer).
+
+Limite : le parc est comparé filière par filière, sur les 12 régions ensemble. Une seule région dans une mauvaise unité, ou quelques puissances fausses mais remplies, peuvent passer. Une année ancienne retirée, acceptée, puis remise par RTE peut demander une seconde fois la commande.

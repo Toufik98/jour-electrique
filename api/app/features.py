@@ -178,11 +178,22 @@ class Review(Model):
     last_unreviewed: date | None
 
 
+class SourceAge(Model):
+    checked_at: Annotated[datetime, Field(description="Dernière lecture réussie de cette source")]
+
+
+class Sources(Model):
+    """Le parc peut être plus ancien que les mesures : en panne chez le producteur, le dernier reçu est gardé."""
+    measures: SourceAge
+    capacity: SourceAge
+
+
 class Meta(Model):
     snapshot: Snapshot
     start: date
     end: Annotated[date, Field(description="Dernier jour publié par les 12 régions")]
-    checked_at: Annotated[datetime, Field(description="Dernière vérification réussie auprès du producteur")]
+    checked_at: Annotated[datetime, Field(description="Dernière vérification réussie des mesures auprès du producteur")]
+    sources: Sources
     processed_at: Annotated[str, Field(description="Version des données chez le producteur")]
     stale: bool
     sample: Annotated[bool, Field(description="Vrai si l'application sert l'extrait de test")]
@@ -356,6 +367,9 @@ def meta(response: Response) -> dict:
     return {
         "snapshot": identity(folder, data), "stale": is_stale(data), "max_excluded": calculation.MAX_EXCLUDED,
         **{key: data[key] for key in ("start", "end", "checked_at", "processed_at", "sample", "last_capacity_year")},
+        # Un instantané de la 1.0.3 n'a pas la date du parc : son import l'avait lu.
+        "sources": {"measures": {"checked_at": data["checked_at"]},
+                    "capacity": {"checked_at": data.get("capacity_checked_at", data["checked_at"])}},
         "regions": [{"code": code, "name": name, "always_empty": data["always_empty"][code]} for code, name in REGIONS.items()],
         "fields": [{"key": field, "unit": UNITS, "kind": kinds.get(field, "source")} for field in FIELDS],
         "featured": [{"date": day, "region": region, "compare": other} for day, region, other in FEATURED],
